@@ -1,4 +1,4 @@
-# Video Visor: round 2 findings and change list
+# Video Catter: round 2 findings and change list
 
 Written after your test on 14 Nov (two screenshots and a 53-second screen recording) and a full re-check of the app. **Nothing here is built yet.** Agree on it first, then work through it phase by phase.
 
@@ -13,7 +13,7 @@ Written after your test on 14 Nov (two screenshots and a 53-second screen record
 **Cause, confirmed in your workspace:**
 - Your clip is a 2× speed copy ("Recording-1794654905483.mp4 · 2×").
 - The original recording carries 313 cursor positions from the recorder. The 2× copy carries none.
-- So the Focus & zoom panel decides the clip has no cursor and shows the note. That note is misleading: this *is* a recording made in Video Visor.
+- So the Focus & zoom panel decides the clip has no cursor and shows the note. That note is misleading: this *is* a recording made in Video Catter.
 - Every speed copy in your workspace has the same problem.
 
 **Changes:**

@@ -51,7 +51,7 @@ function createStylesHost({ dir, feed, BrowserWindow, ffmpeg, fontsDir, sharp, s
     const ans = job.answers, shots = Math.max(2, Math.round(ans.length / 4.2));
     const prompt = notes ? `Here is the current plan of a "${style.name}" film and the person's review notes. Change only what the notes ask for, keep every other shot exactly as it is (same id), and answer each note in "replies" with one sentence about what you changed. Call save_plan once.\nPlan:\n${JSON.stringify(job.plan)}\nShot times (seconds): ${JSON.stringify(Object.fromEntries(Object.entries(job.timing || {}).map(([k, t]) => [k, [t.start, t.end]])))}\nNotes:\n${JSON.stringify(notes.map(n => ({ note_id: n.id, time: n.time, shot_id: n.shot, about: n.target === 'film' ? 'whole film' : 'this shot', text: n.text, has_drawing: !!n.drawing })))}` : `Plan a ${ans.length}-second "${style.name}" film (${ans.look} look, ${ans.shape}).\nTopic: ${ans.topic || '(see script)'}\n${ans.script ? 'Script (use it word for word, split into shots):\n' + ans.script : `Write the narration yourself: about ${Math.round(ans.length * 2.5)} words in ${shots} shots, plain words, one idea per shot, a last line that lands. Only state facts you are sure of; no statistics, quotes or dates you cannot stand behind.`}\nPapers: ${style.palette.papers.join(', ')}. Accents: ${style.palette.accents.join(', ')}.\nThere are no pictures yet, so leave "images" out. Call save_plan once with the whole plan.`;
     const tools = [{ name: 'save_plan', description: 'Saves the plan of the film.', inputSchema: PLAN_SCHEMA }];
-    const convo = a.client.start({ system: md + '\n\nYou are planning inside the Video Visor app. Answer only by calling save_plan.', tools, prompt, signal });
+    const convo = a.client.start({ system: md + '\n\nYou are planning inside the Video Catter app. Answer only by calling save_plan.', tools, prompt, signal });
     let results = null;
     for (let turn = 0; turn < 4; turn++) {
       const r = await convo.next(results);
@@ -117,7 +117,7 @@ function createStylesHost({ dir, feed, BrowserWindow, ffmpeg, fontsDir, sharp, s
     async render(jobId, { only } = {}) {
       const job = await jobs.read(jobId), p = await pack(job.style);
       if (!job.plan) throw Error('There is no plan yet.');
-      if (!job.plan_approved) throw Error('The plan is waiting for approval in Video Visor. Ask the person to approve it first.');
+      if (!job.plan_approved) throw Error('The plan is waiting for approval in Video Catter. Ask the person to approve it first.');
       return guard(jobId, 'rendering', async (signal, cancelled) => {
         const folder = jobs.folder(jobId), prev = job.state; job.state = 'rendering'; job.progress = { stage: 'voice' }; await jobs.write(job);
         try {
@@ -180,15 +180,15 @@ function createStylesHost({ dir, feed, BrowserWindow, ffmpeg, fontsDir, sharp, s
     versions: job.versions.map(v => ({ version: v.n, created: v.created, summary: v.summary, changed_shots: v.changed, seconds: v.duration })),
     shot_times: job.timing ? Object.fromEntries(Object.entries(job.timing).map(([k, t]) => [k, { start: t.start, end: t.end, word_at: t.wordAt }])) : null,
     open_notes: job.notes.filter(n => n.status === 'open').length, approved_version: job.approvedVersion,
-    next: !job.plan ? 'Write the plan, add pictures with add_generated_image, then call save_plan.' : !job.plan_approved ? 'Wait for the person to approve the plan in Video Visor (call get_style_job again).' : !job.versions.length ? 'Call render_film, then publish_version.' : job.state === 'approved' ? 'The person approved version ' + job.approvedVersion + '. Nothing more to do.' : 'Read get_review_notes; change shots with set_shot; answer with reply_to_note; then render_film and publish_version.'
+    next: !job.plan ? 'Write the plan, add pictures with add_generated_image, then call save_plan.' : !job.plan_approved ? 'Wait for the person to approve the plan in Video Catter (call get_style_job again).' : !job.versions.length ? 'Call render_film, then publish_version.' : job.state === 'approved' ? 'The person approved version ' + job.approvedVersion + '. Nothing more to do.' : 'Read get_review_notes; change shots with set_shot; answer with reply_to_note; then render_film and publish_version.'
   });
   async function execute(name, args, context = {}) {
     switch (name) {
-      case 'list_styles': { const c = await api.catalog(); return { data: { installed: c.styles.map(s => ({ style_id: s.id, name: s.name, version: s.version, summary: s.summary, looks: s.looks, shapes: s.shapes, lengths: s.lengths })), not_downloaded: (c.available || []).filter(a => !a.installed).map(a => ({ style_id: a.id, name: a.name, note: 'The person downloads it in Video Visor → Styles.' })), jobs: (await jobs.list()).slice(0, 20) } }; }
+      case 'list_styles': { const c = await api.catalog(); return { data: { installed: c.styles.map(s => ({ style_id: s.id, name: s.name, version: s.version, summary: s.summary, looks: s.looks, shapes: s.shapes, lengths: s.lengths })), not_downloaded: (c.available || []).filter(a => !a.installed).map(a => ({ style_id: a.id, name: a.name, note: 'The person downloads it in Video Catter → Styles.' })), jobs: (await jobs.list()).slice(0, 20) } }; }
       case 'get_style': return { data: await api.style(args.style_id) };
       case 'get_style_job': return { data: view(await jobs.read(args.job_id)) };
       case 'start_style_job': { const job = await api.start({ style: args.style_id, name: args.name, answers: { topic: args.topic, script: args.script, length: args.length, shape: args.shape, look: args.look, narration: args.narration || 'mac', voice: args.voice, captions: args.captions, ai: 'assistant' } }); return { data: view(job) }; }
-      case 'save_plan': { const job = await api.savePlan(args.job_id, args.plan); return { data: { ...view(job), next: 'The person now reviews the plan in Video Visor. Call get_style_job to see when it is approved.' } }; }
+      case 'save_plan': { const job = await api.savePlan(args.job_id, args.plan); return { data: { ...view(job), next: 'The person now reviews the plan in Video Catter. Call get_style_job to see when it is approved.' } }; }
       case 'add_generated_image': {
         let file = null; if (args.file) file = await allowed(args.file, context.folders || [], 'picture');
         return { data: await api.addImage(args.job_id, { file, data: args.data_base64, mime: args.mime_type, name: args.name, credit: args.credit, cutout: args.cutout }) };

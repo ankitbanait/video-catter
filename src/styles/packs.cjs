@@ -97,7 +97,7 @@ function createPacks({ dir, feed, fetch: doFetch = globalThis.fetch, log = () =>
   async function remove(id) {
     if (active?.id === id) throw Error('Stop the download first.');
     const inst = await installed(); const rec = inst[id]; if (!rec) return false;
-    const inside = path.relative(packsDir, rec.dir); if (!inside || inside.startsWith('..') || path.isAbsolute(inside)) throw Error('That style is not where Video Visor keeps styles.');
+    const inside = path.relative(packsDir, rec.dir); if (!inside || inside.startsWith('..') || path.isAbsolute(inside)) throw Error('That style is not where Video Catter keeps styles.');
     delete inst[id]; await saveInstalled(inst); await fsp.rm(rec.dir, { recursive: true, force: true });
     await fsp.rm(path.join(downloads), { recursive: true, force: true }).catch(() => { });
     log('styles: removed ' + id); return true;

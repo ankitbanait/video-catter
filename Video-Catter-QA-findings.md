@@ -1,6 +1,6 @@
-# Video Visor 0.14.0 — QA findings and change list
+# Video Catter 0.14.0 — QA findings and change list
 
-Build tested: `Video Visor-0.14.0-arm64.dmg` · QA: 13–14 Nov 2026 · Status: **ready for execution, waiting on source folder**
+Build tested: `Video Catter-0.14.0-arm64.dmg` · QA: 13–14 Nov 2026 · Status: **ready for execution, waiting on source folder**
 
 This is the single list of everything found in QA and everything requested in review. Work through it in phase order and tick items as they land.
 
@@ -272,7 +272,7 @@ Still open from Phase 0: P0-02, one selection model in the code. The panel now f
 | ID | What changed |
 |---|---|
 | FX-01 ✅ | Solid cover: colour swatches (navy, black, white, blue, red, amber, green), a custom colour, and opacity. Drawn inline, so the export matches |
-| FX-02 ✅ | Focus & zoom: one primary "Add zoom at the playhead". The cursor-following zoom appears only for Video Visor screen recordings; otherwise a short note says when it is available |
+| FX-02 ✅ | Focus & zoom: one primary "Add zoom at the playhead". The cursor-following zoom appears only for Video Catter screen recordings; otherwise a short note says when it is available |
 | FX-03 ✅ | When tracking loses its subject, the blur holds its last position, 50% larger, instead of blurring the whole frame. The panel explains this |
 | FX-04 ✅ | A transition blurs its frames only when a blur or cover is present at that transition, not whenever one exists anywhere in the project |
 | FX-05 ✅ | Blur strength is 1.5% of the canvas width in both preview and export |
@@ -540,10 +540,10 @@ The recorder runs in its own window, which the browser preview cannot show, so t
 
 | ID | What changed |
 |---|---|
-| DS-01 ◐ | **Ready for signing, needs the company's Apple Developer ID.** `tools/build.py --release --dmg --identity "Developer ID Application: … (TEAMID)" --notarize PROFILE` signs every binary (20 binaries, 8 bundles) with the hardened runtime and `tools/entitlements.plist`, signs the DMG, notarises it with `xcrun notarytool` and staples the ticket. Without `--identity` the build stays ad-hoc as before. **Updates:** set `"updateFeed"` in `package.json` to an https URL of a small JSON file (`{"version":"0.16.0","url":"https://…/Video Visor.dmg","notes":"…"}`) on a shared drive or intranet; release builds check it 15 seconds after start and offer the download when it lists a newer version |
+| DS-01 ◐ | **Ready for signing, needs the company's Apple Developer ID.** `tools/build.py --release --dmg --identity "Developer ID Application: … (TEAMID)" --notarize PROFILE` signs every binary (20 binaries, 8 bundles) with the hardened runtime and `tools/entitlements.plist`, signs the DMG, notarises it with `xcrun notarytool` and staples the ticket. Without `--identity` the build stays ad-hoc as before. **Updates:** set `"updateFeed"` in `package.json` to an https URL of a small JSON file (`{"version":"0.16.0","url":"https://…/Video Catter.dmg","notes":"…"}`) on a shared drive or intranet; release builds check it 15 seconds after start and offer the download when it lists a newer version |
 | DS-02 ☐ | Decision needed: Intel Macs need an x64 Electron runtime in `vendor/` and a second build; today the app is Apple Silicon only |
 | DS-03 ✅ | Info.plist: "allow arbitrary loads" removed (only local networking, which the assistant connector uses); the two Bluetooth permission texts removed. Adds the "Mac sound" text from Phase 8 |
-| DS-04 ✅ | **Organisation key:** IT can place `/Library/Application Support/Video Visor/managed.json` (`{"ai":{"anthropic":"sk-…"}}`), and everyone gets Draft with AI without their own key; Settings says the organisation provides it, and a personal key takes precedence. **Visibility:** "Draft with AI" on Home and Projects only appears once a key exists or when turned on in Settings → AI features |
+| DS-04 ✅ | **Organisation key:** IT can place `/Library/Application Support/Video Catter/managed.json` (`{"ai":{"anthropic":"sk-…"}}`), and everyone gets Draft with AI without their own key; Settings says the organisation provides it, and a personal key takes precedence. **Visibility:** "Draft with AI" on Home and Projects only appears once a key exists or when turned on in Settings → AI features |
 | DS-05 ✅ | A session that changed nothing (failed, refused or stopped early) removes its empty draft; closing the review dialog any way other than Send removes the prepared draft; closing "Building the draft" stops the run. Spending cap: a session stops at about 400,000 tokens with a clear message |
 | DS-06 ☐ | Needs a real API key to test against the live services |
 | DS-07 ✅ | Only the recorder window may use the camera, microphone and screen; the main window no longer can |

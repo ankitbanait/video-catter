@@ -1,0 +1,63 @@
+/* Video Catter design tokens.
+   Every colour comes from the app icon (src/icon.svg). The style guide (Video-Catter-Style-Guide.html) explains how to use them.
+   Contrast figures in the comments are measured WCAG ratios. */
+:root {
+  /* brand colours */
+  --vc-cobalt: #2B4BD3;        /* the cat. Filled buttons on light surfaces (white text 6.9:1) */
+  --vc-cobalt-deep: #1E2F9F;   /* the cat's shadow. Pressed states, shadows in illustrations */
+  --vc-cobalt-bright: #4562E3; /* filled buttons on graphite (3.6:1 against the background, white text 5.1:1) */
+  --vc-cobalt-soft: #93A5F5;   /* links, icons and active text on graphite (7.8:1) */
+  --vc-pink: #F72F8E;          /* the visor. Playhead, cut, record, stickers. Text on it is ink (5.4:1) */
+  --vc-pink-deep: #C8146C;     /* pink text on light surfaces (5.3:1 on paper) */
+  --vc-cream: #F1E9D2;         /* the icon tile. Marketing backgrounds, stickers */
+  --vc-ink: #0B0B0C;           /* film and scissors. Never pure black */
+
+  /* shape */
+  --vc-r-xs: 6px;      /* chips, timeline blocks */
+  --vc-r-sm: 10px;     /* inputs, icon buttons, navigation items */
+  --vc-r-md: 14px;     /* thumbnails, menus */
+  --vc-r-lg: 20px;     /* cards, dialogs */
+  --vc-r-pill: 999px;  /* buttons with a label, search */
+
+  /* spacing: a 4px grid */
+  --vc-s-1: 4px; --vc-s-2: 8px; --vc-s-3: 12px; --vc-s-4: 16px; --vc-s-5: 24px; --vc-s-6: 32px; --vc-s-7: 48px;
+
+  /* control heights */
+  --vc-h-sm: 28px; --vc-h-md: 36px; --vc-h-lg: 44px;
+
+  /* type */
+  --vc-font-display: 'Archivo Black', 'DM Sans', system-ui, sans-serif; /* wordmark, marketing headlines, empty states */
+  --vc-font-ui: 'DM Sans', system-ui, sans-serif;                        /* everything in the app */
+  --vc-font-mono: 'DM Mono', ui-monospace, monospace;                    /* timecode, durations, numbers that tick */
+
+  /* motion */
+  --vc-ease-snap: cubic-bezier(.2, .9, .25, 1.15); /* a small overshoot: buttons, stickers, panels arriving */
+  --vc-ease-out: cubic-bezier(.2, .7, .2, 1);      /* things leaving, fades */
+  --vc-t-fast: 120ms; --vc-t-med: 200ms; --vc-t-slow: 320ms;
+}
+
+/* Graphite: the default theme */
+.vc-dark {
+  --vc-bg: #141415; --vc-bar: #0F0F10; --vc-panel: #19191B; --vc-raised: #232325;
+  --vc-line: rgb(241 233 210 / 10%);
+  --vc-text: #F3EFE4;  /* 16:1 on the background */
+  --vc-sub: #A8A69E;   /* 7.6:1 */
+  --vc-faint: #7A786F; /* 4.2:1. Placeholders and disabled labels only */
+  --vc-action: var(--vc-cobalt-bright); --vc-action-hover: #4F6BE8; --vc-action-press: var(--vc-cobalt); --vc-on-action: #FFFFFF;
+  --vc-action-text: var(--vc-cobalt-soft); --vc-action-tint: rgb(69 98 227 / 18%);
+  --vc-signal: var(--vc-pink); --vc-on-signal: var(--vc-ink); --vc-signal-text: var(--vc-pink);
+  --vc-focus: var(--vc-cobalt-soft);
+}
+
+/* Paper: the light theme */
+.vc-light {
+  --vc-bg: #FBF8F0; --vc-bar: #F4EFE1; --vc-panel: #FFFFFF; --vc-raised: #F4EFE1;
+  --vc-line: #E6DFCB;
+  --vc-text: #151516;  /* 17:1 on the background */
+  --vc-sub: #5E5B52;   /* 6.4:1 */
+  --vc-faint: #8A867A; /* 3.4:1. Placeholders and disabled labels only */
+  --vc-action: var(--vc-cobalt); --vc-action-hover: #3A59DE; --vc-action-press: var(--vc-cobalt-deep); --vc-on-action: #FFFFFF;
+  --vc-action-text: var(--vc-cobalt); --vc-action-tint: rgb(43 75 211 / 10%);
+  --vc-signal: var(--vc-pink); --vc-on-signal: var(--vc-ink); --vc-signal-text: var(--vc-pink-deep);
+  --vc-focus: var(--vc-cobalt);
+}

@@ -1,0 +1,371 @@
+/* 0.15 (brand): Video Catter look, from brand/Video-Catter-Style-Guide.html and brand/tokens.css.
+   Loaded last. Colours, type, shape and a few placements only; layouts and behaviour stay as they were.
+   The video picture itself (captions, titles, company styles, exports) is content and is not touched here. */
+
+/* ---------- Tokens (same values as brand/tokens.css) ---------- */
+:root, #visor-app {
+  --vc-cobalt: #2B4BD3; --vc-cobalt-deep: #1E2F9F; --vc-cobalt-bright: #4562E3; --vc-cobalt-soft: #93A5F5;
+  --vc-pink: #F72F8E; --vc-pink-deep: #C8146C; --vc-cream: #F1E9D2; --vc-ink: #0B0B0C;
+  --vc-r-xs: 6px; --vc-r-sm: 10px; --vc-r-md: 14px; --vc-r-lg: 20px; --vc-r-pill: 999px;
+  --vc-h-sm: 28px; --vc-h-md: 36px; --vc-h-lg: 44px;
+  --vc-font-display: 'Archivo Black', 'DM Sans', system-ui, sans-serif;
+  --vc-font-ui: 'DM Sans', system-ui, sans-serif;
+  --vc-font-mono: 'DM Mono', ui-monospace, monospace;
+  --vc-ease-snap: cubic-bezier(.2, .9, .25, 1.15); --vc-ease-out: cubic-bezier(.2, .7, .2, 1);
+  --vc-t-fast: 120ms; --vc-t-med: 200ms; --vc-t-slow: 320ms;
+  /* Graphite values by default, so anything outside a themed root still has the action colour */
+  --vc-bg: #141415; --vc-bar: #0F0F10; --vc-panel: #19191B; --vc-raised: #232325; --vc-line: rgb(241 233 210 / 10%);
+  --vc-text: #F3EFE4; --vc-sub: #A8A69E; --vc-faint: #7A786F;
+  --vc-action: #4562E3; --vc-action-hover: #4F6BE8; --vc-action-press: #2B4BD3; --vc-on-action: #FFFFFF;
+  --vc-action-text: #93A5F5; --vc-action-tint: rgb(69 98 227 / 18%);
+  --vc-signal: #F72F8E; --vc-on-signal: #0B0B0C; --vc-signal-text: #F72F8E; --vc-focus: #93A5F5;
+}
+:root[data-theme=light], #visor-app[data-theme=light] {
+  --vc-bg: #FBF8F0; --vc-bar: #F4EFE1; --vc-panel: #FFFFFF; --vc-raised: #F4EFE1; --vc-line: #E6DFCB;
+  --vc-text: #151516; --vc-sub: #5E5B52; --vc-faint: #8A867A;
+  --vc-action: #2B4BD3; --vc-action-hover: #3A59DE; --vc-action-press: #1E2F9F; --vc-on-action: #FFFFFF;
+  --vc-action-text: #2B4BD3; --vc-action-tint: rgb(43 75 211 / 10%);
+  --vc-signal-text: #C8146C; --vc-focus: #2B4BD3;
+}
+
+/* ---------- The app's own variables point at the tokens ---------- */
+#visor-app#visor-app[data-theme] {
+  --v-bg: var(--vc-bg); --v-panel: var(--vc-panel); --v-soft: var(--vc-raised); --v-border: var(--vc-line);
+  --v-ink: var(--vc-text); --v-sub: var(--vc-sub); --v-faint: var(--vc-faint); --v-tint: var(--vc-action-tint);
+  --v-purple: var(--vc-action); --line: var(--vc-line);
+  --accent: var(--vc-action); --accent-hover: var(--vc-action-hover); --accent-soft: var(--vc-action-tint);
+  --primary: var(--vc-action); --primary-hover: var(--vc-action-hover);
+  --mono: var(--vc-font-mono);
+  --r-sm: var(--vc-r-xs); --r-md: var(--vc-r-sm); --r-lg: var(--vc-r-md); --r-xl: var(--vc-r-lg);
+  --h-md: var(--vc-h-md); --h-lg: var(--vc-h-md); --h-xl: var(--vc-h-lg);
+  --focus: 0 0 0 2px var(--vc-bg), 0 0 0 4px var(--vc-focus);
+  --ease: var(--vc-ease-out);
+}
+#visor-app#visor-app[data-theme=dark] { --hover: rgb(241 233 210 / 5%); --press: rgb(241 233 210 / 9%); background: var(--vc-bg); }
+#visor-app#visor-app[data-theme=light] { --hover: rgb(21 21 22 / 5%); --press: rgb(21 21 22 / 9%); background: var(--vc-bg); }
+#visor-app#visor-app[data-theme] #vv-editor {
+  --v10-bg: var(--vc-bar); --v10-surface: var(--vc-bg); --v10-raised: var(--vc-raised); --v10-line: var(--vc-line);
+  --v10-text: var(--vc-text); --v10-muted: var(--vc-sub); --v10-accent: var(--vc-action); --ed-blue: var(--vc-action);
+}
+#visor-app#visor-app[data-theme=light] #vv-editor { --v10-bg: #F4EFE1; --v10-surface: #FBF8F0; }
+#visor-app#visor-app[data-theme] :is(.v-top, .v-nav) { background: var(--vc-bar); border-color: var(--vc-line); }
+
+/* ---------- Type: DM Sans everywhere, Archivo Black wordmark, DM Mono timecode ---------- */
+#visor-app,#visor-app #vv-editor,#visor-app #vv-editor button,#visor-app #vv-editor select,#visor-app #vv-editor input,#visor-app #vv-editor textarea,#visor-app button,#visor-app input,#visor-app select,#visor-app textarea,#v15-tip,#v15-toast { font-family: var(--vc-font-ui); }
+#visor-app#visor-app .v-top .v-brand { font: 400 15px/1 var(--vc-font-display) !important; letter-spacing: .01em !important; }
+#visor-app#visor-app .v-headline h1 { font-size: 26px; line-height: 30px; font-weight: 700 !important; letter-spacing: -.02em; }
+#visor-app#visor-app .v-sectionhead h2 { font-weight: 700 !important; letter-spacing: -.015em; }
+#visor-app#visor-app #vv-editor :is(#ed-panel, #r5-lib, #r5-insp) h3 { font-size: 16px; line-height: 22px; font-weight: 700 !important; letter-spacing: -.01em; }
+#visor-app#visor-app .v-card h3 { font-weight: 600 !important; }
+#visor-app#visor-app .v-nav small {
+  text-transform: uppercase !important; letter-spacing: .08em !important; font-size: 11px !important; font-weight: 600 !important; color: var(--vc-faint) !important;
+}
+
+/* ---------- Buttons: pill, three heights, 600 labels ---------- */
+#visor-app#visor-app :is(.v-page, .v-dialog, #v-overlay) .v-button:not(.quiet):not(.v20-more-toggle),
+#visor-app#visor-app #vv-editor :is(#ed-export, .ed-header .v-button:not(.quiet)) {
+  border-radius: var(--vc-r-pill) !important; min-height: var(--vc-h-md); padding-inline: 16px; font-weight: 600 !important;
+}
+#visor-app#visor-app .v-button.primary, #visor-app#visor-app #vv-editor button.primary, #visor-app#visor-app #vv-editor #ed-export {
+  background: var(--vc-action) !important; border-color: transparent !important; color: var(--vc-on-action) !important; box-shadow: none !important;
+}
+#visor-app#visor-app .v-button.primary:hover, #visor-app#visor-app #vv-editor button.primary:hover, #visor-app#visor-app #vv-editor #ed-export:hover { background: var(--vc-action-hover) !important; }
+#visor-app#visor-app .v-button.primary:active, #visor-app#visor-app #vv-editor button.primary:active, #visor-app#visor-app #vv-editor #ed-export:active { background: var(--vc-action-press) !important; transform: scale(.97); }
+#visor-app#visor-app .v-page .v-row > .v-button.primary { min-height: var(--vc-h-lg); padding-inline: 20px; font-size: 14px; }
+#visor-app#visor-app :is(button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--vc-focus) !important; outline-offset: 2px; }
+
+/* ---------- Navigation ---------- */
+#visor-app#visor-app .v-nav .v-button { min-height: 36px; border-radius: var(--vc-r-sm); font-weight: 500; color: var(--vc-sub); box-shadow: none !important; }
+#visor-app#visor-app .v-nav .v-button.active { background: var(--vc-action-tint) !important; color: var(--vc-text) !important; font-weight: 600; }
+#visor-app#visor-app .v-nav .v-button.active svg { color: var(--vc-action-text); }
+#visor-app#visor-app #vv-editor > .ed-tabs button { border-radius: var(--vc-r-sm); }
+#visor-app#visor-app #vv-editor > .ed-tabs button.active { background: var(--vc-action-tint) !important; color: var(--vc-text) !important; font-weight: 600; }
+#visor-app#visor-app #vv-editor > .ed-tabs button.active svg { color: var(--vc-action-text) !important; }
+#visor-app#visor-app .v-top .v-search { border-radius: var(--vc-r-pill) !important; }
+
+/* ---------- Projects: buttons beside the title, sort chips, cards ---------- */
+#visor-app#visor-app .v-page:has(> #v20-projects) { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 12px; }
+#visor-app#visor-app .v-page:has(> #v20-projects) > * { flex: 1 0 100%; min-width: 0; }
+#visor-app#visor-app .v-page:has(> #v20-projects) > .v-headline { flex: 1 1 320px; margin-bottom: 18px; }
+#visor-app#visor-app .v-page:has(> #v20-projects) > .v-row { flex: 0 1 auto; margin-bottom: 18px !important; flex-wrap: wrap; justify-content: flex-end; }
+#visor-app#visor-app .v-page:has(> #v20-projects) > .v-row > [data-action=new-project] { order: 3; }
+#visor-app#visor-app .v20-find { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#visor-app#visor-app .v20-search { border-radius: var(--vc-r-sm); max-width: 360px; flex: 1 1 220px; }
+.vc-chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+#visor-app#visor-app .vc-chip {
+  height: 28px; min-height: 28px; padding: 0 12px; border-radius: var(--vc-r-pill); border: 1px solid var(--vc-line);
+  background: var(--vc-raised); color: var(--vc-sub); font: 500 12.5px var(--vc-font-ui); cursor: pointer;
+}
+#visor-app#visor-app .vc-chip:hover { color: var(--vc-text); }
+#visor-app#visor-app .vc-chip[aria-pressed=true] { background: var(--vc-action-tint); color: var(--vc-action-text); border-color: transparent; font-weight: 600; }
+#visor-app#visor-app .v10-project .v-card {
+  border-radius: var(--vc-r-lg) !important; padding: 10px 10px 12px !important; background: var(--vc-panel) !important;
+  border: 1px solid transparent !important; box-shadow: none !important; transition: border-color 120ms var(--vc-ease-out);
+}
+#visor-app#visor-app .v10-project .v-card:hover, #visor-app#visor-app .v10-project .v-card:focus-visible { border-color: var(--vc-action) !important; }
+#visor-app#visor-app .v10-project .vc-thumbwrap { position: relative; }
+#visor-app#visor-app .v10-project .v-thumb { border-radius: var(--vc-r-md) !important; overflow: hidden; margin: 0 !important; }
+#visor-app#visor-app .v10-project .v-card h3 { margin: 10px 4px 2px; }
+#visor-app#visor-app .v10-project .v-card > .v-small { margin: 0 4px; }
+#visor-app#visor-app .vc-len {
+  position: absolute; right: 8px; bottom: 8px; background: rgb(11 11 12 / 78%); color: #F3EFE4; font: 500 11.5px var(--vc-font-mono);
+  padding: 2px 6px; border-radius: var(--vc-r-xs); font-style: normal; pointer-events: none;
+}
+
+/* ---------- Stickers ("AI draft", "New"): small pink label, tilted ---------- */
+#visor-app#visor-app .v-pill.v13-ai, #visor-app#visor-app .v-pill.vc-new {
+  background: var(--vc-pink) !important; color: var(--vc-ink) !important; font: 700 11px var(--vc-font-ui) !important;
+  padding: 2px 8px !important; border-radius: var(--vc-r-xs) !important; border: 0 !important; transform: rotate(-3deg); display: inline-block;
+}
+
+/* ---------- Editor ---------- */
+/* Play: cream circle, ink triangle. The brightest thing near the video; blue stays for buttons that change things. */
+#visor-app#visor-app #vv-editor #ed-play, #visor-app#visor-app #vv-editor .v10-transport-row #ed-play {
+  width: 44px; height: 44px; border-radius: 50%; background: var(--vc-cream) !important; color: var(--vc-ink) !important;
+  border: 0 !important; box-shadow: none !important;
+}
+#visor-app#visor-app #vv-editor #ed-play:hover { background: #FFF6DF !important; }
+#visor-app#visor-app #vv-editor #ed-play:active { transform: scale(.95); }
+#visor-app#visor-app[data-theme=light] #vv-editor #ed-play { background: var(--vc-ink) !important; color: var(--vc-cream) !important; }
+#visor-app#visor-app #vv-editor #ed-play svg { fill: currentColor; }
+/* Playhead: Visor Pink line with a visor-shaped cap */
+#visor-app#visor-app #vv-editor .vt-head { background: var(--vc-pink) !important; }
+#visor-app#visor-app #vv-editor .vt-head::before { border-top-color: transparent !important; }
+#visor-app#visor-app #vv-editor .vt-ruler .vt-head::after {
+  background: var(--vc-pink) !important; width: 20px !important; height: 11px !important; left: -6px !important; top: 0 !important;
+  border-radius: 0 !important; clip-path: polygon(0 0, 64% 0, 100% 62%, 30% 100%, 0 100%);
+}
+/* Cut: pink when it is being used */
+#visor-app#visor-app #vv-editor #ed-split:not(:disabled):is(:hover, :focus-visible, :active) { background: var(--vc-pink) !important; color: var(--vc-ink) !important; border-color: transparent !important; }
+/* Caption blocks: Cat Cobalt with cream text; the selected one gets a cream outline */
+#visor-app#visor-app #vv-editor :is(.vt-captions .vt-block, .vt-item-caption) {
+  background: var(--vc-cobalt) !important; color: var(--vc-cream) !important; border-color: transparent !important; border-radius: var(--vc-r-xs) !important; box-shadow: none !important; font-weight: 600;
+}
+#visor-app#visor-app #vv-editor :is(.vt-captions .vt-block, .vt-item-caption).selected,
+#visor-app#visor-app #vv-editor :is(.vt-captions .vt-block, .vt-item-caption)[aria-pressed=true] { outline: 2px solid var(--vc-cream) !important; outline-offset: -1px; box-shadow: none !important; }
+#visor-app#visor-app[data-theme=light] #vv-editor :is(.vt-captions .vt-block, .vt-item-caption):is(.selected, [aria-pressed=true]) { outline-color: var(--vc-ink) !important; }
+/* Other selected blocks: cobalt ring */
+#visor-app#visor-app #vv-editor .vt-block.selected:not(.vt-item-caption) { outline: 2px solid var(--vc-action-text) !important; box-shadow: 0 0 0 4px var(--vc-action-tint) !important; }
+/* Audio: Cobalt soft bars on a deep blue-graphite lane */
+#visor-app#visor-app[data-theme=dark] #vv-editor .vt-block:has(> .v5-wave) { background: #1A1C29 !important; border-color: rgb(147 165 245 / 22%) !important; }
+#visor-app#visor-app[data-theme=dark] #vv-editor .v5-wave i { background: var(--vc-cobalt-soft) !important; }
+#visor-app#visor-app[data-theme=light] #vv-editor .vt-block:has(> .v5-wave) { background: #E9ECFA !important; border-color: #C9D1F3 !important; }
+#visor-app#visor-app[data-theme=light] #vv-editor .v5-wave i { background: var(--vc-cobalt) !important; }
+/* Timecode */
+#visor-app#visor-app #vv-editor :is(#ed-time, #ed-duration, .vt-ruler span) { font-family: var(--vc-font-mono) !important; }
+
+/* Your media: the empty area speaks in the display face */
+#visor-app#visor-app #vv-editor .v30-media-empty strong { font: 400 18px/1.2 var(--vc-font-display) !important; letter-spacing: .01em; }
+
+/* ---------- Paper (light) theme: warm instead of cool grey-blue ---------- */
+#visor-app#visor-app[data-theme=light] #vv-editor .ed-main button:hover,
+#visor-app#visor-app[data-theme=light] #vv-editor .ed-timeline button:not(.vt-block):not(.vt-transition):hover { background: var(--hover); }
+#visor-app#visor-app[data-theme=light] #vv-editor #vt-tracks .vt-row { border-bottom-color: var(--vc-line); }
+#visor-app#visor-app[data-theme=light] #vv-editor #vt-tracks .v10-strip { background: #F7F2E6; border-bottom-color: var(--vc-line); }
+#visor-app#visor-app[data-theme=light] #vv-editor #vt-tracks .v10-strip:hover { background: #F1EBDB; }
+#visor-app#visor-app[data-theme=light] #vv-editor .v10-strip-label small,
+#visor-app#visor-app[data-theme=light] #vv-editor .v8-group-collapse small { background: #EDE6D3; color: var(--vc-sub); }
+#visor-app#visor-app[data-theme=light] #vv-editor :is(.vt-block, .vt-item-source, .vt-item-voiceover):not(.vt-item-caption):not(:has(> .v5-wave)) { border-color: #D9D0B8; }
+#visor-app#visor-app[data-theme=light] #vv-editor .vt-transition { background: #fff; border-color: var(--vc-action); color: var(--vc-action); }
+#visor-app#visor-app[data-theme=light] #vv-editor #vt-tracks .vt-block.v15-gap { background: repeating-linear-gradient(135deg, #F6F1E5 0 6px, #EEE7D6 6px 12px) !important; border-color: #D9D0B8 !important; color: var(--vc-sub) !important; }
+#visor-app#visor-app[data-theme=light] #vv-editor #vt-tracks .v15-empty-main { border-color: #D3C9AF; }
+#visor-app#visor-app[data-theme=light] .v-nav small { color: var(--vc-faint) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  #visor-app#visor-app .v-button:active, #visor-app#visor-app #vv-editor #ed-play:active { transform: none; }
+}
+#visor-app#visor-app[data-theme=light] #vv-editor .ed-layout { border-color: var(--vc-line); }
+#visor-app#visor-app[data-theme=light] #vv-editor .v5-poster { background: #F4EFE1; }
+#visor-app#visor-app[data-theme=light] #vv-editor :is(.v21-add-main, .v21-add-arrow) { border-color: var(--vc-line); }
+#visor-app#visor-app[data-theme] .v-top .v-search { background: var(--vc-panel) !important; border: 1px solid var(--vc-line) !important; }
+#visor-app#visor-app[data-theme=dark] .v-top .v-search { background: var(--vc-raised) !important; }
+
+/* ---------- Editor, matched to the style guide's editor mock-up ---------- */
+/* Header: square icon buttons with a hairline, bold title, Magic Edit as a quiet button with a pink sparkle */
+#visor-app#visor-app #vv-editor .ed-header :is(#ed-undo, #ed-redo) {
+  width: 36px !important; height: 36px !important; min-width: 0 !important; padding: 0 !important; border-radius: var(--vc-r-sm) !important;
+  background: transparent !important; border: 1px solid var(--vc-line) !important; color: var(--vc-text) !important; display: inline-grid; place-items: center;
+}
+#visor-app#visor-app #vv-editor .ed-header :is(#ed-undo, #ed-redo):hover:not(:disabled) { background: var(--vc-raised) !important; }
+#visor-app#visor-app #vv-editor .ed-header :is(#ed-undo, #ed-redo):disabled { color: var(--vc-faint) !important; opacity: 1 !important; }
+#visor-app#visor-app #vv-editor .ed-header .projecttitle { font: 700 15px/1.25 var(--vc-font-ui) !important; letter-spacing: 0 !important; color: var(--vc-text); }
+#visor-app#visor-app #vv-editor .ed-header #ed-save-state { font: 400 12.5px/1.3 var(--vc-font-ui) !important; color: var(--vc-sub) !important; }
+#visor-app#visor-app #vv-editor .ed-header [data-action=magic] {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; height: 36px !important; padding: 0 14px !important;
+  border-radius: var(--vc-r-pill) !important; font: 600 14px var(--vc-font-ui) !important; color: var(--vc-text) !important; gap: 8px !important;
+}
+#visor-app#visor-app #vv-editor .ed-header [data-action=magic]:hover { background: var(--vc-raised) !important; }
+#visor-app#visor-app #vv-editor .ed-header [data-action=magic] svg { color: var(--vc-pink) !important; width: 17px; height: 17px; stroke-width: 2.2; }
+#visor-app#visor-app[data-theme=light] #vv-editor .ed-header [data-action=magic] svg { color: var(--vc-pink-deep) !important; }
+#visor-app#visor-app #vv-editor .ed-header #r5-find { border: 0 !important; background: transparent !important; color: var(--vc-sub) !important; }
+#visor-app#visor-app #vv-editor .ed-header #r5-find:hover { color: var(--vc-text) !important; background: var(--vc-raised) !important; }
+
+/* Rail: the active item is a cobalt-tinted tile */
+#visor-app#visor-app #vv-editor > .ed-tabs button { border-radius: var(--vc-r-sm) !important; }
+#visor-app#visor-app #vv-editor > .ed-tabs .l-rail-home { border-bottom: 0 !important; box-shadow: none !important; }
+#visor-app#visor-app #vv-editor > .ed-tabs .l-rail-home::after { display: none !important; }
+
+/* Your media: a raised card, a thumbnail that fills its corner-rounded frame, length chip, Add on hover */
+#visor-app#visor-app #vv-editor #ed-panel .v5-media-grid { align-items: stretch !important; gap: 10px !important; }
+/* one clip: a wide card and a narrow Add more tile, as in the guide; more clips: two equal columns */
+#visor-app#visor-app #vv-editor #ed-panel .v5-media-grid:has(> .v5-media:only-of-type) { grid-template-columns: minmax(0, 1fr) 72px !important; }
+#visor-app#visor-app #vv-editor #ed-panel .v5-media-grid:has(> .v5-media:only-of-type) #v30-add-more { flex-direction: column; text-align: center; padding: 8px 4px !important; }
+#visor-app#visor-app #vv-editor #ed-panel .v5-media {
+  position: relative; background: var(--vc-raised) !important; border: 1px solid transparent !important; border-radius: var(--vc-r-lg) !important;
+  padding: 8px 8px 12px !important; box-shadow: none !important; transition: border-color var(--vc-t-fast) var(--vc-ease-out);
+}
+#visor-app#visor-app[data-theme=light] #vv-editor #ed-panel .v5-media { background: var(--vc-panel) !important; border-color: var(--vc-line) !important; }
+#visor-app#visor-app #vv-editor #ed-panel .v5-media:hover { border-color: var(--vc-action) !important; }
+#visor-app#visor-app #vv-editor #ed-panel .v5-media .v23-thumb { position: relative; aspect-ratio: 3 / 2; width: 100%; height: auto !important; border-radius: var(--vc-r-md) !important; overflow: hidden; background: var(--vc-ink) !important; margin: 0 !important; }
+#visor-app#visor-app #vv-editor #ed-panel .v5-media .v5-poster { width: 100% !important; height: 100% !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; display: block; }
+#visor-app#visor-app #vv-editor #ed-panel .v5-media .v5-poster :is(img, video, canvas) { width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 0 !important; display: block; }
+#visor-app#visor-app #vv-editor #ed-panel .v5-media:not([data-kind=audio]) .v23-kind { display: none !important; }
+#visor-app#visor-app #vv-editor #ed-panel .v5-media .v23-length {
+  position: absolute; right: 6px; bottom: 6px; left: auto; top: auto; background: rgb(11 11 12 / 78%) !important; color: #F3EFE4 !important;
+  font: 500 11px/1.3 var(--vc-font-mono) !important; padding: 2px 6px !important; border-radius: var(--vc-r-xs) !important; border: 0 !important;
+}
+#visor-app#visor-app #vv-editor #ed-panel .v5-media > strong { display: block; margin: 9px 4px 1px !important; font: 600 13.5px/1.3 var(--vc-font-ui) !important; color: var(--vc-text) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#visor-app#visor-app #vv-editor #ed-panel .v5-media > small { display: block; margin: 0 4px !important; font: 400 12.5px var(--vc-font-ui) !important; color: var(--vc-sub) !important; }
+/* the Add button floats on the thumbnail and appears on hover or keyboard focus (and stays while its menu is open) */
+#visor-app#visor-app #vv-editor #ed-panel .v5-media > .ed-row { position: absolute; top: 14px; left: 14px; right: auto; margin: 0 !important; z-index: 2; opacity: 0; pointer-events: none; transform: translateY(-4px); transition: opacity var(--vc-t-fast) var(--vc-ease-out), transform var(--vc-t-med) var(--vc-ease-snap); }
+#visor-app#visor-app #vv-editor #ed-panel .v5-media:is(:hover, :focus-within) > .ed-row,
+#visor-app#visor-app #vv-editor #ed-panel .v5-media > .ed-row:has([aria-expanded=true]) { opacity: 1; pointer-events: auto; transform: none; }
+#visor-app#visor-app #vv-editor #ed-panel .v5-media .v21-add { display: inline-flex !important; width: auto !important; box-shadow: 3px 3px 0 var(--vc-ink); border-radius: var(--vc-r-pill); }
+#visor-app#visor-app #vv-editor #ed-panel .v5-media :is(.v21-add-main, .v21-add-arrow) {
+  height: 28px !important; min-height: 0 !important; background: var(--vc-action) !important; color: var(--vc-on-action) !important; border: 0 !important;
+  font: 600 12.5px var(--vc-font-ui) !important;
+}
+#visor-app#visor-app #vv-editor #ed-panel .v5-media .v21-add-main { padding: 0 10px 0 12px !important; border-radius: var(--vc-r-pill) 0 0 var(--vc-r-pill) !important; }
+#visor-app#visor-app #vv-editor #ed-panel .v5-media .v21-add-arrow { width: 26px !important; padding: 0 !important; border-radius: 0 var(--vc-r-pill) var(--vc-r-pill) 0 !important; border-left: 1px solid rgb(255 255 255 / 22%) !important; }
+#visor-app#visor-app #vv-editor #ed-panel .v5-media :is(.v21-add-main, .v21-add-arrow):hover { background: var(--vc-action-hover) !important; }
+#visor-app#visor-app #vv-editor #ed-panel #v30-add-more { height: auto !important; min-height: 100% !important; border-radius: var(--vc-r-lg) !important; border: 1.5px dashed var(--vc-line) !important; border-color: color-mix(in srgb, var(--vc-sub) 40%, transparent) !important; background: transparent !important; color: var(--vc-sub) !important; }
+#visor-app#visor-app #vv-editor #ed-panel #v30-add-more:hover { border-color: var(--vc-action) !important; color: var(--vc-text) !important; }
+
+/* Preview: the frame has soft corners and no outline; the canvas chip is a cobalt-tinted pill */
+#visor-app#visor-app #vv-editor .ed-canvas { border: 0 !important; border-radius: var(--vc-r-xs) !important; box-shadow: none !important; overflow: hidden; }
+#visor-app#visor-app #vv-editor .v10-transport-row #v5-canvas {
+  height: 32px !important; padding: 0 14px !important; border-radius: var(--vc-r-pill) !important; border: 0 !important;
+  background: var(--vc-action-tint) !important; color: var(--vc-action-text) !important; font: 600 13px var(--vc-font-ui) !important;
+}
+#visor-app#visor-app #vv-editor .v10-transport-row #v5-canvas { width: auto !important; min-width: 0 !important; display: inline-flex !important; flex-direction: row !important; align-items: center; white-space: nowrap; margin-right: 6px; }
+#visor-app#visor-app #vv-editor .v10-transport-row #v5-canvas svg { display: none !important; }
+#visor-app#visor-app #vv-editor .v10-transport-row #v5-canvas:hover { background: color-mix(in srgb, var(--vc-action) 28%, transparent) !important; }
+#visor-app#visor-app #vv-editor .v10-transport-row :is(#v10-prev, #v10-next, #v10-mute, .v23-views button, #v11-guides) { border: 0 !important; background: transparent !important; color: var(--vc-sub) !important; border-radius: var(--vc-r-sm) !important; }
+#visor-app#visor-app #vv-editor .v10-transport-row :is(#v10-prev, #v10-next, #v10-mute, .v23-views button, #v11-guides):hover { color: var(--vc-text) !important; background: var(--vc-raised) !important; }
+#visor-app#visor-app #vv-editor .v10-transport-row :is(#v11-guides, .v23-views button)[aria-pressed=true] { color: var(--vc-action-text) !important; background: var(--vc-action-tint) !important; }
+#visor-app#visor-app #vv-editor .v10-transport-row .v23-views { border: 0 !important; background: transparent !important; }
+#visor-app#visor-app #vv-editor #ed-time { font: 500 13px var(--vc-font-mono) !important; color: var(--vc-sub) !important; }
+
+/* Project panel: rows without rules, pill for the canvas setting */
+#visor-app#visor-app #vv-editor #r5-insp .r5-kv { border-bottom: 0 !important; }
+#visor-app#visor-app #vv-editor #r5-insp #r5-canvas { height: 32px !important; padding: 0 14px !important; border-radius: var(--vc-r-pill) !important; border: 1px solid var(--vc-line) !important; background: transparent !important; color: var(--vc-text) !important; font: 500 13px var(--vc-font-ui) !important; }
+#visor-app#visor-app #vv-editor #r5-insp #r5-canvas:hover { border-color: var(--vc-action) !important; }
+#visor-app#visor-app #vv-editor #r5-insp .r5-time { font: 500 13px var(--vc-font-mono) !important; color: var(--vc-text) !important; }
+
+/* Timeline tools: square icon buttons with a hairline; Split is the pink one */
+#visor-app#visor-app #vv-editor .ed-timeline-top :is(#v8-timeline-actions, #v8-timeline-view) button:not(#ed-split) { border: 1px solid var(--vc-line) !important; border-radius: var(--vc-r-sm) !important; background: transparent !important; }
+#visor-app#visor-app #vv-editor .ed-timeline-top #v8-timeline-view button { border-color: transparent !important; }
+#visor-app#visor-app #vv-editor .ed-timeline-top #v8-timeline-actions button[aria-pressed=true] { background: var(--vc-action-tint) !important; border-color: transparent !important; }
+#visor-app#visor-app #vv-editor .ed-timeline-top #v8-timeline-actions #ed-split {
+  background: var(--vc-pink) !important; color: var(--vc-ink) !important; border: 0 !important; border-radius: var(--vc-r-sm) !important;
+  transition: transform var(--vc-t-fast) var(--vc-ease-snap), background-color var(--vc-t-fast);
+}
+#visor-app#visor-app #vv-editor .ed-timeline-top #v8-timeline-actions #ed-split:hover:not(:disabled) { background: #FF4A9D !important; color: var(--vc-ink) !important; }
+#visor-app#visor-app #vv-editor .ed-timeline-top #v8-timeline-actions #ed-split:active:not(:disabled) { transform: scale(.94); }
+#visor-app#visor-app #vv-editor .ed-timeline-top #v8-timeline-actions #ed-split:disabled { opacity: .4 !important; }
+#visor-app#visor-app #vv-editor .ed-timeline-top #v8-timeline-actions #ed-split svg { stroke-width: 2.2; }
+#visor-app#visor-app #vv-editor .ed-timeline #ed-delete:not(:disabled):hover { color: var(--vc-text) !important; border-color: var(--vc-sub) !important; }
+
+/* Tracks: no outer box, hairlines between lanes, quiet labels */
+#visor-app#visor-app #vv-editor #vt-tracks { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-row > .vt-label { color: var(--vc-sub) !important; font: 600 12.5px var(--vc-font-ui) !important; }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-row:first-child > .vt-label { color: transparent !important; }
+#visor-app#visor-app #vv-editor #vt-tracks .v23-track-icon { display: none !important; }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-label > button { opacity: .45; transition: opacity var(--vc-t-fast); }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-row:is(:hover, :focus-within) .vt-label > button,
+#visor-app#visor-app #vv-editor #vt-tracks .vt-label > button:is([aria-pressed=true], .active, .on) { opacity: 1; }
+/* Ruler: mono labels, no major lines, faint minor ticks */
+#visor-app#visor-app #vv-editor #vt-tracks .vt-tick { color: var(--vc-faint) !important; font: 500 11px var(--vc-font-mono) !important; }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-tick::before { display: none !important; }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-ruler { background-image: linear-gradient(to right, color-mix(in srgb, var(--vc-faint) 40%, transparent) 1px, transparent 1px) !important; }
+/* Blocks: 6px corners. The video strip has no frame; the audio lane has no outline and a quiet label */
+#visor-app#visor-app #vv-editor #vt-tracks .vt-block { border-radius: var(--vc-r-xs) !important; }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-item-video { border-color: transparent !important; }
+#visor-app#visor-app[data-theme] #vv-editor #vt-tracks .vt-block:has(> .v5-wave) { border-color: transparent !important; }
+/* the main clip's own sound repeats the V1 name, so its label is hidden (it stays in the tooltip); other audio keeps a readable tag */
+#visor-app#visor-app #vv-editor #vt-tracks .vt-item-source:has(> .v5-wave) > .r4-name { display: none !important; }
+#visor-app#visor-app[data-theme=dark] #vv-editor #vt-tracks .vt-block:has(> .v5-wave) > .r4-name { background: #1A1C29 !important; color: var(--vc-cobalt-soft) !important; border-radius: 4px; padding: 0 6px !important; }
+#visor-app#visor-app[data-theme=light] #vv-editor #vt-tracks .vt-block:has(> .v5-wave) > .r4-name { background: #E9ECFA !important; color: var(--vc-cobalt) !important; border-radius: 4px; padding: 0 6px !important; }
+
+/* The cut: when a clip is split, the two halves part by 4px and settle back (see editor.js, splitPulseVC) */
+@keyframes vc-cut-left { 0% { transform: translateX(0); } 35% { transform: translateX(-4px); } 100% { transform: translateX(0); } }
+@keyframes vc-cut-right { 0% { transform: translateX(0); } 35% { transform: translateX(4px); } 100% { transform: translateX(0); } }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-block.vc-cut-l { animation: vc-cut-left var(--vc-t-med) var(--vc-ease-snap); }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-block.vc-cut-r { animation: vc-cut-right var(--vc-t-med) var(--vc-ease-snap); }
+
+/* Arrive: menus and dialogs move 8px and fade in with a small overshoot */
+@keyframes vc-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+#visor-app#visor-app :is(.v16-menu:not([hidden]), .v20-menu:not([hidden])) { animation: vc-arrive var(--vc-t-med) var(--vc-ease-snap); }
+#v-overlay .v-dialog { animation: vc-arrive var(--vc-t-med) var(--vc-ease-snap); }
+#visor-app#visor-app :is(.v-pill.v13-ai, .v-pill.vc-new) { animation: vc-sticker var(--vc-t-slow) var(--vc-ease-snap) both; }
+@keyframes vc-sticker { from { opacity: 0; transform: rotate(-3deg) scale(.8); } to { opacity: 1; transform: rotate(-3deg); } }
+/* Press: buttons dip to 97% and spring back */
+#visor-app#visor-app :is(.v-button, #vv-editor .ed-header button, #vv-editor .ed-timeline-top button, #vv-editor #ed-panel button):active:not(:disabled) { transform: scale(.97); }
+
+/* Empty states: the cat, one line in the display face, one button */
+#visor-app#visor-app .vc-empty { display: grid; justify-items: center; text-align: center; gap: 14px; padding: 40px 20px 48px; grid-column: 1 / -1; }
+#visor-app#visor-app .vc-empty img { width: 116px; height: 116px; border-radius: 28px; box-shadow: 6px 6px 0 var(--vc-ink); }
+#visor-app#visor-app[data-theme=dark] .vc-empty img { box-shadow: 6px 6px 0 #000; }
+#visor-app#visor-app .vc-empty h3 { margin: 6px 0 0; font: 400 22px/1.15 var(--vc-font-display) !important; letter-spacing: .005em; color: var(--vc-text); max-width: 26ch; }
+#visor-app#visor-app .vc-empty p { margin: -4px 0 4px; color: var(--vc-sub); font-size: 13.5px; max-width: 44ch; }
+#visor-app#visor-app .vc-empty.small img { width: 72px; height: 72px; border-radius: 18px; box-shadow: 4px 4px 0 var(--vc-ink); }
+#visor-app#visor-app .vc-empty.small h3 { font-size: 17px !important; }
+#visor-app#visor-app #vv-editor .vc-empty { padding: 0; gap: 12px; }
+#visor-app#visor-app #vv-editor .vc-empty img { width: 88px; height: 88px; border-radius: 22px; box-shadow: 5px 5px 0 #000; }
+
+@media (prefers-reduced-motion: reduce) {
+  #visor-app#visor-app #vv-editor #vt-tracks .vt-block:is(.vc-cut-l, .vc-cut-r),
+  #visor-app#visor-app :is(.v16-menu, .v20-menu, .v-pill.v13-ai, .v-pill.vc-new), #v-overlay .v-dialog { animation: vc-fade var(--vc-t-fast) linear !important; }
+  #visor-app#visor-app :is(.v-button, #vv-editor .ed-header button, #vv-editor .ed-timeline-top button, #vv-editor #ed-panel button):active { transform: none !important; }
+  #visor-app#visor-app #vv-editor #ed-panel .v5-media > .ed-row { transition: opacity var(--vc-t-fast) linear; transform: none; }
+}
+@keyframes vc-fade { from { opacity: 0; } to { opacity: 1; } }
+#visor-app#visor-app #vv-editor #native-empty { gap: 12px; }
+#visor-app#visor-app #vv-editor #native-empty .vc-empty-cat { height: min(88px, 24%); width: auto; aspect-ratio: 1; border-radius: 22%; box-shadow: 5px 5px 0 #000; }
+#visor-app#visor-app #vv-editor #native-empty strong { font: 400 20px/1.2 var(--vc-font-display) !important; letter-spacing: .005em; color: var(--vc-text); }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-block:is(.vt-item-video, .vt-item-source, :has(> .v5-wave)):not(.selected) { box-shadow: none !important; }
+#visor-app#visor-app[data-theme] #vv-editor #native-empty { background: var(--vc-raised) !important; color: var(--vc-text) !important; }
+#visor-app#visor-app[data-theme=light] #vv-editor #native-empty .vc-empty-cat { box-shadow: 5px 5px 0 var(--vc-ink); }
+/* Dialog close: a readable x in a 36px square */
+#visor-app#visor-app #v-dialog-close, #v-overlay #v-dialog-close { width: 36px !important; height: 36px !important; padding: 0 !important; border-radius: var(--vc-r-sm) !important; font: 400 24px/1 var(--vc-font-ui) !important; color: var(--vc-sub) !important; display: grid !important; place-items: center; }
+#visor-app#visor-app #v-dialog-close:hover, #v-overlay #v-dialog-close:hover { color: var(--vc-text) !important; background: var(--vc-raised) !important; }
+/* Title previews: a taller box and a scaled-down title so the whole title shows; flat brand backdrop instead of a gradient */
+#visor-app#visor-app #vv-editor .v11-thumb { aspect-ratio: 4 / 3 !important; background: var(--vc-cobalt-deep) !important; border-radius: var(--vc-r-sm); }
+#visor-app#visor-app #vv-editor .v11-thumb .v11 { scale: .74; }
+/* Selected options in panels: cobalt tint in both themes (some older rules used a fixed pale blue, also in the dark theme) */
+#visor-app#visor-app #vv-editor :is(.v11-row button[aria-pressed=true], .v12-corners button[aria-pressed=true], .v8-categories button.active),
+#visor-app#visor-app :is(#ed-panel, #r5-lib, #r5-insp) .v12-corners button[aria-pressed=true] {
+  background: var(--vc-action-tint) !important; border-color: var(--vc-action) !important; color: var(--vc-action-text) !important;
+}
+#visor-app#visor-app #vv-editor :is(.v10-preset.active, .ed-preset.active) { background: var(--vc-action-tint) !important; border-color: var(--vc-action) !important; }
+#v13-queue-chip { background: var(--vc-panel) !important; color: var(--vc-action-text) !important; border-color: var(--vc-line) !important; font-family: var(--vc-font-ui) !important; }
+#v13-queue-chip:hover { background: var(--vc-raised) !important; }
+/* Audio panel: keep volume labels on one line */
+#visor-app#visor-app #ed-panel label.v15-has-num { white-space: nowrap; }
+/* Short audio clips (a whoosh is under a second): the name cannot fit, so show only the waveform */
+#vt-tracks .vt-block:has(> .v5-wave) { container-type: inline-size; }
+@container (max-width: 84px) { #vt-tracks .vt-block > .r4-name { display: none !important; } }
+/* Transition previews: clip A in graphite, clip B in brand cobalt (was an older slate and blue) */
+#visor-app#visor-app #vv-editor .l-tr-tile .v5-transition-demo i { background: #2A2D3D; }
+#visor-app#visor-app #vv-editor .l-tr-tile .v5-transition-demo b { background: var(--vc-cobalt); color: #fff; }
+#visor-app#visor-app[data-theme=light] #vv-editor .l-tr-tile .v5-transition-demo i { background: #D9DDEB; color: #3B3F52; }
+/* Dialog buttons placed side by side in the body (Magic Edit review and others) need a gap */
+#v-dialog-body > .v-button + .v-button { margin-left: 8px; }
+/* Sidebar: "Screen recorder" stays on one line */
+#visor-app .v-nav [data-route] { white-space: nowrap; }
+/* The page scrollbar belongs to the document, outside #visor-app: give it the theme's colour scheme (it was light grey on the dark theme) */
+:root[data-theme=dark] { color-scheme: dark; }
+:root[data-theme=light] { color-scheme: light; }
+/* Light theme: the status bar and page background were the older blue-white, not the cream surface */
+#visor-app#visor-app[data-theme=light] #v-status.v-footer { background: var(--vc-bg) !important; border-top-color: var(--vc-line) !important; }
+:root[data-theme=light] body { background: var(--vc-bg); }

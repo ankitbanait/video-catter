@@ -43,7 +43,7 @@ const lift = (bin, input, output) => new Promise((resolve, reject) => execFile(b
 async function preparePicture({ sharp, input, folder, id, mode = 'auto', liftBin }) {
   sharp.cache(false);
   const meta = await sharp(input).metadata().catch(() => null);
-  if (!meta || !meta.width) throw Error('That file is not a picture Video Visor can read.');
+  if (!meta || !meta.width) throw Error('That file is not a picture Video Catter can read.');
   const original = path.join(folder, id + '-source' + (path.extname(input).toLowerCase() || '.png'));
   await fsp.copyFile(input, original);
   const small = path.join(folder, id + '-small.png'); await sharp(original).rotate().resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true }).png().toFile(small);

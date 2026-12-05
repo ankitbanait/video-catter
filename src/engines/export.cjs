@@ -20,7 +20,7 @@ async function exportProject(ctx){
  const duration=state.clips.reduce((n,c)=>n+c.end-c.start,0)/speed;if(!Number.isFinite(duration)||duration>14400)throw Error('Export supports projects up to four hours.');
  const audioOnly=cfg.format==='Audio only',frame=cfg.format==='Frame',gif=cfg.format==='GIF',ext=frame?'png':audioOnly?(cfg.audio||'MP3').toLowerCase():(cfg.format||'MP4').toLowerCase();if(!['mp4','mov','webm','gif','mp3','wav','m4a','png'].includes(ext))throw Error('Unsupported export format');
  // 0.13: a caller that already knows where the file goes (the render queue, a frame for the connector) passes `destination`; otherwise the save dialog asks.
- const dest=ctx.destination?await ctx.destination(ext):await saveDialog('Video Visor export.'+ext);if(!dest)return null;const dir=await fs.mkdtemp(path.join(root,'render-'));let renderer,encoding,encodeError,videoFile;const extraRenderers=[];let stopDirect=()=>{};
+ const dest=ctx.destination?await ctx.destination(ext):await saveDialog((String(cfg?.name||'').replace(/[\/\\:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().slice(0,80)||'Video Catter export')+'.'+ext)/* the save box suggests the project's name */;if(!dest)return null;const dir=await fs.mkdtemp(path.join(root,'render-'));let renderer,encoding,encodeError,videoFile;const extraRenderers=[];let stopDirect=()=>{};
  const check=()=>{if(cancelled())throw Error('Export cancelled.');};
  let resumeDirR4=null,resumeKeptR4=false,failedR4=false;
  try{

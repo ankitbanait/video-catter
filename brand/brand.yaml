@@ -1,0 +1,36 @@
+# Video Catter brand summary. The full guide is Video-Catter-Style-Guide.html; exact values are in tokens.css.
+brand:
+  name: "Video Catter"
+  tagline: "Cut the boring bits."
+  industry: "Desktop video editor (Mac and Windows), local first"
+  audience: "Creators and small teams, mostly 18 to 35, making short videos, explainers and screen recordings"
+  values: [sharp, cheeky, unbothered, private]
+
+visual:
+  mood: [flat, bold, sassy, calm workspace, loud marketing]
+  accent_color: "#2B4BD3"       # Cat Cobalt, saturation 66%. On graphite use #4562E3 for fills and #93A5F5 for text
+  signal_color: "#F72F8E"       # Visor Pink. Not a second accent: playhead, cut, record, stickers, under 5% of a screen
+  neutral_palette: ["#0B0B0C", "#141415", "#19191B", "#232325", "#A8A69E", "#F3EFE4", "#F1E9D2", "#FBF8F0"]
+  typography:
+    display: "Archivo Black"    # wordmark, marketing headlines, empty states
+    body: "DM Sans"             # the whole interface
+    mono: "DM Mono"             # timecode
+  imagery_style: "Flat geometric vector shapes, hard edges, no outlines, no gradients; cream or cobalt backgrounds; hard ink shadow (no blur) for app windows and stickers"
+  anti_patterns:
+    - "glow, blur, gradients, 3D, glossy surfaces"
+    - "purple or any colour outside the palette"
+    - "pink as a button colour or for errors"
+    - "redrawing, recolouring, stretching or rotating the cat"
+    - "more than one pink label per layout"
+    - "filler words (seamless, unleash, elevate), emoji in the interface, jokes in error messages"
+
+flow:
+  project: "Dec 05 - 22:28"     # the Google Flow project the icon was made in
+  image_model: "Nano Banana 2.1"
+  image_ratio: "1:1 for icons and stickers, 9:16 for video frames"
+  prompt_block: >-
+    Style: flat geometric vector illustration, very few shapes, hard edges, no outlines, no gradients, no texture.
+    Palette only: cobalt blue #2B4BD3, darker blue #1E2F9F for shadow shapes, hot pink #F72F8E, warm cream #F1E9D2 background,
+    near-black #0B0B0C for props. Character: a cobalt blue cat with a pink sun visor, half-closed eyes looking sideways,
+    small smirk, calm and unimpressed. Mood: sharp, cheeky, modern poster.
+    Avoid: 3D, glossy, glow, purple, realistic fur, photo backgrounds, extra colours, text or letters in the picture.

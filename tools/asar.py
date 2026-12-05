@@ -1,4 +1,4 @@
-"""Read and write Electron .asar archives (the format Video Visor's code ships in).
+"""Read and write Electron .asar archives (the format Video Catter's code ships in).
 
 Only the Python standard library is used, so no Node.js install is needed.
 

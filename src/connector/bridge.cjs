@@ -1,22 +1,22 @@
 'use strict';
-// Video Visor connector bridge.
+// Video Catter connector bridge.
 // An assistant app such as Claude Desktop starts this small program and talks to it over standard
 // input/output (the MCP "stdio" transport: one JSON message per line). The bridge passes each message to
-// the running Video Visor app on this Mac and returns the answer. It holds no projects and no secrets of
+// the running Video Catter app on this Mac and returns the answer. It holds no projects and no secrets of
 // its own: the address and access key of the running app are read from a file only this user can read.
 //
-// Run by the app's own runtime:  ELECTRON_RUN_AS_NODE=1 "<Video Visor>" bridge.cjs --connection <file>
+// Run by the app's own runtime:  ELECTRON_RUN_AS_NODE=1 "<Video Catter>" bridge.cjs --connection <file>
 // If the app is closed or the connector is switched off, the bridge still lists the tools and answers
 // tool calls with a plain message saying what to do.
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path'), readline = require('node:readline');
 const { createProtocol } = require('./protocol.cjs'), catalog = require('./tools.cjs');
 const at = process.argv.indexOf('--connection');
 // Without --connection, look where the app keeps its data: "video-visor" for the released app (Electron names the
-// folder after package.json), then the older "Video Visor" name and the Dev build. On Windows the same names under %APPDATA%.
+// folder after package.json), then the older "Video Catter" name and the Dev build. On Windows the same names under %APPDATA%.
 const dataRoot = process.platform === 'win32' ? (process.env.APPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Roaming')) : path.join(process.env.HOME || '', 'Library/Application Support');
-const candidates = ['video-visor', 'Video Visor', 'Video Visor Dev'].map(name => path.join(dataRoot, name, 'connector.json'));
+const candidates = ['video-visor', 'Video Catter', 'Video Catter Dev'].map(name => path.join(dataRoot, name, 'connector.json'));
 const connectionFile = at > 0 && process.argv[at + 1] ? process.argv[at + 1] : (candidates.find(f => { try { fs.accessSync(f); return true; } catch { return false; } }) || candidates[0]);
-const CLOSED = 'Video Visor is not reachable. Open the Video Visor app, switch on Settings → Connect an AI assistant, then try again.';
+const CLOSED = 'Video Catter is not reachable. Open the Video Catter app, switch on Settings → Connect an AI assistant, then try again.';
 
 const offline = createProtocol({
   name: 'video-visor', version: 'bridge', instructions: catalog.instructions,

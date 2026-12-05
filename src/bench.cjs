@@ -1,7 +1,7 @@
 'use strict';
 // Developer benchmark (Dev builds only). Runs the app's real import, export and recording-save code on
 // generated test media and prints timings as JSON lines, then quits.
-//   VV_BENCH=1 "dist/Video Visor Dev.app/Contents/MacOS/Video Visor"
+//   VV_BENCH=1 "dist/Video Catter Dev.app/Contents/MacOS/Video Catter"
 // Run it with its own data folder so it never adds to the Dev workspace you use (tools/bench.sh does this):
 //   VIDEO_VISOR_TEST_HOME=/tmp/vv-bench VV_BENCH=1 ...
 // Optional: VV_BENCH_ONLY=export,import,save,env   VV_BENCH_SECONDS=20

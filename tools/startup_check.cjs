@@ -12,7 +12,7 @@ const results = [];
 for (let i = 0; i < runs + 1; i++) { // the first run warms the disk cache and is not counted
   const text = execFileSync(path.join(__dirname, 'bench.sh'), ['startup'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 120e3 });
   const line = text.split('\n').find(l => l.includes('"bench":"startup"'));
-  if (!line) { console.error('The startup benchmark printed nothing. Is dist/Video Visor Dev.app built?'); process.exit(2); }
+  if (!line) { console.error('The startup benchmark printed nothing. Is dist/Video Catter Dev.app built?'); process.exit(2); }
   if (i) results.push(JSON.parse(line));
 }
 const median = k => { const v = results.map(r => r[k]).filter(Number.isFinite).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };

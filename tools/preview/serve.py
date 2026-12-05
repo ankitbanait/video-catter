@@ -1,4 +1,4 @@
-"""Run Video Visor's interface in a browser for fast testing, with a stand-in for the Electron
+"""Run Video Catter's interface in a browser for fast testing, with a stand-in for the Electron
 main process (tools/preview/mock-native.js). Files, exports and recordings are simulated.
 
     python3 -I tools/preview/serve.py [port]      then open http://localhost:8765
@@ -66,5 +66,5 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     make_samples()
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
-    print("Video Visor preview on http://localhost:%d" % port)
+    print("Video Catter preview on http://localhost:%d" % port)
     http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

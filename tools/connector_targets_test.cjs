@@ -1,5 +1,5 @@
 'use strict';
-// Round 4, Phase I: adding Video Visor to Claude Desktop, Claude Code, Antigravity and Codex, in a throwaway home folder.
+// Round 4, Phase I: adding Video Catter to Claude Desktop, Claude Code, Antigravity and Codex, in a throwaway home folder.
 // Run: node tools/connector_targets_test.cjs
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), { execFileSync } = require('node:child_process');
 const { createTargets } = require('../src/connector/targets.cjs');
@@ -10,7 +10,7 @@ const toml = file => JSON.parse(execFileSync(PY, ['-I', '-c', 'import tomllib,js
 
 (async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vv-targets-'));
-  const entry = { command: '/Applications/Video Visor Test.app/Contents/MacOS/Video Visor', args: ['/Applications/Video Visor Test.app/Contents/Resources/app.asar.unpacked/src/connector/bridge.cjs', '--connection', '/Users/x/Library/Application Support/video-visor/connector.json'], env: { ELECTRON_RUN_AS_NODE: '1' } };
+  const entry = { command: '/Applications/Video Catter Test.app/Contents/MacOS/Video Catter', args: ['/Applications/Video Catter Test.app/Contents/Resources/app.asar.unpacked/src/connector/bridge.cjs', '--connection', '/Users/x/Library/Application Support/video-visor/connector.json'], env: { ELECTRON_RUN_AS_NODE: '1' } };
   const t = createTargets({ home, platform: 'darwin' });
   try {
     // Nothing installed
@@ -58,7 +58,7 @@ const toml = file => JSON.parse(execFileSync(PY, ['-I', '-c', 'import tomllib,js
     ok(toml(m).mcp_servers['video-visor'].command === entry.command, 'Codex: the manual setup text is valid TOML');
 
     // Claude Code: through its CLI (a stand-in that records its arguments)
-    ok(/^claude mcp add --transport stdio --scope user --env ELECTRON_RUN_AS_NODE=1 video-visor -- '\/Applications\/Video Visor Test\.app/.test(t.manual('claude-code', entry).text), 'Claude Code: manual command has the documented order and quotes paths with spaces');
+    ok(/^claude mcp add --transport stdio --scope user --env ELECTRON_RUN_AS_NODE=1 video-visor -- '\/Applications\/Video Catter Test\.app/.test(t.manual('claude-code', entry).text), 'Claude Code: manual command has the documented order and quotes paths with spaces');
     await t.install('claude-code', entry).then(() => ok(false, 'Claude Code: no CLI'), e => ok(e.manual === true, 'Claude Code: without the CLI, the app asks you to run the command'));
     const bin = path.join(home, '.local/bin'); fs.mkdirSync(bin, { recursive: true });
     const log = path.join(home, 'claude-args.txt');
@@ -71,7 +71,7 @@ const toml = file => JSON.parse(execFileSync(PY, ['-I', '-c', 'import tomllib,js
     ok(JSON.stringify(calls[1]) === JSON.stringify(['mcp', 'add', '--transport', 'stdio', '--scope', 'user', '--env', 'ELECTRON_RUN_AS_NODE=1', 'video-visor', '--', entry.command, ...entry.args]), 'Claude Code: add called with each argument intact (spaces in paths kept)');
     fs.writeFileSync(got, 'video-visor:\n  Scope: User\n  Type: stdio\n  Command: ' + entry.command + '\n  Args: ' + entry.args.join(' ') + '\n');
     ok((await t.status('claude-code', entry)).state === 'connected', 'Claude Code: connected, from "claude mcp get"');
-    ok((await t.status('claude-code', { ...entry, command: '/elsewhere/Video Visor', args: ['/elsewhere/bridge.cjs'] })).state === 'app moved', 'Claude Code: an entry for another path shows as moved');
+    ok((await t.status('claude-code', { ...entry, command: '/elsewhere/Video Catter', args: ['/elsewhere/bridge.cjs'] })).state === 'app moved', 'Claude Code: an entry for another path shows as moved');
     fs.rmSync(path.join(bin, 'claude'));
     fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: { 'video-visor': { type: 'stdio', ...entry } } }));
     ok((await t.status('claude-code', entry)).state === 'connected', 'Claude Code: without the command, status read from ~/.claude.json');

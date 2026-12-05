@@ -53,7 +53,7 @@ let failed = 0; const ok = (cond, what) => { console.log((cond ? 'ok   ' : 'FAIL
     ok(httpManual('claude', st.url, st.token) === null, 'Claude Desktop keeps the bridge (no HTTP setup)');
 
     // Reading an HTTP entry back
-    const t = createTargets({ home, platform: 'darwin' }), entry = { command: '/x/Video Visor', args: ['/x/bridge.cjs'], env: {} };
+    const t = createTargets({ home, platform: 'darwin' }), entry = { command: '/x/Video Catter', args: ['/x/bridge.cjs'], env: {} };
     fs.mkdirSync(path.dirname(ag.file), { recursive: true }); fs.writeFileSync(ag.file, ag.text);
     ok((await t.status('antigravity', entry, st.url)).state === 'connected', 'Antigravity HTTP entry: connected');
     ok((await t.status('antigravity', entry, st.url.replace(/:\d+\//, ':1/'))).state === 'old address', 'Antigravity HTTP entry with another port: old address');

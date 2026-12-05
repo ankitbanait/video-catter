@@ -1,4 +1,4 @@
-# Video Visor · Round 3
+# Video Catter · Round 3
 
 Your notes from testing Phase 24 (15 Nov), what I found when I reproduced each one, and a proposed order.
 
@@ -144,7 +144,7 @@ Five reviews read every source file; each finding was checked against the code b
 | Fixes | Jobs-list "open" only opens media and documents. Developer export settings are ignored outside the Dev benchmark. Re-importing the same file (and the music library on every launch) reuses its entry. A failed write while recording is reported instead of silently losing the rest. An unreadable video layer fails an export at once instead of after 15 s. Undo after slider drags follows the same rules as other edits. |
 | Removed | Prototype leftovers (a simulated recorder, a "preview a suggestion" demo, a design-tweak hook), old handlers always replaced at load, unused helpers and one unused IPC handler, 165 style rules (16.5 KB) for screens that no longer exist. |
 | Not changed | Deeper restructuring (old layered editor panels, caption caching) — too much code to touch right before a release. |
-| Release | Version 0.15.0. `dist/Video Visor-0.15.0-arm64.dmg`, ad-hoc signed (no Developer ID yet), Apple silicon only. 177 checks, the real-app export check, the alignment audit and the crawler all pass on this code. |
+| Release | Version 0.15.0. `dist/Video Catter-0.15.0-arm64.dmg`, ad-hoc signed (no Developer ID yet), Apple silicon only. 177 checks, the real-app export check, the alignment audit and the crawler all pass on this code. |
 
 ## Phase 32: a Windows build
 

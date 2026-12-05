@@ -5,7 +5,7 @@ let n=0;const mk=(kind,name,u,extra={})=>({id:'mock-'+(++n),name,kind,size:42000
 const wave=Array.from({length:180},(_,i)=>.25+.5*Math.abs(Math.sin(i/7)));
 let cat=null;
 const ai={provider:'anthropic',keychain:true,busy:false,services:[{id:'anthropic',name:'Anthropic (Claude)',company:'Anthropic',keyPage:'console.anthropic.com → API keys',defaultModel:'claude-opus-5-5',ready:true,model:'claude-opus-5-5'},{id:'openai',name:'OpenAI',company:'OpenAI',keyPage:'platform.openai.com → API keys',defaultModel:'',ready:true,model:''}]};
-const conn={enabled:false,running:false,port:0,token:'',permissions:{},folders:[],clients:[],log:[],recent:[],setup:{entry:{},config:'{}',configFile:'~/Library/Application Support/Claude/claude_desktop_config.json',claudeFound:true},exportFolder:'~/Movies/Video Visor'};
+const conn={enabled:false,running:false,port:0,token:'',permissions:{},folders:[],clients:[],log:[],recent:[],setup:{entry:{},config:'{}',configFile:'~/Library/Application Support/Claude/claude_desktop_config.json',claudeFound:true},exportFolder:'~/Movies/Video Catter'};
 const impl={
  load:async()=>saved,save:async d=>{try{localStorage.setItem('vv-mock',JSON.stringify(d));}catch{}return true;},workspaceRecovery:async()=>null,
  pick:async()=>document.querySelector('#v-files')?.accept==='.pdf'?[mk('pdf','Report.pdf','/__preview/samples/still.png',{size:820000}),mk('pdf','Appendix.pdf','/__preview/samples/still.png',{size:240000})]:[mk('video','Product demo.mp4','/__preview/samples/demo.mp4'),mk('image','Screenshot.png','/__preview/samples/still.png')],
@@ -17,7 +17,7 @@ const impl={
  transcribe:async(id)=>new Promise(r=>setTimeout(()=>r([[0.2,3,'Welcome to this quick walkthrough.'],[3.2,7,'Today we will look at the new dashboard.'],[7.4,12,'First, open the settings panel on the right.'],[12.5,18,'Then pick the option you need and save.']].map(([start,end,text])=>{const ws=text.split(' '),d=(end-start)/ws.length;return {start,end,text,asset:id,words:ws.map((w,i)=>({text:w,word:w,start:start+i*d,end:start+(i+1)*d}))};})),600)),
  track:async()=>(await fetch('/__preview/track.json')).json(),
  export:async(st,cfg)=>{window.__lastExport={cfg};return {path:'/Users/demo/Movies/Product demo.mp4',size:19000000};},
- exportQueued:async()=>({path:'/Users/demo/Movies/Video Visor/Product demo.mp4'}),
+ exportQueued:async()=>({path:'/Users/demo/Movies/Video Catter/Product demo.mp4'}),
  prepareAudioPreview:async()=>({id:'mock-prev',url:'music/1.m4a',duration:24}),
  toolPreview:async()=>mk('video','sample-preview.mp4','/__preview/samples/demo.mp4',{duration:5}),
  tool:async(id,ids,opts)=>{window.__lastTool=id;window.__lastToolOpts=opts;const name=id+(id==='bgremove'?'.png':'.out');return {paths:['/Users/demo/out/'+name],assets:id==='bgremove'?[mk('image',name,'/__preview/samples/still.png')]:[]};},fileThumb:async()=>'/__preview/samples/still.png',

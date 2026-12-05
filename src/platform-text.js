@@ -13,7 +13,7 @@
     [/\bthis Mac\b/g, 'this PC'], [/\byour Mac\b/g, 'your PC'], [/\bthe Mac\b/g, 'the PC'], [/\bMac's\b/g, "PC's"],
     [/\bMac sound\b/g, 'PC sound'], [/\bon Mac\b/g, 'on Windows'], [/\bthe menu-bar icon\b/g, 'the tray icon'],
     /* 0.15 (Win-fix 9): macOS settings steps and places, as Windows names them */
-    [/Check Screen Recording access in macOS Privacy & Security, then refresh\./g, 'Refresh. If your screens still don’t appear, restart Video Visor.'],
+    [/Check Screen Recording access in macOS Privacy & Security, then refresh\./g, 'Refresh. If your screens still don’t appear, restart Video Catter.'],
     [/System Settings → Privacy & Security → (Camera|Microphone)/g, 'Windows Settings → Privacy & security → $1 (allow desktop apps)'],
     [/\bOpen System Settings\b/g, 'Open Windows Settings'], [/\bSystem Settings\b/g, 'Windows Settings'],
     [/\bin the menu bar\b/g, 'in the taskbar tray'], [/\bthe menu bar\b/g, 'the taskbar tray'],

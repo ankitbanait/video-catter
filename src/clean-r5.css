@@ -13,7 +13,7 @@
 @font-face{font-family:'Baloo 2';src:url('fonts/Baloo2-ExtraBold-latin.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:'Baloo 2';src:url('fonts/Baloo2-ExtraBold-latin-ext.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'Baloo 2';src:url('fonts/Baloo2-ExtraBold-devanagari.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block;unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B09}
-/* Round 5: clean-up after the product audit (Video-Visor-Round-5.md). Loaded last. */
+/* Round 5: clean-up after the product audit (Video-Catter-Round-5.md). Loaded last. */
 
 /* ---- A2, A3: one top row ---------------------------------------------------------------
    On a Mac the window buttons sit inside the app's own row (titleBarStyle hiddenInset in main.cjs). */
@@ -56,7 +56,7 @@
 #visor-app#visor-app #vv-editor .ed-timeline-top :is(#v8-timeline-actions, #v8-timeline-view) button > span { display: none !important; }
 #visor-app#visor-app #vv-editor .ed-timeline-top :is(#v8-timeline-actions, #v8-timeline-view) button svg { width: 16px; height: 16px; }
 #visor-app#visor-app #vv-editor .ed-timeline-top :is(#v8-timeline-actions, #v8-timeline-view) button:hover:not(:disabled) { background: var(--v-soft) !important; color: var(--v-ink); }
-#visor-app#visor-app #vv-editor .ed-timeline-top :is(#v8-timeline-actions, #v8-timeline-view) button[aria-pressed=true] { color: var(--accent, #4c9aff); background: var(--accent-soft, #1f7ae033) !important; }
+#visor-app#visor-app #vv-editor .ed-timeline-top :is(#v8-timeline-actions, #v8-timeline-view) button[aria-pressed=true] { color: var(--vc-action-text); background: var(--accent-soft, color-mix(in srgb,var(--vc-action) 20%,transparent)) !important; }
 #visor-app#visor-app #vv-editor .ed-timeline-top :is(#v8-timeline-actions, #v8-timeline-view) button:disabled { opacity: .35; }
 #visor-app#visor-app #vv-editor #v8-timeline-view > label { font-size: 0 !important; display: flex; align-items: center; gap: 0; margin: 0 4px; }
 #visor-app#visor-app #vv-editor #v8-timeline-view > label input[type=range] { width: 96px; }
@@ -169,7 +169,7 @@ body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=lower]>span{font-size:.92em
 #visor-app#visor-app #vv-editor .v15-cap-tile { border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 10px; padding: 0 !important; gap: 4px; }
 #visor-app#visor-app #vv-editor .v15-cap-art { height: 58px; border-radius: 9px; border: 1.5px solid transparent; background: radial-gradient(120% 140% at 20% 0%, #5b6475 0%, #2b2f38 55%, #17181c 100%); }
 #visor-app#visor-app #vv-editor .v15-cap-tile:hover .v15-cap-art { border-color: rgb(255 255 255 / 28%); }
-#visor-app#visor-app #vv-editor .v15-cap-tile.active .v15-cap-art { border-color: var(--accent, #4c9aff); box-shadow: 0 0 0 1px var(--accent, #4c9aff); }
+#visor-app#visor-app #vv-editor .v15-cap-tile.active .v15-cap-art { border-color: var(--accent, var(--vc-action)); box-shadow: 0 0 0 1px var(--accent, var(--vc-action)); }
 #visor-app#visor-app #vv-editor .v15-cap-tile small { padding: 0 2px 2px; font-size: 11px; color: var(--v-sub); }
 #visor-app#visor-app #vv-editor .v15-cap-tile.active small { color: var(--v-ink); }
 body #vv-editor .v15-cap:is(#v15z,[data-cs]).v15-cap-thumb { font-size: 10.5px; line-height: 1.15; }
@@ -180,7 +180,7 @@ body #vv-editor .v15-cap:is(#v15z,[data-cs]).v15-cap-thumb { font-size: 10.5px; 
 #visor-app#visor-app #vv-editor .r5-switch { margin: 0 !important; padding: 0 !important; width: auto !important; border: 0 !important; background: transparent !important; display: flex; }
 #visor-app#visor-app #vv-editor .r5-switch input { appearance: none; -webkit-appearance: none; width: 34px; height: 20px; border-radius: 10px; background: var(--v-soft, #333); border: 1px solid var(--line, #ffffff24); position: relative; cursor: pointer; margin: 0; transition: background .12s; }
 #visor-app#visor-app #vv-editor .r5-switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .12s; }
-#visor-app#visor-app #vv-editor .r5-switch input:checked { background: var(--accent, #1f7ae0); border-color: transparent; }
+#visor-app#visor-app #vv-editor .r5-switch input:checked { background: var(--accent, var(--vc-action)); border-color: transparent; }
 #visor-app#visor-app #vv-editor .r5-switch input:checked::after { transform: translateX(14px); }
 #visor-app#visor-app #vv-editor #v5-language { margin: 12px 0 0; padding: 0; border: 0; }
 #visor-app#visor-app #vv-editor #v5-language > [hidden] { display: none !important; }
@@ -206,7 +206,7 @@ body #vv-editor .v15-cap:is(#v15z,[data-cs]).v15-cap-thumb { font-size: 8.6px; w
 html.r4-toast-top #v15-toast, #v15-toast { top: auto !important; bottom: 18px !important; }
 
 /* ---- D1: All tools and the tool group pages -------------------------------------------- */
-#visor-app#visor-app { --g-video: #4c9aff; --g-audio: #34d399; --g-image: #f472b6; --g-pdf: #f87171; --g-social: #a78bfa; --g-text: #fbbf24; --g-security: #2dd4bf; --g-utilities: #94a3b8; }
+#visor-app#visor-app { --g-video: var(--vc-action); --g-audio: #34d399; --g-image: #f472b6; --g-pdf: #f87171; --g-social: #a78bfa; --g-text: #fbbf24; --g-security: #2dd4bf; --g-utilities: #94a3b8; }
 #visor-app#visor-app .v-page .v-headline h1 { font-size: 24px; letter-spacing: -.3px; margin-bottom: 4px; }
 #visor-app#visor-app .v-page .v-headline p { font-size: 13.5px; }
 #visor-app#visor-app .r5-toolgroup { margin: 0 0 26px; }
@@ -238,7 +238,7 @@ html.r4-toast-top #v15-toast, #v15-toast { top: auto !important; bottom: 18px !i
 #visor-app#visor-app .v15-tool-head h1 { font-size: 22px; letter-spacing: -.3px; }
 #visor-app#visor-app .v15-tool-head .v15-back { width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--v-soft); }
 #visor-app#visor-app .v15-tool .v-upload { min-height: 180px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--v-sub) 38%, transparent); background: color-mix(in srgb, var(--v-panel) 70%, transparent); transition: border-color .12s, background .12s; }
-#visor-app#visor-app .v15-tool .v-upload:hover { border-color: var(--accent, #4c9aff); background: color-mix(in srgb, var(--accent, #4c9aff) 5%, var(--v-panel)); }
+#visor-app#visor-app .v15-tool .v-upload:hover { border-color: var(--accent, var(--vc-action)); background: color-mix(in srgb, var(--accent, var(--vc-action)) 5%, var(--v-panel)); }
 #visor-app#visor-app .v15-tool .v-upload h3 { font-size: 15px; font-weight: 600; }
 #visor-app#visor-app .v15-tool .v15-tool-settings { border-radius: 16px; padding: 18px; background: var(--v-panel); border: 1px solid color-mix(in srgb, var(--v-border) 70%, transparent); }
 #visor-app#visor-app .v15-tool .v15-tool-go .v-button.primary { min-width: 180px; height: 42px; border-radius: 11px; font-weight: 600; }
@@ -298,3 +298,35 @@ html.r5-fullscreen #visor-app#visor-app.plat-darwin #vv-editor > .ed-tabs::befor
 #visor-app#visor-app .r5-pdfedit .r5-pdfgrid > label small { font-size: 12px; color: var(--v-sub); opacity: .8; }
 #visor-app#visor-app .r5-pdfedit iframe.native-pdf { border-radius: 10px; }
 @media (max-width: 760px) { #visor-app#visor-app .r5-pdfedit .r5-pdfgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } #visor-app#visor-app .r5-pdfedit .r5-pdfgrid > label.w3 { grid-column: 1 / -1; } }
+
+/* 0.15 (Phase 30): the media panel without wide buttons. Empty: one large "Add media" area. With media: a small plus
+   beside the title, a ⋯ menu (Screen + camera explainer) and an "Add more" tile at the end of the grid. */
+#visor-app#visor-app #vv-editor .v30-media-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; min-height: 28px; }
+#visor-app#visor-app #vv-editor .v30-media-head h3 { margin: 0 !important; }
+#visor-app#visor-app #vv-editor .v30-media-tools { display: flex; gap: 6px; align-items: center; }
+#visor-app#visor-app #vv-editor .v30-icon { width: 28px; height: 28px; min-height: 28px; padding: 0 !important; display: grid; place-items: center; border-radius: var(--r-md, 8px); border: 1px solid var(--line, #ffffff1f); background: var(--v-soft, transparent); color: var(--v-sub); }
+#visor-app#visor-app #vv-editor .v30-icon[hidden] { display: none; }
+#visor-app#visor-app #vv-editor .v30-icon:hover { color: var(--v-ink); }
+#visor-app#visor-app #vv-editor .v30-icon.primary { background: var(--accent, var(--vc-action)); border-color: transparent; color: #fff; }
+#visor-app#visor-app #vv-editor .v30-icon.primary:hover { background: var(--accent-hover, var(--accent, var(--vc-action))); color: #fff; }
+#visor-app#visor-app #vv-editor .v30-icon svg { width: 16px; height: 16px; }
+#visor-app#visor-app #vv-editor .v30-media-menu { position: fixed !important; right: auto !important; bottom: auto !important; min-width: 250px; z-index: 60; }
+#visor-app#visor-app #vv-editor .v30-media-menu #v12-explainer { margin: 0 !important; }
+#visor-app#visor-app #vv-editor .v30-media-empty {
+  width: 100%; height: calc(100% - 44px); min-height: 200px; max-height: 460px; padding: 16px !important;
+  display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+  border: 1.5px dashed color-mix(in srgb, var(--v-sub) 55%, transparent) !important; border-radius: var(--r-xl, 16px);
+  background: transparent !important; color: var(--v-ink); cursor: pointer; transition: border-color var(--t-fast, .12s), background var(--t-fast, .12s);
+}
+#visor-app#visor-app #vv-editor .v30-media-empty svg { width: 56px; height: 56px; stroke-width: 1.25; color: color-mix(in srgb, var(--v-sub) 70%, transparent); transition: color var(--t-fast, .12s); }
+#visor-app#visor-app #vv-editor .v30-media-empty strong { font-size: 18px; font-weight: 600; line-height: 1.3; }
+#visor-app#visor-app #vv-editor .v30-media-empty small { font-size: 13px; color: var(--v-sub); }
+#visor-app#visor-app #vv-editor .v30-media-empty:is(:hover, :focus-visible, .dragging) { border-color: var(--accent, var(--vc-action)) !important; background: var(--accent-soft, color-mix(in srgb,var(--vc-action) 12%,transparent)) !important; }
+#visor-app#visor-app #vv-editor .v30-media-empty:is(:hover, :focus-visible, .dragging) svg { color: var(--vc-action-text); }
+#visor-app#visor-app #vv-editor .v5-media-grid[hidden] { display: none !important; }
+#visor-app#visor-app #vv-editor .v30-add-tile {
+  align-self: start; aspect-ratio: 16 / 10; width: 100%; min-height: 0; padding: 0 !important; display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border: 1.5px dashed color-mix(in srgb, var(--v-sub) 55%, transparent) !important; border-radius: var(--r-lg, 12px); background: transparent !important; color: var(--v-sub); font-size: 12px;
+}
+#visor-app#visor-app #vv-editor .v30-add-tile svg { width: 22px; height: 22px; }
+#visor-app#visor-app #vv-editor .v30-add-tile:is(:hover, :focus-visible) { border-color: var(--accent, var(--vc-action)) !important; color: var(--vc-action-text); }

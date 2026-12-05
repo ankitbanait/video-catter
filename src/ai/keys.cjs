@@ -9,11 +9,11 @@ const fs = require('node:fs/promises');
 const PROVIDERS = ['anthropic', 'openai', 'gemini'];
 
 // 0.15 (DS-04): an organisation can provide keys for everyone: IT places
-//   /Library/Application Support/Video Visor/managed.json  =  {"ai": {"anthropic": "sk-…"}}
+//   /Library/Application Support/Video Catter/managed.json  =  {"ai": {"anthropic": "sk-…"}}
 // (readable by users, writable only by admins, for example through device management). A person's own key wins.
-// 0.15 (Win-fix 11): on Windows the organisation's file is %ProgramData%\Video Visor\managed.json (admin-writable only).
+// 0.15 (Win-fix 11): on Windows the organisation's file is %ProgramData%\Video Catter\managed.json (admin-writable only).
 // The Mac path became C:\Library\…, a folder any local user can create, so someone else could plant a key.
-const MANAGED_FILE = process.platform === 'win32' ? require('node:path').join(process.env.ProgramData || 'C:\\ProgramData', 'Video Visor', 'managed.json') : '/Library/Application Support/Video Visor/managed.json';
+const MANAGED_FILE = process.platform === 'win32' ? require('node:path').join(process.env.ProgramData || 'C:\\ProgramData', 'Video Catter', 'managed.json') : '/Library/Application Support/Video Catter/managed.json';
 function createKeyStore({ file, safeStorage, managedFile = MANAGED_FILE }) {
   const memory = new Map(); let saved = {}, managed = {};
   let known = null; const canEncrypt = () => { try { known = !!safeStorage?.isEncryptionAvailable(); } catch { known = false; } return known; };

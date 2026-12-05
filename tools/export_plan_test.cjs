@@ -1,5 +1,5 @@
 // Tests for the export's plain-stretch planner (src/engines/export-direct.cjs). Run with the Dev app's Node:
-//   ELECTRON_RUN_AS_NODE=1 "dist/Video Visor Dev.app/Contents/MacOS/Video Visor" tools/export_plan_test.cjs
+//   ELECTRON_RUN_AS_NODE=1 "dist/Video Catter Dev.app/Contents/MacOS/Video Catter" tools/export_plan_test.cjs
 const D = require(require("node:path").join(__dirname, "../src/engines/export-direct.cjs"));
 const clip = (id, start, end, extra = {}) => ({ id, asset: 'a', kind: 'video', start, end, ...extra });
 const base = { clips: [clip('c1', 0, 10)], elements: [], zooms: [], overlays: [], transcript: [] };

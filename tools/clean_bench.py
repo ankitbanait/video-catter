@@ -11,7 +11,7 @@ Never removed: anything any project uses (all versions included), or any file a 
 """
 import json, os, shutil, sys
 
-W = os.path.expanduser('~/Library/Application Support/Video Visor Dev/workspace-v2')
+W = os.path.expanduser('~/Library/Application Support/Video Catter Dev/workspace-v2')
 BENCH = os.path.join(W, 'bench')
 
 

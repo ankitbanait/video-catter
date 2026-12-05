@@ -188,7 +188,7 @@ function addCamera(s,camera,options={}){
 
 // ---- safety net: nothing leaves this module in a broken state
 function check(s){
- const bad=what=>fail('Video Visor stopped this change because it would damage the project ('+what+').');
+ const bad=what=>fail('Video Catter stopped this change because it would damage the project ('+what+').');
  if(!Array.isArray(s.clips)||!Array.isArray(s.assets))bad('missing clips or media list');
  if(s.clips.length>MAX_CLIPS)bad('more than 200 clips');
  const ids=new Set((s.assets||[]).map(a=>a.id)),seen=new Set();

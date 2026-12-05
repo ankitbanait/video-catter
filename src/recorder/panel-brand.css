@@ -1,0 +1,37 @@
+/* 0.15 (brand): Video Catter colours and type for the recorder panel. Loaded after panel.css and panel-dark.css. */
+body,button,select{font-family:'DM Sans',system-ui,sans-serif}
+body{background:#FBF8F0;color:#151516}
+header{border-bottom-color:#E6DFCB}
+button,select{border-color:#E6DFCB;background:#fff}
+button:hover{background:#F4EFE1;border-color:#D9D0B8}
+button:focus-visible,select:focus-visible{outline:2px solid #2B4BD3;outline-offset:2px}
+.modes{background:#F4EFE1}
+.modes button[aria-selected=true]{background:#fff;border-color:#E6DFCB;color:#2B4BD3;box-shadow:none;font-weight:600}
+.quiet,.hint,.live-info #phase,#camera-preview-box{color:#5E5B52}
+.source img{background:#F4EFE1}
+.source[aria-pressed=true]{border-color:#2B4BD3;background:rgb(43 75 211 / 8%)}
+input[type=checkbox],#mic-meter{accent-color:#2B4BD3}
+.primary{background:#2B4BD3;border-color:transparent;color:#fff;box-shadow:none;border-radius:999px;font-weight:600}
+.primary:hover{background:#3A59DE;color:#fff}
+.primary:active{background:#1E2F9F}
+.record-dot{background:#F72F8E}
+#count{color:#2B4BD3}
+#camera-preview,#camera-live{background:#F4EFE1;border-color:#fff;box-shadow:0 2px 8px rgb(11 11 12 / 18%)}
+@media (prefers-color-scheme: dark){
+ body{background:#141415;color:#F3EFE4}
+ header{border-bottom-color:rgb(241 233 210 / 10%)}
+ button,select{border-color:rgb(241 233 210 / 10%);background:#232325}
+ button:hover{background:#2B2B2E;border-color:rgb(241 233 210 / 18%)}
+ button:focus-visible,select:focus-visible{outline-color:#93A5F5}
+ .modes{background:#0F0F10}
+ .modes button[aria-selected=true]{background:#232325;border-color:transparent;color:#93A5F5}
+ .quiet,.hint,.live-info #phase,#camera-preview-box{color:#A8A69E}
+ .source img{background:#19191B}
+ .source[aria-pressed=true]{border-color:#4562E3;background:rgb(69 98 227 / 18%)}
+ input[type=checkbox],#mic-meter{accent-color:#4562E3}
+ .primary{background:#4562E3;color:#fff}
+ .primary:hover{background:#4F6BE8}
+ .primary:active{background:#2B4BD3}
+ #count{color:#93A5F5}
+ #camera-preview,#camera-live{background:#19191B;border-color:#141415;box-shadow:none}
+}

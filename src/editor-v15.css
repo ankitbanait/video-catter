@@ -122,7 +122,7 @@
 #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;min-width:0;font-size:11px;border-radius:7px}
 #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-tile svg{width:100%;max-width:60px;height:28px}
 #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-tile path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
-#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-tile.on{outline:2px solid #4b8cf7;outline-offset:-2px;color:#1f7ae0}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-tile.on{outline:2px solid #4b8cf7;outline-offset:-2px;color:var(--vc-action-text)}
 #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-row{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:12px}
 #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-row strong{flex:1}
 

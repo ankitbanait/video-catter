@@ -1,11 +1,11 @@
-"""Recreate the Video Visor project from a released DMG.
+"""Recreate the Video Catter project from a released DMG.
 
-    python3 -I tools/restore_from_dmg.py "/path/to/Video Visor-0.14.0-arm64.dmg"
+    python3 -I tools/restore_from_dmg.py "/path/to/Video Catter-0.14.0-arm64.dmg"
 
 Writes, relative to the project folder:
     package.json, src/             the app's own code (tracked in git)
     vendor/node_modules/           third-party libraries (not tracked; restored from the DMG)
-    vendor/runtime/Video Visor.app the Electron runtime shell, without the app code
+    vendor/runtime/Video Catter.app the Electron runtime shell, without the app code
     vendor/resources/              native-bin/ (tracker, PDF utilities) and speech/ (Whisper + model)
     vendor/unpack-rules.json       which files the release kept outside app.asar
 

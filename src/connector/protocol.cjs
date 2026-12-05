@@ -12,7 +12,7 @@ const KEY = 'io.modelcontextprotocol/';
 const CODES = { parse: -32700, invalidRequest: -32600, methodNotFound: -32601, invalidParams: -32602, internal: -32603, headerMismatch: -32020, unsupportedVersion: -32022 };
 
 function createProtocol({ name, version, instructions, listTools, callTool }) {
-  const serverInfo = { name, title: 'Video Visor', version };
+  const serverInfo = { name, title: 'Video Catter', version };
   // Returns { status, response }: `status` is the HTTP status to use on the HTTP transport; `response` is
   // the JSON-RPC message to send back (absent for notifications).
   async function handle(message) {
@@ -49,7 +49,7 @@ function createProtocol({ name, version, instructions, listTools, callTool }) {
         }
         default: return fail(CODES.methodNotFound, 'Method not found: ' + message.method, undefined, modern ? 404 : 200);
       }
-    } catch (e) { return fail(CODES.internal, 'Video Visor could not answer: ' + String(e?.message || e), undefined, 500); }
+    } catch (e) { return fail(CODES.internal, 'Video Catter could not answer: ' + String(e?.message || e), undefined, 500); }
   }
   return { handle, serverInfo };
 }

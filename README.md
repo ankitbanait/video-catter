@@ -1,20 +1,30 @@
-# Video Visor
+# Video Catter
 
 Local desktop video editor, screen recorder and file tools for macOS (Electron 45, Apple Silicon).
 
 ## Download and install
 
-1. Download **Video Visor-0.15.0-arm64.dmg** from [Releases](https://github.com/ankitbanait/video-visor/releases/latest).
-2. Open the DMG and drag **Video Visor** onto **Applications**.
-3. Open Video Visor from Applications. The app is not signed with an Apple Developer ID yet, so macOS blocks the first launch:
+**Quickest (Mac):** open Terminal, paste this line and press Return. It downloads the newest release, puts Video Catter in Applications and opens it, with no security warning to click through:
+
+```bash
+curl -fsSL https://github.com/ankitbanait/video-catter/releases/latest/download/install.sh | bash
+```
+
+The script is [`install.sh`](install.sh) in this repository: it installs only Video Catter, asks for no password and sends nothing anywhere.
+
+**By hand:**
+
+1. Download **Video Catter-0.15.0-arm64.dmg** from [Releases](https://github.com/ankitbanait/video-catter/releases/latest).
+2. Open the DMG and drag **Video Catter** onto **Applications**.
+3. Open Video Catter from Applications. The app is not signed with an Apple Developer ID yet, so macOS blocks the first launch:
    - Click **Done** on the warning (don't move it to the Bin).
-   - Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to "Video Visor was blocked".
+   - Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to "Video Catter was blocked".
    - Open the app again and confirm **Open**. macOS remembers this, so you only do it once.
 
    **Or, in one step:** after dragging the app to Applications, run this once in Terminal, then open the app normally:
 
    ```bash
-   xattr -dr com.apple.quarantine "/Applications/Video Visor.app"
+   xattr -dr com.apple.quarantine "/Applications/Video Catter.app"
    ```
 
    It removes the "downloaded from the internet" mark that macOS uses to block apps without a Developer ID.
@@ -23,14 +33,14 @@ Local desktop video editor, screen recorder and file tools for macOS (Electron 4
 
 ### Windows (preview)
 
-Download **Video-Visor-…-win-x64-setup.exe** from [Releases](https://github.com/ankitbanait/video-visor/releases/latest) (or the portable **…-win-x64.zip**) and run it. The installer is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": click **More info → Run anyway**.
+Download **Video-Catter-…-win-x64-setup.exe** from [Releases](https://github.com/ankitbanait/video-catter/releases/latest) (or the portable **…-win-x64.zip**) and run it. The installer is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": click **More info → Run anyway**.
 
 Windows 10 or 11, 64-bit. Every tool is on Windows too: the editor, recording, Screenshot, export, captions and all file tools. Background removal, text from images (OCR), PDF to image, PDF compress / protect / unlock / repair, PDF summary / compare / markdown and tracking blur use Windows versions (pdf.js, Tesseract, qpdf, an IS-Net cut-out model) in place of the macOS helper, so results can differ slightly from the Mac.
 Everything runs on your computer: recordings, edits and file tools stay local.
 
 ---
 
-This project was **recovered from the released `Video Visor-0.14.0-arm64.dmg`** on 14 Nov 2026, because the original project folder was not available. The app's code ships as readable JavaScript, HTML and CSS, so `src/` is the real source. A Dev build made from it matches the release file for file.
+This project was **recovered from the released `Video Catter-0.14.0-arm64.dmg`** on 14 Nov 2026, because the original project folder was not available. The app's code ships as readable JavaScript, HTML and CSS, so `src/` is the real source. A Dev build made from it matches the release file for file.
 
 ## Layout
 
@@ -39,7 +49,7 @@ This project was **recovered from the released `Video Visor-0.14.0-arm64.dmg`** 
 | `src/` | The app's code: `main.cjs` (main process), `editor.js` (editor + timeline), `shell.js` (home, tools, settings), `runtime*.js`, `engines/` (export, tools, timeline models), `recorder/`, `ai/`, `connector/`, fonts, music | Yes |
 | `package.json` | App name, version and dependency list | Yes |
 | `tools/` | Python scripts to restore, pack and build (no Node.js needed) | Yes |
-| `Video-Visor-QA-findings.md` | QA findings and the full change list, in execution order | Yes |
+| `Video-Catter-QA-findings.md` | QA findings and the full change list, in execution order | Yes |
 | `vendor/` | Third-party libraries, Electron runtime, native tracker / PDF tool, Whisper speech model (~640 MB) | No: restore from the DMG |
 | `dist/` | Build output | No |
 
@@ -48,12 +58,12 @@ This project was **recovered from the released `Video Visor-0.14.0-arm64.dmg`** 
 Restores `vendor/` from the release DMG. Your `src/` is never overwritten:
 
 ```bash
-python3 -I tools/restore_from_dmg.py "/path/to/Video Visor-0.14.0-arm64.dmg"
+python3 -I tools/restore_from_dmg.py "/path/to/Video Catter-0.14.0-arm64.dmg"
 ```
 
 ## Build
 
-Dev build: named "Video Visor Dev", with its own data folder (`~/Library/Application Support/Video Visor Dev`), so it never touches real projects:
+Dev build: named "Video Catter Dev", with its own data folder (`~/Library/Application Support/Video Catter Dev`), so it never touches real projects:
 
 ```bash
 python3 -I tools/build.py
@@ -71,14 +81,14 @@ A build takes about 10 seconds. Builds are signed ad hoc, which works on this Ma
 python3 -I tools/build.py --release --dmg --identity "Developer ID Application: Company (TEAMID)" --notarize PROFILE
 ```
 
-The version is written only in `package.json`. To tell installed copies about a new version, set `"updateFeed"` there to an https URL of a JSON file such as `{"version":"0.16.0","url":"https://…/Video Visor.dmg","notes":"…"}`.
+The version is written only in `package.json`. To tell installed copies about a new version, set `"updateFeed"` there to an https URL of a JSON file such as `{"version":"0.16.0","url":"https://…/Video Catter.dmg","notes":"…"}`.
 
 ## Checks and helper tools
 
 | Command | What it does |
 |---|---|
 | `python3 -I tools/preview/serve.py 8766` | The app in a browser with a stand-in backend; then `await (await import('/__preview/qa.js')).run([0, 20])` in its console runs the regression checks in batches |
-| `VV_BENCH=1 VV_BENCH_ONLY=export,audio,tools "dist/Video Visor Dev.app/Contents/MacOS/Video Visor"` | Real-engine checks in the Dev build (export speed, sound mix, file tools, recovery…; see `src/bench.cjs`) |
+| `VV_BENCH=1 VV_BENCH_ONLY=export,audio,tools "dist/Video Catter Dev.app/Contents/MacOS/Video Catter"` | Real-engine checks in the Dev build (export speed, sound mix, file tools, recovery…; see `src/bench.cjs`) |
 | `python3 -I tools/theme_dark.py` | Regenerates the dark theme and minimum text size from the stylesheets; run after changing CSS |
 | `python3 -I tools/dead_code.py` | Lists functions nothing calls (`--remove` deletes them) |
 | `tools/preview/contrast.js` | In the preview console: lists text with too little contrast on the current screen |

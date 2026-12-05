@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Round 4, Phase H: makes the built-in sound effects (src/sfx/) from synthesized tones and noise with FFmpeg.
 
-No recordings or samples are used, so the sounds are original to Video Visor and can be used in any export.
+No recordings or samples are used, so the sounds are original to Video Catter and can be used in any export.
 Run again to rebuild them:  python3 -I tools/make_sfx.py [path/to/ffmpeg]
 """
 import json
@@ -57,8 +57,8 @@ def main():
     with open(os.path.join(OUT, "catalog.json"), "w") as f:
         json.dump(catalog, f, indent=1)
     with open(os.path.join(OUT, "README.txt"), "w") as f:
-        f.write("Video Visor original sound effects. Generated for this project by tools/make_sfx.py from synthesized tones and noise;\n"
-                "no third-party recordings or samples. May be used in exports from Video Visor.\n")
+        f.write("Video Catter original sound effects. Generated for this project by tools/make_sfx.py from synthesized tones and noise;\n"
+                "no third-party recordings or samples. May be used in exports from Video Catter.\n")
 
 
 if __name__ == "__main__":

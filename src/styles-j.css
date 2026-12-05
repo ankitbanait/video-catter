@@ -28,7 +28,7 @@
 #visor-app .j-badge { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-weight: 500; padding: 2px 8px; border-radius: 999px; background: var(--hover); color: var(--v-ink); white-space: nowrap; }
 #visor-app .j-badge svg { width: 12px; height: 12px; }
 #visor-app .j-badge.ok { background: color-mix(in srgb, #1f9d55 16%, transparent); color: color-mix(in srgb, #1f9d55 80%, var(--v-ink)); }
-#visor-app .j-badge.run { background: var(--accent-soft); color: var(--accent); }
+#visor-app .j-badge.run { background: var(--accent-soft); color: var(--vc-action-text); }
 #visor-app .j-badge.wait { background: color-mix(in srgb, #d98a00 16%, transparent); color: color-mix(in srgb, #b36b00 85%, var(--v-ink)); }
 #visor-app .j-error { margin: 10px 0; padding: 9px 12px; border-radius: var(--r-md); background: color-mix(in srgb, #d92d20 10%, transparent); color: color-mix(in srgb, #b42318 85%, var(--v-ink)); }
 #visor-app .j-empty { margin-bottom: 28px; }

@@ -15,7 +15,7 @@ Nothing is pushed, the version is unchanged, and `main` is untouched.
 
 How things were tested here: no Python and no installer build on this PC, so the checks are Node scripts against the repo's
 `src`, the test-pass tools harness (`video-visor-testing/drv/tools_e2e.cjs`) pointed at the repo's engine code with libraries
-from the installed 0.15.0 app (`ELECTRON_RUN_AS_NODE=1 "Video Visor.exe" …`), and `node --check` on every changed `.js`/`.cjs`.
+from the installed 0.15.0 app (`ELECTRON_RUN_AS_NODE=1 "Video Catter.exe" …`), and `node --check` on every changed `.js`/`.cjs`.
 The installed app and `%APPDATA%\video-visor` were not modified.
 
 ---
@@ -121,7 +121,7 @@ of main is skipped. Lock → the handler is registered. A second launch with
 it imports exactly the three existing media files. A plain second launch only focuses. `node --check src/main.cjs` passes.
 
 **Still to check** (needs the real app): launch twice from the Start menu (one window, comes to the front). Run
-`"Video Visor.exe" "C:\path\clip.mp4"` while open (clip added to the open project). Check the connector keeps its port.
+`"Video Catter.exe" "C:\path\clip.mp4"` while open (clip added to the open project). Check the connector keeps its port.
 
 ## 6. Word timings drop words
 
@@ -190,9 +190,9 @@ the repo. To run the harness against a repo checkout, load `tools.cjs`/`probe.cj
 | 8 | Console windows no longer flash: `windowsHide` on the 8 ffmpeg runs that lacked it (export ×5, direct export, thumbnails, pause detection) | `8fa58a1` | `src/engines/export.cjs`, `export-direct.cjs`, `media-preview.cjs`, `src/main.cjs` |
 | 9 | No Mac wording left: Windows Settings steps for camera/microphone, "taskbar tray", AI keys "encrypted with your Windows account", "this PC" in text sent to AI assistants, Ctrl+Shift+2 in the tray tooltip, Windows privacy link, Hindi falls back to Nirmala UI | `c88c5d5` | `src/platform-text.js`, `runtime-v13.js`, `runtime-v14.js`, `runtime.js`, `theme-v15.css`, `connector/tools.cjs`, `ai/draft.cjs`, `recorder/controller.cjs` |
 | 10 | Shortcuts: Ctrl+Y redo, Ctrl+click multi-select, Edit → Undo/Redo act on the project on Windows, Ctrl+wheel zooms 25% per notch | `7af52e1` | `src/editor.js`, `editor-v16.js`, `main.cjs` |
-| 11 | Managed AI keys read from `%ProgramData%\Video Visor\managed.json`; the connector accepts a drive root (`E:\`) | `8d0a9a0` | `src/ai/keys.cjs`, `connector/host.cjs`, `tools/connector_paths_test.cjs` (new) |
+| 11 | Managed AI keys read from `%ProgramData%\Video Catter\managed.json`; the connector accepts a drive root (`E:\`) | `8d0a9a0` | `src/ai/keys.cjs`, `connector/host.cjs`, `tools/connector_paths_test.cjs` (new) |
 | 12 | Exports use the GPU encoder when there is one (NVIDIA NVENC → Intel QuickSync → AMD AMF), x264 fallback; speed changes skip VideoToolbox on Windows | `6dc450b` | `src/engines/export.cjs`, `main.cjs` |
-| 13 | Dialogs titled "Video Visor" (data folder unchanged), file-type filters in Open dialogs, one entry per microphone, recorder panel fits at 175% | `bc0356e` | `src/main.cjs`, `runtime.js`, `runtime-v5.js`, `shell.js`, `recorder/panel.js`, `recorder/controller.cjs` |
+| 13 | Dialogs titled "Video Catter" (data folder unchanged), file-type filters in Open dialogs, one entry per microphone, recorder panel fits at 175% | `bc0356e` | `src/main.cjs`, `runtime.js`, `runtime-v5.js`, `shell.js`, `recorder/panel.js`, `recorder/controller.cjs` |
 | 14 | Text swap never loops and never touches timeline text (a regression from #9 found while testing; the released 0.15.0 did not freeze) | `77f2116` | `src/platform-text.js` |
 
 "Render progress stuck at 0%" needed no change. Progress is wired; it only stayed at 0% in renders that were failing with bug #1.
@@ -207,7 +207,7 @@ folder holding this branch's `src`. It was started on a fresh profile and driven
 - Image converter: the Open dialog offers "Images / All supported files / All files". The result shows the name, `~\Downloads`,
   a thumbnail, Open and "Show in File Explorer". The output could be renamed while the app was open.
 - A second launch on the same profile exits by itself (exit code 0) and leaves one window.
-- An import error box is titled "Video Visor".
+- An import error box is titled "Video Catter".
 - Recorder: one entry per microphone; the panel is 651 px tall with 651 px of content (no scrolling); the hint says
   Ctrl+Shift+2 and the tray icon.
 - Editor, with Ctrl+A, Delete, then Ctrl+Z / Ctrl+Y / Ctrl+Z / Ctrl+Shift+Z: 2 → 0 → 2 → 0 → 2 → 0 clips.
@@ -226,7 +226,7 @@ speech-engine test inside the packaged app. Its installer was downloaded from th
 - All 45 tool cases: 38 OK plus the same 7 expected errors as before. Compress PDF 1,394,080 → 222,120 bytes.
 - Export of the "Recorded on my Mac with ⌘ shortcuts" project with word captions: progress 0 → 96 → done, title drawn as typed,
   no x264 signature (NVENC).
-- Second launch exits by itself (code 0). App name "Video Visor"; a normal launch still uses `%APPDATA%\video-visor`.
+- Second launch exits by itself (code 0). App name "Video Catter"; a normal launch still uses `%APPDATA%\video-visor`.
 - Editor: Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z give 2 → 0 → 2 → 0 → 2 → 0 clips; timeline block keeps "Mac" and "⌘".
 - Edit → Undo and Edit → Redo, clicked through the application menu (MenuItem.click in the main process), undo and redo the edit.
 - Captions on the spoken test file keep every word.

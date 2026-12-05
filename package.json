@@ -6,7 +6,7 @@
   "stylesFeed": "https://github.com/ankitbanait/Vox-style/releases/download/styles-1/styles-manifest.json",
   "private": true,
   "description": "Local video workspace",
-  "author": "Video Visor",
+  "author": "Video Catter",
   "main": "src/main.cjs",
   "dependencies": {
     "@anthropic-ai/sdk": "1.8.0",

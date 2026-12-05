@@ -1,6 +1,6 @@
 // Tests for word timings from the speech engine (src/engines/transcript.cjs). Run with any Node, or the app's:
 //   node tools/transcript_test.cjs
-//   ELECTRON_RUN_AS_NODE=1 "dist/Video Visor Dev.app/Contents/MacOS/Video Visor" tools/transcript_test.cjs
+//   ELECTRON_RUN_AS_NODE=1 "dist/Video Catter Dev.app/Contents/MacOS/Video Catter" tools/transcript_test.cjs
 // 0.15 (Win-fix 6): the Windows whisper.cpp build gives the first words of a segment no length (" This@3200 | is@3200 | a@3200").
 const { parseTranscript } = require(require('node:path').join(__dirname, '../src/engines/transcript.cjs'));
 let bad = 0; const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : JSON.stringify({ got, want })); };

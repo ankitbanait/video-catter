@@ -1,4 +1,4 @@
-// Video Visor 0.11 title engine: presets made of separate pieces (panel, bar, label, headline,
+// Video Catter 0.11 title engine: presets made of separate pieces (panel, bar, label, headline,
 // supporting line, number ...) that each animate on their own schedule. Everything is a pure function
 // of time, so the preview and the export draw exactly the same frame.
 (function(root){

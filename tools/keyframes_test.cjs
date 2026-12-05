@@ -1,5 +1,5 @@
 // Tests for the keyframe engine (src/engines/keyframes-v17.js). Run with the Dev app's Node:
-//   ELECTRON_RUN_AS_NODE=1 "dist/Video Visor Dev.app/Contents/MacOS/Video Visor" tools/keyframes_test.cjs
+//   ELECTRON_RUN_AS_NODE=1 "dist/Video Catter Dev.app/Contents/MacOS/Video Catter" tools/keyframes_test.cjs
 const K = require(require('node:path').join(__dirname, '../src/engines/keyframes-v17.js'));
 let bad = 0; const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : JSON.stringify({ got, want })); };
 const near = (a, b) => Math.abs(a - b) < 1e-6;

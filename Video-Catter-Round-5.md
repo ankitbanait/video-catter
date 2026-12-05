@@ -1,4 +1,4 @@
-# Video Visor, Round 5: product audit and clean-up
+# Video Catter, Round 5: product audit and clean-up
 
 Date: 5 Dec 2026. Branch `round4-fixes`. Nothing committed or pushed.
 
@@ -11,9 +11,9 @@ Marks: **M** = measured in the Dev build, **R** = reproduced, **V** = seen in th
 
 Window used for every check: 1370 x 900 (the size in the owner's recording).
 
-## 1. What the two reference apps do that Video Visor does not
+## 1. What the two reference apps do that Video Catter does not
 
-| Area | Edits (E) | CapCut (C) | Video Visor before Round 5 |
+| Area | Edits (E) | CapCut (C) | Video Catter before Round 5 |
 |---|---|---|---|
 | Top of the window | One bar, about 50 px, merged with the traffic lights: name, saved state, search, Export | One thin row: menu, saved state, name, Export | Three rows: macOS title bar, app bar (52 px), editor header (46 px) |
 | Bottom | Nothing | Nothing | 28 px status bar that repeats the toasts |
@@ -181,9 +181,9 @@ SHA-256 `19fea4b380c3a618ec4723c3eef2eb785ffba0d0538cf43f8f235e7b3b34220f`.
 | Clean up audio | Saved WAV at 192 kHz (9 MB for 12 s) | 48 kHz (2.3 MB) |
 | Compress PDF on a Mac | A text-only PDF came out slightly larger | Saved unchanged with a note, as on Windows; otherwise the note gives before and after sizes |
 | Remove pauses with nothing to remove | "Processing could not finish" with a Report button | "Nothing was saved", no Report button. Same for other "choose a file first" kinds of message |
-| Saving over a file that is open in the app | "Choose a new output file. Originals are protected." | "That file is open in Video Visor, so it cannot be replaced. Save with a different name." |
+| Saving over a file that is open in the app | "Choose a new output file. Originals are protected." | "That file is open in Video Catter, so it cannot be replaced. Save with a different name." |
 | Join videos | "Drop a video here" | "Drop videos here" |
-| PDF tool file names | "Video Visor editpdf.pdf", "Video Visor split.pdf" | Named after the source: "docA-edited.pdf", "docA-pages.pdf", "docA-signed.pdf" |
+| PDF tool file names | "Video Catter editpdf.pdf", "Video Catter split.pdf" | Named after the source: "docA-edited.pdf", "docA-pages.pdf", "docA-signed.pdf" |
 | PDF editor form | Uneven fields and long labels | One even grid; the bar no longer stays on "Importing 1 / 1" |
 | Screen recording | The first two frames, and so the thumbnail, showed the recorder's countdown window | The recorder's window leaves the picture before recording starts (first frames checked) |
 

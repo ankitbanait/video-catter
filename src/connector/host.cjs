@@ -6,14 +6,14 @@ const fs = require('node:fs/promises'), path = require('node:path'), { randomUUI
 const MEDIA = /\.(mp4|mov|m4v|webm|mkv|avi|mpg|mpeg|wmv|flv|3gp|mts|m2ts|ts|ogv|mp3|wav|m4a|aac|ogg|flac|aif|aiff|opus|wma|png|jpe?g|webp|gif|tiff?|avif|heic)$/i;
 const kindOf = name => /\.(png|jpe?g|webp|gif|tiff?|avif|heic)$/i.test(name) ? 'image' : /\.(mp3|wav|m4a|aac|ogg|flac|aif|aiff|opus|wma)$/i.test(name) ? 'audio' : 'video';
 const STYLE_TOOLS = new Set(['list_styles', 'get_style', 'get_style_job', 'start_style_job', 'save_plan', 'add_generated_image', 'set_shot', 'get_review_notes', 'reply_to_note', 'render_shot', 'render_film', 'publish_version']);
-const SETTINGS = 'The person can allow a folder in Video Visor → Settings → Connect an AI assistant.';
+const SETTINGS = 'The person can allow a folder in Video Catter → Settings → Connect an AI assistant.';
 
 function createHost({ window: getWindow, root, register, job, exportProject, styles, log = () => {} }) {
   // Asks the editor window to run a command. The window answers {ok, result} or {ok:false, error}.
   async function editor(name, args) {
-    const win = getWindow(); if (!win || win.isDestroyed()) throw Error('The Video Visor window is not open.');
-    const answer = await win.webContents.executeJavaScript(`window.visorCommands?window.visorCommands.run(${JSON.stringify(name)},${JSON.stringify(args)}):({ok:false,error:'Video Visor is still starting. Try again in a moment.'})`, true);
-    if (!answer?.ok) throw Error(answer?.error || 'Video Visor could not do that.');
+    const win = getWindow(); if (!win || win.isDestroyed()) throw Error('The Video Catter window is not open.');
+    const answer = await win.webContents.executeJavaScript(`window.visorCommands?window.visorCommands.run(${JSON.stringify(name)},${JSON.stringify(args)}):({ok:false,error:'Video Catter is still starting. Try again in a moment.'})`, true);
+    if (!answer?.ok) throw Error(answer?.error || 'Video Catter could not do that.');
     return answer.result;
   }
   const real = file => fs.realpath(file).catch(() => null);
@@ -23,7 +23,7 @@ function createHost({ window: getWindow, root, register, job, exportProject, sty
     if (typeof file !== 'string' || !path.isAbsolute(file)) throw Error(`Give the full path of the ${what}, starting with ${process.platform === 'win32' ? 'a drive letter such as "C:\\"' : '"/"'}.`);
     const target = await real(file); if (!target) throw Error(`There is no ${what} at ${file}.`);
     for (const folder of folders) { const base = await real(folder); if (base && inside(target, base)) return target; }
-    throw Error(`"${file}" is outside the folders Video Visor may read. ${folders.length ? 'Allowed: ' + folders.join(', ') + '.' : 'No folder is allowed yet.'} ${SETTINGS}`);
+    throw Error(`"${file}" is outside the folders Video Catter may read. ${folders.length ? 'Allowed: ' + folders.join(', ') + '.' : 'No folder is allowed yet.'} ${SETTINGS}`);
   }
   async function assets(files, folders) {
     const targets = []; for (const file of files) targets.push(await allowed(file, folders)); // every path is checked before anything is read
@@ -66,7 +66,7 @@ function createHost({ window: getWindow, root, register, job, exportProject, sty
       if (name === 'add_camera') { const { file, ...rest } = args; return { data: await editor(name, { ...rest, asset: (await assets([file], context.folders))[0] }) }; }
       return { data: await editor(name, args) };
     } catch (e) {
-      if (/A task is already running/.test(e?.message || '')) throw Error('Video Visor is busy with another task (for example a render or a transcription). Try again in a moment.');
+      if (/A task is already running/.test(e?.message || '')) throw Error('Video Catter is busy with another task (for example a render or a transcription). Try again in a moment.');
       throw e;
     }
   }
@@ -75,7 +75,7 @@ function createHost({ window: getWindow, root, register, job, exportProject, sty
 
 // Entry for Claude Desktop's config file: it starts the bridge with the app's own runtime.
 function claudeEntry({ execPath, bridge, connectionFile }) { return { command: execPath, args: [bridge, '--connection', connectionFile], env: { ELECTRON_RUN_AS_NODE: '1' } }; }
-// Adds (or refreshes) the Video Visor entry in Claude Desktop's config, keeping everything else in the
+// Adds (or refreshes) the Video Catter entry in Claude Desktop's config, keeping everything else in the
 // file and saving a copy of the previous file first. Refuses to touch a file it cannot read as JSON.
 async function installClaude(configFile, entry) {
   let config = {}, previous = null;

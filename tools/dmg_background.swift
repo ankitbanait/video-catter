@@ -28,7 +28,7 @@ func draw(scale: CGFloat, note: Bool) -> Data {
         NSGraphicsContext.restoreGraphicsState()
     }
     let ink = NSColor(calibratedWhite: 0.13, alpha: 1), sub = NSColor(calibratedWhite: 0.40, alpha: 1)
-    text("Drag Video Visor into Applications", 46, size: 19, weight: .semibold, color: ink)
+    text("Drag Video Catter into Applications", 46, size: 19, weight: .semibold, color: ink)
 
     // Arrow between the two icons (icons sit at x 170 and 490, y 190).
     let arrow = NSBezierPath()
@@ -42,7 +42,7 @@ func draw(scale: CGFloat, note: Bool) -> Data {
         NSColor.white.setFill(); NSBezierPath(roundedRect: box, xRadius: 10, yRadius: 10).fill()
         NSColor(calibratedWhite: 0.85, alpha: 1).setStroke(); let b = NSBezierPath(roundedRect: box, xRadius: 10, yRadius: 10); b.lineWidth = 1; b.stroke()
         text("Opening it the first time", 312, size: 13, weight: .semibold, color: ink, x: 60, width: W - 120, align: .left)
-        text("If macOS says Video Visor can't be opened, click Done, then open System Settings > Privacy & Security, scroll down and click Open Anyway. You only do this once.", 334, size: 12, weight: .regular, color: sub, x: 60, width: W - 120, align: .left)
+        text("If macOS says Video Catter can't be opened, click Done, then open System Settings > Privacy & Security, scroll down and click Open Anyway. You only do this once.", 334, size: 12, weight: .regular, color: sub, x: 60, width: W - 120, align: .left)
     }
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])!

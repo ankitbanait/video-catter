@@ -1,14 +1,14 @@
-"""Build Video Visor from this folder.
+"""Build Video Catter from this folder.
 
-    python3 -I tools/build.py          dist/Video Visor Dev.app  (separate data folder: safe for testing)
-    python3 -I tools/build.py --release dist/Video Visor.app     (uses the real "video-visor" data folder)
+    python3 -I tools/build.py          dist/Video Catter Dev.app  (separate data folder: safe for testing)
+    python3 -I tools/build.py --release dist/Video Catter.app     (uses the real "video-visor" data folder)
     add --harden                        give the Dev build the release fuses (no NODE_OPTIONS / --inspect, asar check)
     add --dmg                           also make a .dmg next to the app
     add --identity "Developer ID Application: Company (TEAMID)"   sign for distribution (hardened runtime)
     add --notarize PROFILE              with --dmg: notarise with `xcrun notarytool` (keychain profile made once
                                         with `xcrun notarytool store-credentials PROFILE`) and staple the ticket
 
-The Dev build is named "Video Visor Dev", has its own bundle id and keeps its projects in
+The Dev build is named "Video Catter Dev", has its own bundle id and keeps its projects in
 ~/Library/Application Support/video-visor-dev, so it never touches real projects.
 
 Run tools/restore_from_dmg.py once first to fill vendor/.
@@ -48,7 +48,7 @@ def bundle_page(src):
             parts.append("/* ---- " + rel + " ---- */\n" + f.read() + "\n;\n")
         # the files stay: the main process requires some of them too (engines/*.js)
     with open(os.path.join(src, "app.bundle.js"), "w", encoding="utf-8") as f:
-        f.write("/* Video Visor page scripts, joined by tools/build.py in this order: " + ", ".join(files) + " */\n" + "".join(parts))
+        f.write("/* Video Catter page scripts, joined by tools/build.py in this order: " + ", ".join(files) + " */\n" + "".join(parts))
     with open(boot, "w", encoding="utf-8") as f:
         f.write(text[:m.start(1)] + "'app.bundle.js'" + text[m.end(1):])
 
@@ -193,11 +193,41 @@ def layout_dmg(rw, vol, app_name):
             subprocess.run(["hdiutil", "detach", mount, "-force"], capture_output=True)
 
 
+PRODUCT = "Video Catter"
+
+
+def rename_bundle(app, info, new):
+    """Electron finds its helper apps as "<CFBundleName> Helper", so the app, its executable and the four helpers
+    are renamed together. The bundle ids and the data folder are left alone, so existing projects stay where they are."""
+    old = info["CFBundleName"]
+    if old == new:
+        return
+    macos = os.path.join(app, "Contents", "MacOS")
+    os.rename(os.path.join(macos, info["CFBundleExecutable"]), os.path.join(macos, new))
+    info["CFBundleExecutable"] = info["CFBundleName"] = new
+    frameworks = os.path.join(app, "Contents", "Frameworks")
+    for entry in sorted(os.listdir(frameworks)):
+        if not (entry.startswith(old + " Helper") and entry.endswith(".app")):
+            continue
+        helper_old, helper_new = entry[:-4], new + entry[len(old):-4]
+        bundle = os.path.join(frameworks, helper_new + ".app")
+        os.rename(os.path.join(frameworks, entry), bundle)
+        os.rename(os.path.join(bundle, "Contents", "MacOS", helper_old), os.path.join(bundle, "Contents", "MacOS", helper_new))
+        plist = os.path.join(bundle, "Contents", "Info.plist")
+        with open(plist, "rb") as f:
+            helper = plistlib.load(f)
+        helper["CFBundleExecutable"] = helper["CFBundleName"] = helper["CFBundleDisplayName"] = helper_new
+        with open(plist, "wb") as f:
+            plistlib.dump(helper, f)
+
+
 def main():
     release, make_dmg = "--release" in sys.argv, "--dmg" in sys.argv
     identity, profile = arg("--identity"), arg("--notarize")
     vendor = os.path.join(ROOT, "vendor")
-    runtime = os.path.join(vendor, "runtime", "Video Visor.app")
+    # The runtime shell keeps whatever name it was restored with (older releases were called "Video Visor").
+    shells = sorted(n for n in os.listdir(os.path.join(vendor, "runtime")) if n.endswith(".app")) if os.path.isdir(os.path.join(vendor, "runtime")) else []
+    runtime = os.path.join(vendor, "runtime", shells[0]) if shells else ""
     if not os.path.isdir(runtime):
         raise SystemExit("vendor/ is missing. Run: python3 -I tools/restore_from_dmg.py <release.dmg>")
     with open(os.path.join(ROOT, "package.json")) as f:
@@ -205,7 +235,7 @@ def main():
     with open(os.path.join(vendor, "unpack-rules.json")) as f:
         rules = json.load(f)
     version = pkg["version"]
-    name = "Video Visor" if release else "Video Visor Dev"
+    name = "Video Catter" if release else "Video Catter Dev"
 
     dist = os.path.join(ROOT, "dist")
     app = os.path.join(dist, name + ".app")
@@ -239,7 +269,7 @@ def main():
         build_pkg = dict(pkg)
         if not release:
             build_pkg["name"] = "video-visor-dev"   # Electron derives the data folder from this
-            build_pkg["productName"] = name
+            build_pkg["productName"] = "Video Visor Dev"   # names the Dev data folder, which keeps its old name
         with open(os.path.join(stage, "package.json"), "w") as f:
             json.dump(build_pkg, f, indent=2)
         # Same files stay outside the archive as in the release (binaries the app runs directly,
@@ -258,14 +288,14 @@ def main():
     info["ElectronAsarIntegrity"] = {"Resources/app.asar": {"algorithm": "SHA256", "hash": digest}}
     info["CFBundleShortVersionString"] = info["CFBundleVersion"] = version
     # 0.15: macOS asks for this when a recording includes the Mac's own sound.
-    info["NSAudioCaptureUsageDescription"] = "Video Visor records your Mac's sound with the screen when you tick Mac sound."
+    info["NSAudioCaptureUsageDescription"] = "Video Catter records your Mac's sound with the screen when you tick Mac sound."
     # 0.15 (DS-03): no "allow any insecure connection" (only local networking, which the assistant connector uses), and no
     # permission texts for things the app never uses.
     info["NSAppTransportSecurity"] = {"NSAllowsLocalNetworking": True}
     for key in ("NSBluetoothAlwaysUsageDescription", "NSBluetoothPeripheralUsageDescription"):
         info.pop(key, None)
-    # CFBundleName must stay "Video Visor": Electron finds its "Video Visor Helper" apps by it.
     info["CFBundleDisplayName"] = name
+    rename_bundle(app, info, PRODUCT)
     if not release:
         info["CFBundleIdentifier"] = "com.videovisor.desktop.dev"
     with open(plist_path, "wb") as f:

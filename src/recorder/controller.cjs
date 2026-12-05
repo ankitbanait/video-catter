@@ -26,7 +26,7 @@ class RecorderController {
     route('cancel-processing',()=>{if(this.phase==='processing')this.ctx.cancel();return true;});
     // 0.15 (RC-02): Screen Recording permission, checked before recording, with a way to the right System Settings pane.
     route('screen-access',()=>process.platform!=='darwin'?'granted':systemPreferences.getMediaAccessStatus('screen'));
-    /* Round 4 (I-2): ask macOS for the screen first, so Video Visor is listed in System Settings, then open that pane. Quit & Reopen restarts the app, which macOS needs before a new grant works. */
+    /* Round 4 (I-2): ask macOS for the screen first, so Video Catter is listed in System Settings, then open that pane. Quit & Reopen restarts the app, which macOS needs before a new grant works. */
     route('open-privacy',async()=>{if(process.platform==='darwin'&&systemPreferences.getMediaAccessStatus('screen')!=='granted'){try{await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:1,height:1}});}catch{}}return shell.openExternal(process.platform==='win32'?'ms-settings:privacy':'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture');});
     route('fit-height',h=>{if(this.busy()||!this.panel||this.panel.isDestroyed())return false;const work=screen.getDisplayMatching(this.panel.getBounds()).workArea,want=Math.min(work.height-40,Math.max(SETUP_HEIGHT,Math.ceil(+h||0)));const [w,cur]=this.panel.getSize();if(want!==cur)this.panel.setSize(w,want);return true;});
     route('relaunch',()=>{if(this.busy())return false;app.relaunch();app.quit();return true;});
@@ -42,7 +42,7 @@ class RecorderController {
     if(this.panel&&!this.panel.isDestroyed()){this.show();if(!this.busy()&&typeof options.camera==='boolean')this.command(options.camera?'camera-on':'camera-off');return true;}
     this.config={kind:options.kind||'video',voiceStart:Number(options.voiceStart)||0,camera:(options.kind||'video')==='video'&&!!options.camera};this.phase='idle';this.area=null;this.areaSourceId=null;this.display=null;this.source=null;
     const b=screen.getPrimaryDisplay().workArea;
-    this.panel=new BrowserWindow({width:680,height:SETUP_HEIGHT,x:b.x+Math.round((b.width-680)/2),y:b.y+Math.round((b.height-SETUP_HEIGHT)/2),frame:false,transparent:false,resizable:false,alwaysOnTop:true,title:'Video Visor — Recorder',backgroundColor:require('electron').nativeTheme.shouldUseDarkColors?'#0e1823':'#f5f8fc',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
+    this.panel=new BrowserWindow({width:680,height:SETUP_HEIGHT,x:b.x+Math.round((b.width-680)/2),y:b.y+Math.round((b.height-SETUP_HEIGHT)/2),frame:false,transparent:false,resizable:false,alwaysOnTop:true,title:'Video Catter — Recorder',backgroundColor:require('electron').nativeTheme.shouldUseDarkColors?'#0e1823':'#f5f8fc',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
     this.panel.setAlwaysOnTop(true,'floating');
     this.panel.webContents.on('before-input-event',(event,input)=>{if(this.handleInput(input))event.preventDefault();});
     this.panel.webContents.setWindowOpenHandler(()=>({action:'deny'}));this.panel.webContents.on('will-navigate',e=>e.preventDefault());
@@ -54,7 +54,7 @@ class RecorderController {
   }
   async listSources(){
     this.sources=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:240,height:140},fetchWindowIcons:true});
-    return this.sources.filter(s=>!['Video Visor — Recorder','Choose recording area'].includes(s.name)).map(s=>({id:s.id,name:s.name,kind:s.id.startsWith('screen:')?'screen':'window',displayId:s.display_id,thumbnail:s.thumbnail.toDataURL()}));
+    return this.sources.filter(s=>!['Video Catter — Recorder','Choose recording area'].includes(s.name)).map(s=>({id:s.id,name:s.name,kind:s.id.startsWith('screen:')?'screen':'window',displayId:s.display_id,thumbnail:s.thumbnail.toDataURL()}));
   }
   async selectArea(id){
     if(this.busy())throw Error('Stop the recording before changing its area.');
@@ -80,7 +80,7 @@ class RecorderController {
     if(this.ctx.isWorking())throw Error('Wait for the current export or conversion to finish first.');
     const kind=this.config.kind,mode=['screen','window','area'].includes(config.mode)?config.mode:'screen';
     if(kind!=='voice'){
-      if(process.platform==='darwin'&&!app.commandLine.hasSwitch('use-fake-device-for-media-stream')&&systemPreferences.getMediaAccessStatus('screen')!=='granted')throw Error('Video Visor needs Screen Recording access. Open System Settings → Privacy & Security → Screen & System Audio Recording, turn on Video Visor, then quit and reopen Video Visor.');
+      if(process.platform==='darwin'&&!app.commandLine.hasSwitch('use-fake-device-for-media-stream')&&systemPreferences.getMediaAccessStatus('screen')!=='granted')throw Error('Video Catter needs Screen Recording access. Open System Settings → Privacy & Security → Screen & System Audio Recording, turn on Video Catter, then quit and reopen Video Catter.');
       await this.listSources();this.source=this.sources.find(s=>s.id===config.sourceId);
       if(!this.source)throw Error('The selected source is no longer available. Refresh the list and choose again.');
       if((mode==='window')!==this.source.id.startsWith('window:'))throw Error('Choose a source that matches the capture mode.');
@@ -97,7 +97,7 @@ class RecorderController {
     const status=systemPreferences.getMediaAccessStatus(device);
     if(status==='granted')return;
     if(status==='not-determined'&&await systemPreferences.askForMediaAccess(device))return;
-    throw Error(device==='camera'?'Video Visor cannot use the camera. Allow it in System Settings → Privacy & Security → Camera, or untick Camera to record the screen only.':'Video Visor cannot use the microphone. Allow it in System Settings → Privacy & Security → Microphone'+(this.config.kind==='voice'?'.':', or untick Microphone to record without sound.'));
+    throw Error(device==='camera'?'Video Catter cannot use the camera. Allow it in System Settings → Privacy & Security → Camera, or untick Camera to record the screen only.':'Video Catter cannot use the microphone. Allow it in System Settings → Privacy & Security → Microphone'+(this.config.kind==='voice'?'.':', or untick Microphone to record without sound.'));
   }
   displayRequest(request,callback){
     if(request.frame!==this.panel?.webContents.mainFrame||!this.source||this.phase!=='countdown')return callback(null);
@@ -125,10 +125,10 @@ class RecorderController {
   }
   createControls(){
     for(const [key,action]of [['CommandOrControl+Shift+2','stop'],['CommandOrControl+Shift+9','pause']])if(globalShortcut.register(key,()=>this.command(action)))this.hotkeys.push(key);
-    this.tray=new Tray(path.join(__dirname,'tray.png'));this.tray.setToolTip('Video Visor is recording');
+    this.tray=new Tray(path.join(__dirname,'tray.png'));this.tray.setToolTip('Video Catter is recording');
     // 0.15 (Phase 20): the menu bar shows the recording time next to the icon, and the menu shows the shortcuts.
     this.tray.setContextMenu(Menu.buildFromTemplate([{label:'Stop and edit',accelerator:'CommandOrControl+Shift+2',registerAccelerator:false,click:()=>this.command('stop')},{label:'Pause / resume',accelerator:'CommandOrControl+Shift+9',registerAccelerator:false,click:()=>this.command('pause')},{type:'separator'},{label:'Show recording controls',click:()=>this.show()}]));
-    const clock=()=>{if(!this.tray)return;const t=Math.max(0,Math.floor(this.clock.seconds?.()||0)),text=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');this.tray.setTitle((this.phase==='paused'?' ❚❚ ':' ● ')+text,{fontType:'monospacedDigit'});this.tray.setToolTip('Video Visor is recording · '+text+(process.platform==='darwin'?' · ⇧⌘2 stops':' · Ctrl+Shift+2 stops'));};
+    const clock=()=>{if(!this.tray)return;const t=Math.max(0,Math.floor(this.clock.seconds?.()||0)),text=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');this.tray.setTitle((this.phase==='paused'?' ❚❚ ':' ● ')+text,{fontType:'monospacedDigit'});this.tray.setToolTip('Video Catter is recording · '+text+(process.platform==='darwin'?' · ⇧⌘2 stops':' · Ctrl+Shift+2 stops'));};
     clock();clearInterval(this.trayClock);this.trayClock=setInterval(clock,1000);
     this.tray.on('click',()=>this.show());
   }
@@ -164,7 +164,7 @@ class RecorderController {
   }
   async screenshot(buffer){
     this.phase='processing';this.panel.setAlwaysOnTop(false);this.ctx.win.show();
-    try{const output=await this.ctx.saveDialog('Video Visor screenshot.png');if(!output){this.phase='idle';this.panel.setAlwaysOnTop(true);this.show();return false;}await fs.writeFile(output,Buffer.from(buffer));const item=await this.ctx.register(output);this.phase='idle';this.complete(item);return true;}catch(e){this.phase='idle';this.panel.setAlwaysOnTop(true);this.show();throw e;}
+    try{const output=await this.ctx.saveDialog('Video Catter screenshot.png');if(!output){this.phase='idle';this.panel.setAlwaysOnTop(true);this.show();return false;}await fs.writeFile(output,Buffer.from(buffer));const item=await this.ctx.register(output);this.phase='idle';this.complete(item);return true;}catch(e){this.phase='idle';this.panel.setAlwaysOnTop(true);this.show();throw e;}
   }
   complete(asset,camera=null){this.ctx.win.webContents.send('capture-complete',{asset,kind:this.config.kind,voiceStart:this.config.voiceStart,camera});this.panel?.destroy();this.panel=null;this.ctx.win.show();this.ctx.win.focus();}
   // 0.15 (RC-04): a recording cut off by a crash or power loss leaves its raw file behind (finished recordings delete
@@ -176,7 +176,7 @@ class RecorderController {
       const camera=file.replace(/\.webm$/,'-camera.webm');
       if(st.size<64*1024){await fs.unlink(file).catch(()=>{});await fs.unlink(camera).catch(()=>{});continue;}
       const when=new Date(Number(name.match(/\d+/)[0])).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
-      const r=await dialog.showMessageBox(this.ctx.win,{type:'question',message:crashed?'The recorder stopped unexpectedly':'A recording was interrupted',detail:'Video Visor closed while recording ('+when+', '+Math.round(st.size/1048576)+' MB). The part recorded so far can be saved and opened in the editor.',buttons:['Save recording','Delete it','Not now'],defaultId:0,cancelId:2});
+      const r=await dialog.showMessageBox(this.ctx.win,{type:'question',message:crashed?'The recorder stopped unexpectedly':'A recording was interrupted',detail:'Video Catter closed while recording ('+when+', '+Math.round(st.size/1048576)+' MB). The part recorded so far can be saved and opened in the editor.',buttons:['Save recording','Delete it','Not now'],defaultId:0,cancelId:2});
       if(r.response===2)continue;
       if(r.response===1){await fs.unlink(file).catch(()=>{});await fs.unlink(camera).catch(()=>{});continue;}
       const info=await require('../engines/probe.cjs').probe(this.ctx.ffmpeg,file).catch(()=>null),video=info?.streams?.some(x=>x.codec_type==='video');

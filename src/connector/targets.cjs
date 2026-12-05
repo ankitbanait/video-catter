@@ -1,5 +1,5 @@
 'use strict';
-// Round 4, Phase I: the assistant apps Video Visor can be added to, and how each one stores its MCP servers.
+// Round 4, Phase I: the assistant apps Video Catter can be added to, and how each one stores its MCP servers.
 //   Claude Desktop  <appData>/Claude/claude_desktop_config.json      {"mcpServers": {name: {command, args, env}}}
 //   Antigravity     ~/.gemini/config/mcp_config.json                   same shape (antigravity.google/docs/mcp)
 //   Codex           ~/.codex/config.toml                               [mcp_servers.<name>] + [mcp_servers.<name>.env]
@@ -56,7 +56,7 @@ function withoutOurs(text) {
 }
 function codexCheck(text) {
   // An inline table (mcp_servers = { … } or mcp_servers.video-visor = { … }) cannot be edited safely line by line.
-  if (/^\s*mcp_servers\s*(=|\.\s*("?video-visor"?)\s*=)/m.test(text)) throw Error('Codex’s settings file lists its MCP servers in a form Video Visor does not edit, so it was left untouched. Use “Show manual setup” instead.');
+  if (/^\s*mcp_servers\s*(=|\.\s*("?video-visor"?)\s*=)/m.test(text)) throw Error('Codex’s settings file lists its MCP servers in a form Video Catter does not edit, so it was left untouched. Use “Show manual setup” instead.');
   if (/^\s*\[\[\s*mcp_servers/m.test(text)) throw Error('Codex’s settings file has an unexpected shape, so it was left untouched. Use “Show manual setup” instead.');
 }
 async function installCodex(file, entry) {

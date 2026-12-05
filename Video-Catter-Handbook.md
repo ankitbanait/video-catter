@@ -1,4 +1,4 @@
-# Video Visor improvement handbook
+# Video Catter improvement handbook
 
 Written after testing 0.15 (Phases 0–12) as both an editor and a product reviewer. Nothing in this document is built yet. Agree on it first, then work through it phase by phase.
 

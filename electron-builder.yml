@@ -1,6 +1,6 @@
 # Windows build (Phase 32). Run by .github/workflows/windows.yml on a Windows machine; the Mac build is tools/build.py.
 appId: com.videovisor.desktop
-productName: Video Visor
+productName: Video Catter
 electronVersion: 45.2.1
 npmRebuild: false
 directories:
@@ -39,12 +39,12 @@ win:
     - target: zip
       arch: [x64]
   icon: build/icon.png
-  artifactName: Video-Visor-${version}-win-x64.${ext}
+  artifactName: Video-Catter-${version}-win-x64.${ext}
 nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: Video Visor
-  artifactName: Video-Visor-${version}-win-x64-setup.${ext}
+  shortcutName: Video Catter
+  artifactName: Video-Catter-${version}-win-x64-setup.${ext}

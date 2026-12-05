@@ -1,4 +1,4 @@
-// Round 5: clean-up after the product audit (Video-Visor-Round-5.md). Loaded last.
+// Round 5: clean-up after the product audit (Video-Catter-Round-5.md). Loaded last.
 (() => {
   const root = document.querySelector('#visor-app'); if (!root) return;
   // A2: on a Mac the window buttons sit in the app's top row, which leaves room for them

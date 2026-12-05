@@ -1,4 +1,4 @@
-/* Video Visor 0.11 — fonts and layouts for the new title engine (see engines/titles-v11.js). */
+/* Video Catter 0.11 — fonts and layouts for the new title engine (see engines/titles-v11.js). */
 @font-face{font-family:'Space Grotesk';src:url('fonts/SpaceGrotesk.ttf') format('truetype');font-weight:300 700;font-style:normal;font-display:block}
 @font-face{font-family:'DM Serif Display';src:url('fonts/DMSerifDisplay-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:block}
 @font-face{font-family:'DM Serif Display';src:url('fonts/DMSerifDisplay-Italic.ttf') format('truetype');font-weight:400;font-style:italic;font-display:block}
@@ -92,7 +92,7 @@
 .v11-geo{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:none;stroke:var(--v11-accent);stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
 .v11-geo .v11-geo-line{stroke-dasharray:1}
 .v11-geo .v11-geo-dot{fill:var(--v11-accent);stroke:#fff}
-.v11-anchor{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:3px solid #1f7ae0;box-shadow:0 1px 6px #0008;cursor:move;z-index:30;touch-action:none}
+.v11-anchor{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:3px solid var(--vc-action);box-shadow:0 1px 6px #0008;cursor:move;z-index:30;touch-action:none}
 .export-view .v11-anchor,.export-view .v11-safe{display:none!important}
 /* icons */
 #visor-app #vv-editor .v11[data-layout=icon]{width:auto!important;justify-content:center}

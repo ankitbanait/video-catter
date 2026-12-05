@@ -20,7 +20,7 @@
 #visor-app,#visor-app #vv-editor,#visor-app #vv-editor button,#visor-app #vv-editor select,#visor-app #vv-editor input,#visor-app #vv-editor textarea,#visor-app button,#visor-app input,#visor-app select,#visor-app textarea,#v15-tip,#v15-toast{font-family:'Graphik','DM Sans',system-ui,sans-serif}
 
 /* ---- Light: the editor surround and timeline ------------------------------------------------- */
-#visor-app[data-theme=light] #vv-editor{--v10-bg:#e9eef4;--v10-surface:#ffffff;--v10-raised:#eef2f7;--v10-line:#d9e1ea;--v10-text:#353536;--v10-muted:#5d6874;--v10-accent:#1f7ae0}
+#visor-app[data-theme=light] #vv-editor{--v10-bg:#e9eef4;--v10-surface:#ffffff;--v10-raised:#eef2f7;--v10-line:#d9e1ea;--v10-text:#353536;--v10-muted:#5d6874;--v10-accent:var(--vc-action)}
 #visor-app[data-theme=light] #vv-editor .ed-canvas{box-shadow:0 0 0 1px #0002,0 8px 24px #28282926}
 #visor-app[data-theme=light] #vv-editor .ed-main button:hover,#visor-app[data-theme=light] #vv-editor .ed-timeline button:not(.vt-block):not(.vt-transition):hover{background:#e2e8f0}
 #visor-app[data-theme=light] #vv-editor #vt-tracks .vt-row{border-bottom-color:#e4eaf1}
@@ -29,10 +29,10 @@
 #visor-app[data-theme=light] #vv-editor .vt-audio .vt-block{background:#d6efe8;color:#17604f;border-color:#a9d9cb}
 #visor-app[data-theme=light] #vv-editor .vt-item-music{background:#d4efe2!important;color:#16603f!important}
 #visor-app[data-theme=light] #vv-editor .vt-text .vt-block{background:#e7e2fb;color:#4a3ea0;border-color:#c9c0f1}
-#visor-app[data-theme=light] #vv-editor .vt-captions .vt-block,#visor-app[data-theme=light] #vv-editor .vt-item-caption{background:#1f7ae0!important;color:#fff!important;border-color:#1866bd}
+#visor-app[data-theme=light] #vv-editor .vt-captions .vt-block,#visor-app[data-theme=light] #vv-editor .vt-item-caption{background:var(--vc-action)!important;color:#fff!important;border-color:#1866bd}
 #visor-app[data-theme=light] #vv-editor .vt-item-video{border-color:#9fb3c8}
-#visor-app[data-theme=light] #vv-editor .vt-block.selected{outline:2px solid #1f7ae0!important;box-shadow:0 0 0 4px #1f7ae033!important}
-#visor-app[data-theme=light] #vv-editor .vt-transition{background:#fff;border-color:#1f7ae0;color:#1f7ae0}
+#visor-app[data-theme=light] #vv-editor .vt-block.selected{outline:2px solid var(--vc-action)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--vc-action) 20%,transparent)!important}
+#visor-app[data-theme=light] #vv-editor .vt-transition{background:#fff;border-color:var(--vc-action);color:var(--vc-action-text)}
 #visor-app[data-theme=light] #vv-editor .v8-drop-denied{background:#fde8e4!important;box-shadow:inset 0 0 0 2px #e0745a}
 /* 0.15 (Phase 13): collapsed track rows and transition previews were left with their dark base colours. */
 #visor-app[data-theme=light] #vv-editor #vt-tracks .v10-strip{background:#f6f8fb;border-bottom-color:#e1e7ee}
@@ -50,7 +50,7 @@
 #visor-app[data-theme=light] #v15-snapline,#visor-app[data-theme=light] ~ #v15-snapline{background:#e0a100}
 
 /* ---- Dark: the whole app ---------------------------------------------------------------------- */
-#visor-app[data-theme=dark]{color-scheme:dark;--v-bg:#141415;--v-panel:#1e1e1f;--v-ink:#e4e9ef;--v-sub:#a3adb9;--v-border:#333334;--v-soft:#282829;--v-purple:#4c9bff;--v-tint:#2f2f30;background:#141415;border-color:#333334;box-shadow:none}
+#visor-app[data-theme=dark]{color-scheme:dark;--v-bg:#141415;--v-panel:#1e1e1f;--v-ink:#e4e9ef;--v-sub:#a3adb9;--v-border:#333334;--v-soft:#282829;--v-purple:var(--vc-action);--v-tint:#2f2f30;background:#141415;border-color:#333334;box-shadow:none}
 #visor-app[data-theme=dark] #vv-editor{background:var(--v-bg)}
 #visor-app[data-theme=dark] #vv-editor .ed-panel{background:var(--v-panel);border-right-color:var(--v-border)}
 
@@ -62,9 +62,9 @@
 #visor-app .v15-theme-art i,#visor-app .v15-theme-art b{position:absolute;display:block;border-radius:3px}
 #visor-app .v15-theme-art i{left:8px;top:8px;width:28px;bottom:8px}
 #visor-app .v15-theme-art b{left:42px;right:8px;top:8px;height:16px}
-#visor-app .v15-theme-art.light{background:#f2f5f9}#visor-app .v15-theme-art.light i{background:#dfe6ee}#visor-app .v15-theme-art.light b{background:#1f7ae0}
-#visor-app .v15-theme-art.dark{background:#181819}#visor-app .v15-theme-art.dark i{background:#2b2b2c}#visor-app .v15-theme-art.dark b{background:#4c9bff}
-#visor-app .v15-theme-art.system{background:linear-gradient(115deg,#f2f5f9 50%,#181819 50%)}#visor-app .v15-theme-art.system i{background:#dfe6ee}#visor-app .v15-theme-art.system b{background:#4c9bff}
+#visor-app .v15-theme-art.light{background:#f2f5f9}#visor-app .v15-theme-art.light i{background:#dfe6ee}#visor-app .v15-theme-art.light b{background:#2B4BD3}
+#visor-app .v15-theme-art.dark{background:#181819}#visor-app .v15-theme-art.dark i{background:#2b2b2c}#visor-app .v15-theme-art.dark b{background:#4562E3}
+#visor-app .v15-theme-art.system{background:linear-gradient(115deg,#f2f5f9 50%,#181819 50%)}#visor-app .v15-theme-art.system i{background:#dfe6ee}#visor-app .v15-theme-art.system b{background:#4562E3}
 
 /* ---- Light fixes found by tools/preview/contrast.js --------------------------------------------- */
 #visor-app[data-theme=light] #vv-editor .v8-group-collapse small{background:#e1e7ee;color:#464647}
@@ -97,7 +97,7 @@
 #visor-app .v15-pause-row{display:flex;align-items:center;gap:8px}
 #visor-app .v15-pause-row .v-check{flex:1}
 #visor-app .v15-hear{width:30px;height:30px;padding:0;flex:none;font-size:12px}
-#visor-app .v15-hear.playing{color:var(--v-purple);border-color:var(--v-purple)}
+#visor-app .v15-hear.playing{color:var(--vc-action-text);border-color:var(--v-purple)}
 #visor-app .v15-field-error{color:#c2412d;font-size:12px;margin:6px 0 0}#visor-app[data-theme=dark] .v15-field-error{color:#ff8f7d}
 
 /* ---- Reduce motion (UI-11): the whole app, not only the editor. The video picture keeps its animations. */
@@ -127,7 +127,7 @@
 #visor-app .v-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #visor-app .v15-tool .v-upload{margin:0;padding:40px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;border:1.5px dashed var(--v-border);background:var(--v-panel);transition:padding .15s,background .15s}
 #visor-app .v15-tool .v-upload h3{margin:0;font-size:16px;font-weight:500}
-#visor-app .v15-tool .v-upload>svg{width:26px;height:26px;color:var(--v-purple)}
+#visor-app .v15-tool .v-upload>svg{width:26px;height:26px;color:var(--vc-action-text)}
 #visor-app .v15-tool .v-upload.dragging{background:var(--v-tint);border-color:var(--v-purple)}
 #visor-app .v15-tool .v-upload.compact{order:3;flex-direction:row;justify-content:flex-start;padding:0;border:0;background:none}
 #visor-app .v15-tool .v-upload.compact>svg{display:none}
@@ -141,7 +141,7 @@
 #visor-app .v15-thumb{flex:none;width:96px;height:60px;border-radius:8px;background:var(--v-soft);display:grid;place-items:center;overflow:hidden;color:var(--v-sub)}
 #visor-app .v15-thumb>svg{width:22px;height:22px}
 #visor-app .v15-thumb img{width:100%;height:100%;object-fit:contain;display:block}
-#visor-app .v15-thumb svg path{stroke:var(--v-purple);stroke-width:1.2;fill:none;vector-effect:non-scaling-stroke}
+#visor-app .v15-thumb svg path{stroke:var(--vc-action-text);stroke-width:1.2;fill:none;vector-effect:non-scaling-stroke}
 #visor-app .v15-thumb svg[viewBox]{width:100%;height:100%;padding:6px}
 #visor-app .v15-tool-settings{order:4;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 16px;align-items:end;padding:16px;border:1px solid var(--v-border);border-radius:12px;background:var(--v-panel)}
 #visor-app .v15-tool-settings[hidden]{display:none}
@@ -205,7 +205,7 @@
 #visor-app #vv-editor .v17-ease{position:absolute;left:0;top:100%;z-index:30;display:flex;flex-direction:column;min-width:190px;padding:4px;border:1px solid var(--v-border);border-radius:10px;background:var(--v-panel);box-shadow:0 8px 24px #0002}
 #visor-app #vv-editor .v17-ease button{width:auto!important;height:auto!important;display:block!important;text-align:left;padding:6px 10px!important;border-radius:6px;color:var(--v-ink)!important;font-size:12.5px!important}
 #visor-app #vv-editor .v17-ease button:hover{background:var(--v-soft)}
-#visor-app #vv-editor .v17-ease button[aria-checked=true]{font-weight:600;color:var(--v-purple)!important}
+#visor-app #vv-editor .v17-ease button[aria-checked=true]{font-weight:600;color:var(--vc-action-text)!important}
 #visor-app #vv-editor .v17-ease-title{padding:4px 10px;font-size:11.5px;color:var(--v-sub)}
 #visor-app #vv-editor .v17-presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 8px}
 #visor-app #vv-editor .v17-presets button{font-size:12px}

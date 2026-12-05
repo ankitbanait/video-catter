@@ -1,7 +1,7 @@
 // Tests the Windows versions of the Mac-helper tools (src/engines/win-helper.cjs) on generated files.
 // Run by .github/workflows/windows.yml twice: with Node from the repository, and inside the packaged app
 //   node tools/win_tools_test.cjs                                     (VV_WIN_RESOURCES=win-res)
-//   ELECTRON_RUN_AS_NODE=1 "dist-win/win-unpacked/Video Visor.exe" tools/win_tools_test.cjs --packaged
+//   ELECTRON_RUN_AS_NODE=1 "dist-win/win-unpacked/Video Catter.exe" tools/win_tools_test.cjs --packaged
 const fs = require('node:fs/promises'), path = require('node:path'), os = require('node:os'), { spawnSync } = require('node:child_process');
 const packaged = process.argv.includes('--packaged');
 const app = packaged ? path.join(process.resourcesPath, 'app.asar') : path.join(__dirname, '..');
@@ -19,11 +19,11 @@ const attempt = async (name, fn) => { try { await fn(); } catch (e) { failed++; 
   console.log((packaged ? 'packaged app' : 'repository') + ' · ' + dir);
   // a two-page PDF with large text
   const doc = await PDFDocument.create(), font = await doc.embedFont(StandardFonts.HelveticaBold);
-  for (const line of ['Video Visor test page one', 'Second page of the test']) { const p = doc.addPage([595, 842]); p.drawText(line, { x: 50, y: 700, size: 34, font }); p.drawText('Hello from Windows 2026', { x: 50, y: 600, size: 30, font }); }
+  for (const line of ['Video Catter test page one', 'Second page of the test']) { const p = doc.addPage([595, 842]); p.drawText(line, { x: 50, y: 700, size: 34, font }); p.drawText('Hello from Windows 2026', { x: 50, y: 600, size: 30, font }); }
   const pdf = path.join(dir, 'test.pdf'); await fs.writeFile(pdf, await doc.save());
   const run = async (args, opts = {}) => JSON.parse(await helper.run(args, opts, ctx));
 
-  await attempt('pdftext', async () => { const { text } = await run(['pdftext', pdf]); check('pdftext reads both pages', /Video Visor test page one/.test(text) && /Second page/.test(text), text.slice(0, 120)); });
+  await attempt('pdftext', async () => { const { text } = await run(['pdftext', pdf]); check('pdftext reads both pages', /Video Catter test page one/.test(text) && /Second page/.test(text), text.slice(0, 120)); });
   await attempt('pdfjpg', async () => {
     const { paths } = await run(['pdfjpg', pdf, path.join(dir, 'test-pdfjpg.png')], { 'v-resolution': '150 dpi' });
     const m = await sharp(paths[0]).metadata(); check('pdfjpg makes one PNG per page at 150 dpi', paths.length === 2 && Math.abs(m.width - 1240) <= 2, { pages: paths.length, width: m.width });

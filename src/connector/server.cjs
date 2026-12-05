@@ -23,7 +23,7 @@ function createConnector({ file, connectionFile, version, execute, log = () => {
       if (checked.unknown) return { unknown: true };
       recent.unshift(entry); recent = recent.slice(0, 30);
       const text = (t, isError = false) => ({ content: [{ type: 'text', text: t }], isError });
-      if (!allowed()[checked.tool.permission]) return text(`"${name}" is switched off. In Video Visor, open Settings → Connect an AI assistant and allow "${catalog.permissions.find(p => p[0] === checked.tool.permission)[1]}".`, true);
+      if (!allowed()[checked.tool.permission]) return text(`"${name}" is switched off. In Video Catter, open Settings → Connect an AI assistant and allow "${catalog.permissions.find(p => p[0] === checked.tool.permission)[1]}".`, true);
       if (checked.problem) return text('That request was not understood: ' + checked.problem + '. Nothing was changed.', true);
       const now = Date.now(); calls = calls.filter(t => now - t < 60000); if (calls.length >= LIMIT.callsPerMinute) return text('Too many requests in one minute. Wait a moment and try again.', true); calls.push(now);
       try {
@@ -55,7 +55,7 @@ function createConnector({ file, connectionFile, version, execute, log = () => {
       if (url !== '/mcp' && url !== '/bridge') return send(res, 404, { jsonrpc: '2.0', error: { code: -32601, message: 'Not found.' } });
       if (req.method !== 'POST') return send(res, 405, undefined, { Allow: 'POST' });
       const auth = /^Bearer (.+)$/.exec(req.headers.authorization || '');
-      if (!auth || !same(auth[1], settings.token)) return send(res, 401, { jsonrpc: '2.0', error: { code: -32600, message: 'Missing or wrong access key. Video Visor needs its access key as "Authorization: Bearer <key>". Ask the person to open Video Visor → Settings → AI → Connect an AI assistant, press "Manual setup" next to their app, copy the "Over HTTP" setup again (it holds the current key) and restart the assistant app. If they made a new access key, the old one no longer works.' } }, { 'WWW-Authenticate': 'Bearer' });
+      if (!auth || !same(auth[1], settings.token)) return send(res, 401, { jsonrpc: '2.0', error: { code: -32600, message: 'Missing or wrong access key. Video Catter needs its access key as "Authorization: Bearer <key>". Ask the person to open Video Catter → Settings → AI → Connect an AI assistant, press "Manual setup" next to their app, copy the "Over HTTP" setup again (it holds the current key) and restart the assistant app. If they made a new access key, the old one no longer works.' } }, { 'WWW-Authenticate': 'Bearer' });
       if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) return send(res, 415, { jsonrpc: '2.0', error: { code: -32600, message: 'Send application/json.' } });
       // An oversized body is read to its end (and thrown away) so the refusal can be delivered; far beyond
       // the limit the connection is simply dropped.
@@ -65,7 +65,7 @@ function createConnector({ file, connectionFile, version, execute, log = () => {
       if (url === '/mcp') { const mismatch = headerProblem(message, req.headers); if (mismatch) return send(res, 400, { jsonrpc: '2.0', id: message.id, error: mismatch }); }
       const { status, response } = await protocol.handle(message);
       send(res, url === '/bridge' && response ? 200 : status, response);
-    } catch (e) { log('request: ' + (e?.message || e)); if (!res.headersSent) send(res, 500, { jsonrpc: '2.0', error: { code: -32603, message: 'Video Visor could not answer.' } }); else res.end(); }
+    } catch (e) { log('request: ' + (e?.message || e)); if (!res.headersSent) send(res, 500, { jsonrpc: '2.0', error: { code: -32603, message: 'Video Catter could not answer.' } }); else res.end(); }
   }
   async function save() { await fs.writeFile(file, JSON.stringify(settings, null, 1), { mode: 0o600 }); }
   async function stop() {
