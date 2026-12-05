@@ -1,0 +1,146 @@
+[
+ {
+  "file": "1.m4a",
+  "name": "Whoosh",
+  "category": "Transitions",
+  "duration": 0.9
+ },
+ {
+  "file": "2.m4a",
+  "name": "Fast swoosh",
+  "category": "Transitions",
+  "duration": 0.45
+ },
+ {
+  "file": "3.m4a",
+  "name": "Swipe",
+  "category": "Transitions",
+  "duration": 0.3
+ },
+ {
+  "file": "4.m4a",
+  "name": "Riser",
+  "category": "Transitions",
+  "duration": 2.0
+ },
+ {
+  "file": "5.m4a",
+  "name": "Drop",
+  "category": "Transitions",
+  "duration": 1.2
+ },
+ {
+  "file": "6.m4a",
+  "name": "Pop",
+  "category": "Interface",
+  "duration": 0.14
+ },
+ {
+  "file": "7.m4a",
+  "name": "Click",
+  "category": "Interface",
+  "duration": 0.05
+ },
+ {
+  "file": "8.m4a",
+  "name": "Tap",
+  "category": "Interface",
+  "duration": 0.12
+ },
+ {
+  "file": "9.m4a",
+  "name": "Notification",
+  "category": "Interface",
+  "duration": 0.5
+ },
+ {
+  "file": "10.m4a",
+  "name": "Success",
+  "category": "Interface",
+  "duration": 0.7
+ },
+ {
+  "file": "11.m4a",
+  "name": "Error",
+  "category": "Interface",
+  "duration": 0.55
+ },
+ {
+  "file": "12.m4a",
+  "name": "Ding",
+  "category": "Accents",
+  "duration": 1.6
+ },
+ {
+  "file": "13.m4a",
+  "name": "Bell",
+  "category": "Accents",
+  "duration": 2.5
+ },
+ {
+  "file": "14.m4a",
+  "name": "Sparkle",
+  "category": "Accents",
+  "duration": 1.4
+ },
+ {
+  "file": "15.m4a",
+  "name": "Boing",
+  "category": "Accents",
+  "duration": 0.9
+ },
+ {
+  "file": "16.m4a",
+  "name": "Boom",
+  "category": "Impacts",
+  "duration": 2.0
+ },
+ {
+  "file": "17.m4a",
+  "name": "Hit",
+  "category": "Impacts",
+  "duration": 0.5
+ },
+ {
+  "file": "18.m4a",
+  "name": "Thud",
+  "category": "Impacts",
+  "duration": 0.6
+ },
+ {
+  "file": "19.m4a",
+  "name": "Camera shutter",
+  "category": "Everyday",
+  "duration": 0.3
+ },
+ {
+  "file": "20.m4a",
+  "name": "Keyboard typing",
+  "category": "Everyday",
+  "duration": 2.4
+ },
+ {
+  "file": "21.m4a",
+  "name": "Clock ticking",
+  "category": "Everyday",
+  "duration": 4.0
+ },
+ {
+  "file": "22.m4a",
+  "name": "Heartbeat",
+  "category": "Everyday",
+  "duration": 2.0
+ },
+ {
+  "file": "23.m4a",
+  "name": "Glitch",
+  "category": "Effects",
+  "duration": 0.8
+ },
+ {
+  "file": "24.m4a",
+  "name": "Record scratch",
+  "category": "Effects",
+  "duration": 0.6
+ }
+]

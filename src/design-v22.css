@@ -1,0 +1,449 @@
+/* 0.15 (Phase 22): one design layer, loaded last.
+   Tokens (spacing, radii, heights, type, depth, motion) and the components built from them: buttons, fields,
+   sliders, panels, menus and messages. Colours come from the theme tokens (--v-*), so light and dark both follow.
+   Refines the current look; it does not change layouts or behaviour. */
+
+#visor-app {
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px;
+  --h-sm: 28px; --h-md: 32px; --h-lg: 38px; --h-xl: 42px;
+  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px; --fs-lg: 16px; --fs-xl: 18px; --fs-2xl: 26px;
+  --accent: var(--v-purple, #1f7ae0);
+  /* primary buttons keep the brand blue in both themes (white text stays readable on it) */
+  --primary: #1f7ae0; --primary-hover: #1868c2;
+  --accent-hover: color-mix(in srgb, var(--accent) 88%, #000);
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --hover: color-mix(in srgb, var(--v-ink) 6%, transparent);
+  --press: color-mix(in srgb, var(--v-ink) 10%, transparent);
+  --line: var(--v-border);
+  --shadow-1: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 1px rgb(16 24 40 / 4%);
+  --shadow-2: 0 10px 28px rgb(16 24 40 / 14%), 0 2px 6px rgb(16 24 40 / 8%);
+  --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+  --ease: cubic-bezier(.2, .7, .2, 1); --t-fast: 120ms; --t: 160ms;
+}
+#visor-app[data-theme=dark] {
+  --hover: rgb(255 255 255 / 6%); --press: rgb(255 255 255 / 10%);
+  --shadow-1: 0 0 0 1px rgb(255 255 255 / 4%); --shadow-2: 0 12px 32px rgb(0 0 0 / 45%), 0 0 0 1px rgb(255 255 255 / 6%);
+}
+
+/* ---------- Type ---------- */
+#visor-app { font-size: var(--fs-sm); -webkit-font-smoothing: antialiased; }
+#visor-app .v-headline h1, #visor-app .v15-tool-head h1, #visor-app .v-pagehead h2 { font-size: var(--fs-2xl); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; }
+#visor-app .v-headline p.v-muted { font-size: var(--fs-md); }
+#visor-app .v-sectionhead h2, #visor-app .v10-setting h2 { font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.01em; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) h3, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-head h3 { font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.01em; }
+#visor-app .v-small, #visor-app small, #visor-app #vv-editor .v15-hint { font-size: var(--fs-xs); }
+#visor-app .v-muted, #visor-app #vv-editor .v15-hint { color: var(--v-sub); }
+#visor-app input, #visor-app select, #visor-app textarea, #visor-app button { font-family: inherit; }
+
+/* ---------- Buttons ---------- */
+/* Every button: same type, radius and motion; a visible focus ring; a slight press. */
+#visor-app button, #visor-app .v-button {
+  font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0;
+  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease);
+}
+#visor-app button:focus-visible, #visor-app .v-button:focus-visible, #visor-app select:focus-visible, #visor-app input:focus-visible, #visor-app textarea:focus-visible { outline: none; box-shadow: var(--focus); }
+/* Round 4 (8b): preview layers are buttons centred with translate(-50%,-50%); the press effect must not replace that while dragging. */
+#visor-app button:not(:disabled):not(.ed-layer):active { transform: translateY(.5px) scale(.985); }
+#visor-app button:disabled { cursor: default; }
+
+/* Secondary (the default button): panel surface, hairline border. */
+#visor-app .v-button,
+#visor-app #vv-editor .ed-header button:not(#ed-export),
+#visor-app #vv-editor .ed-timeline-top button,
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) button.ed-wide,
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .ed-row > button,
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-row button,
+#visor-app #vv-editor .v10-transport button:not(#ed-play) {
+  border-radius: var(--r-md); border: 1px solid var(--line); background-color: var(--v-panel); color: var(--v-ink); box-shadow: var(--shadow-1);
+}
+#visor-app .v-button:not(:disabled):hover,
+#visor-app #vv-editor .ed-header button:not(#ed-export):not(:disabled):hover,
+#visor-app #vv-editor .ed-timeline-top button:not(:disabled):hover,
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) button.ed-wide:not(.primary):not(:disabled):hover,
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .ed-row > button:not(:disabled):hover,
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-row button:not(:disabled):hover,
+#visor-app #vv-editor .v10-transport button:not(#ed-play):not(:disabled):hover { background-color: color-mix(in srgb, var(--v-panel) 92%, var(--v-ink)); border-color: color-mix(in srgb, var(--line) 70%, var(--v-ink)); }
+#visor-app .v-button:disabled, #visor-app #vv-editor .ed-header button:disabled, #visor-app #vv-editor .ed-timeline-top button:disabled { opacity: .45; box-shadow: none; }
+
+/* Quiet: no border until hovered (navigation, view controls, menus). */
+#visor-app .v-button.quiet,
+#visor-app #vv-editor .v10-transport .v10-transport-right button:not(#ed-play) {
+  border-color: transparent; background-color: transparent; box-shadow: none;
+}
+#visor-app .v-button.quiet:not(:disabled):hover,
+#visor-app #vv-editor .v10-transport .v10-transport-right button:not(#ed-play):not(:disabled):hover { background-color: var(--hover); border-color: transparent; }
+
+/* Primary: one per screen (Export, New video, the tool's action, Add files). */
+#visor-app .v-button.primary,
+#visor-app #vv-editor #ed-export,
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) button.ed-wide.primary,
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v5-media + * .primary {
+  border: 1px solid var(--primary); background: var(--primary); color: #fff; font-weight: 600;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 12%), inset 0 1px 0 rgb(255 255 255 / 14%);
+}
+#visor-app .v-button.primary:not(:disabled):hover,
+#visor-app #vv-editor #ed-export:not(:disabled):hover,
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) button.ed-wide.primary:not(:disabled):hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+
+/* Heights: toolbars 32, panel actions 34, page actions 38, the tool's main action 42. */
+#visor-app #vv-editor .ed-header button, #visor-app #vv-editor .ed-timeline-top button, #visor-app #vv-editor .v10-transport button:not(#ed-play) { min-height: var(--h-md); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) button.ed-wide { min-height: 34px; }
+#visor-app .v-button { min-height: var(--h-lg); }
+#visor-app .v15-tool-go .v-button { min-height: var(--h-xl); border-radius: var(--r-lg); }
+
+/* Play: the one round control. */
+#visor-app #vv-editor #ed-play { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--primary); color: #fff; box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 40%, transparent); }
+#visor-app #vv-editor #ed-play:hover { background: var(--primary-hover); }
+
+/* Editor tabs: a quiet row; the open tab is a soft pill. */
+#visor-app #vv-editor .ed-tabs button { border-radius: var(--r-md); font-weight: 500; color: var(--v-sub); border: 0; background: transparent; box-shadow: none; }
+#visor-app #vv-editor .ed-tabs button:hover { color: var(--v-ink); background: var(--hover); }
+#visor-app #vv-editor .ed-tabs button.active { color: var(--accent); background: var(--accent-soft); box-shadow: none; outline: none; }
+
+/* ---------- Fields ---------- */
+#visor-app .v-input, #visor-app .v-select, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) select, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) input[type=number], #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) input[type=text], #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) textarea {
+  border: 1px solid var(--line); border-radius: var(--r-md); background-color: var(--v-panel); color: var(--v-ink);
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+#visor-app .v-input:hover, #visor-app .v-select:hover, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) select:hover, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) input[type=number]:hover { border-color: color-mix(in srgb, var(--line) 60%, var(--v-ink)); }
+#visor-app .v-input:focus, #visor-app .v-select:focus, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) select:focus, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) input[type=number]:focus, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) input[type=text]:focus, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) textarea:focus { border-color: var(--accent); box-shadow: var(--focus); outline: none; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) input[type=number] { font-variant-numeric: tabular-nums; text-align: right; height: 28px; padding: 0 8px; }
+
+/* ---------- Sliders ---------- */
+/* A thin track filled up to the value (--p, set by editor-v16.js) and a round thumb. */
+#visor-app input[type=range] { -webkit-appearance: none; appearance: none; height: 20px; background: transparent; cursor: pointer; --p: 50%; }
+#visor-app input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: linear-gradient(to right, var(--accent) 0 var(--p), color-mix(in srgb, var(--v-ink) 14%, transparent) var(--p) 100%); }
+#visor-app input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 1px rgb(16 24 40 / 18%), 0 1px 3px rgb(16 24 40 / 25%); transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+#visor-app input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.08); }
+#visor-app input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); box-shadow: 0 0 0 1px rgb(16 24 40 / 18%), 0 0 0 5px var(--accent-soft); }
+#visor-app input[type=range]:focus-visible { box-shadow: none; }
+#visor-app input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: var(--focus); }
+#visor-app input[type=range]:disabled { opacity: .45; cursor: default; }
+
+/* ---------- Panels ---------- */
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) { --pad: 16px; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) > h3 { margin: 2px 0 12px; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) label { font-size: var(--fs-sm); color: var(--v-ink); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) label output { color: var(--v-sub); font-variant-numeric: tabular-nums; }
+/* Sections: a header row with a chevron that turns; content keeps a steady rhythm. */
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details.v15-section, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details.v22-section { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--v-panel); padding: 0 12px; margin: 0 0 10px; box-shadow: var(--shadow-1); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details.v15-section > summary, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details.v22-section > summary { list-style: none; display: flex; align-items: center; gap: 8px; height: 40px; margin: 0 -12px; padding: 0 12px; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; border-radius: var(--r-lg); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details > summary::-webkit-details-marker { display: none; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details.v15-section > summary::after, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details.v22-section > summary::after { content: ''; margin-left: auto; width: 7px; height: 7px; border-right: 1.5px solid var(--v-sub); border-bottom: 1.5px solid var(--v-sub); transform: rotate(45deg) translate(-2px, -2px); transition: transform var(--t) var(--ease); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details[open].v15-section > summary::after, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details[open].v22-section > summary::after { transform: rotate(225deg) translate(-2px, -2px); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details.v15-section > summary:hover, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details.v22-section > summary:hover { background: var(--hover); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details[open].v15-section, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details[open].v22-section { padding-bottom: 12px; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details .v22-section-icon { width: 15px; height: 15px; color: var(--v-sub); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-subhead { font-size: var(--fs-xs); font-weight: 600; color: var(--v-sub); text-transform: none; letter-spacing: 0; margin: 12px 0 6px; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-row { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 0; border-top: 1px solid var(--line); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-row:first-child { border-top: 0; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-row span { flex: 1; color: var(--v-sub); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-row strong { font-weight: 500; }
+/* Cards and tiles in panels: same radius, hairline, gentle hover. */
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v5-media, #visor-app .v15-file, #visor-app .v-card { border-radius: var(--r-lg); }
+#visor-app .v-card, #visor-app .v10-project .v-card, #visor-app .v15-file { transition: box-shadow var(--t) var(--ease), transform var(--t) var(--ease), border-color var(--t) var(--ease); }
+#visor-app button.v-card:not(:disabled):hover, #visor-app .v10-project .v-card:hover { box-shadow: var(--shadow-2); transform: translateY(-1px); }
+
+/* ---------- Menus ---------- */
+#visor-app .v16-menu, #visor-app .v20-menu, #visor-app .v17-ease, #visor-app #vv-editor .v21-add-menu { border-radius: var(--r-lg); box-shadow: var(--shadow-2); animation: v22-pop var(--t) var(--ease); }
+@keyframes v22-pop { from { opacity: 0; transform: translateY(-3px) scale(.98); } }
+
+/* ---------- Loading placeholders ---------- */
+#visor-app .v15-thumb:not(.has-thumb), #visor-app #vv-editor .v5-media .v5-poster:empty { background: linear-gradient(100deg, var(--v-soft) 30%, color-mix(in srgb, var(--v-soft) 60%, var(--v-panel)) 50%, var(--v-soft) 70%) 0 0 / 300% 100%; animation: v22-shimmer 1.4s linear infinite; }
+@keyframes v22-shimmer { to { background-position: -150% 0; } }
+
+/* ---------- Messages ---------- */
+#v15-toast { display: flex; align-items: center; gap: 12px; font: 500 13px/1.3 Graphik, -apple-system, system-ui, sans-serif !important; box-shadow: 0 10px 28px rgb(0 0 0 / 25%) !important; }
+#v15-toast .v22-undo { pointer-events: auto; border: 0; background: rgb(255 255 255 / 14%); color: #fff; font: 600 12.5px Graphik, -apple-system, system-ui, sans-serif; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+#v15-toast .v22-undo:hover { background: rgb(255 255 255 / 24%); }
+/* 0.15 (Phase 24): the message never blocks the timeline under it (a drop there used to land on the message); only its Undo button takes clicks */
+#v15-toast.show { pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  #visor-app *, #visor-app *::after, #v15-toast { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+}
+
+/* Keyframe arrows take no room until a property is animated (the diamond sits right beside its label). */
+#visor-app #vv-editor label:not(.v17-animated) .v17-keys .v17-prev, #visor-app #vv-editor label:not(.v17-animated) .v17-keys .v17-next { display: none; }
+/* Navigation links stay quiet; the current page is a soft pill. */
+#visor-app .v-nav .v-button, #visor-app .v-nav button { border-color: transparent; background-color: transparent; box-shadow: none; min-height: 0; color: var(--v-sub); }
+#visor-app .v-nav .v-button:not(:disabled):hover, #visor-app .v-nav button:not(:disabled):hover { background-color: var(--hover); border-color: transparent; color: var(--v-ink); }
+#visor-app .v-nav .v-button.active, #visor-app .v-nav button.active, #visor-app .v-nav [aria-current=page] { background-color: var(--accent-soft); color: var(--accent); border-color: transparent; }
+/* The system's radius and type size win over older per-button rules (several targeted buttons by id). */
+#visor-app .v-button, #visor-app #vv-editor .ed-header button, #visor-app #vv-editor .ed-timeline-top button, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) button.ed-wide,
+#visor-app #vv-editor .v10-transport button:not(#ed-play), #visor-app .v20-more-toggle, #visor-app #vv-editor .v21-add > button { border-radius: var(--r-md) !important; font-size: var(--fs-sm) !important; }
+#visor-app #vv-editor .ed-tabs button { font-size: var(--fs-sm) !important; }
+#visor-app #vv-editor #v8-timeline-view #v8-show-tracks, #visor-app #vv-editor #v8-timeline-view .v16-icon { font-size: var(--fs-sm) !important; border-radius: var(--r-md) !important; }
+
+/* ==================== 0.15 (Phase 23): visual pass II ==================== */
+
+/* ---------- Media panel: two columns; the thumbnail carries the kind of file and the length ---------- */
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v5-media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v5-media { display: flex; flex-direction: column; padding: 6px 6px 8px; background: var(--v-panel); border: 1px solid var(--line); box-shadow: var(--shadow-1); transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v5-media:hover { border-color: color-mix(in srgb, var(--line) 55%, var(--v-ink)); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v23-thumb { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-md); overflow: hidden; background: var(--v-soft); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v23-thumb .v5-poster { position: absolute; inset: 0; width: 100%; height: 100% !important; min-height: 0 !important; border-radius: 0; box-shadow: none; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v23-thumb .v5-poster:focus-visible { box-shadow: inset var(--focus); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v23-kind, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v23-length { position: absolute; pointer-events: none; color: #fff; background: rgb(12 15 20 / 62%); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v23-kind { left: 5px; top: 5px; width: 20px; height: 20px; border-radius: var(--r-sm); display: grid; place-items: center; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v23-kind svg { width: 12px; height: 12px; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v23-length { right: 5px; bottom: 5px; padding: 0 6px; border-radius: 5px; font-size: var(--fs-xs); font-weight: 600; line-height: 18px; font-variant-numeric: tabular-nums; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v5-media > strong { margin: 7px 2px 0; font-size: var(--fs-sm); font-weight: 500; color: var(--v-ink); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v5-media > small { margin: 1px 2px 0; color: var(--v-sub); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v5-media .ed-row { margin-top: 8px; flex-wrap: wrap; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v5-media .v21-add { display: flex; width: 100%; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v5-media .v21-add > .v21-add-main { flex: 1; min-height: var(--h-sm); height: var(--h-sm); }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v5-media .v21-add > .v21-add-arrow { width: 28px; min-height: var(--h-sm); height: var(--h-sm); }
+/* the split button reads as one control: square inner corners */
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v21-add > .v21-add-main { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v21-add > .v21-add-arrow { border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; border-left: 1px solid var(--line); margin-left: -1px; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v5-media .v15-missing { width: 100%; font-size: var(--fs-xs); }
+
+/* ---------- Timeline ---------- */
+/* clips: rounder ends, a soft inner edge, and a clear selected outline */
+#visor-app #vv-editor #vt-tracks .vt-block { border-radius: var(--r-md) !important; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%), 0 1px 1px rgb(16 24 40 / 6%); }
+#visor-app #vv-editor #vt-tracks .vt-block.selected { outline: 2px solid var(--primary) !important; outline-offset: 1px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 20%, transparent) !important; }
+/* track headers: an icon for what the track holds */
+#visor-app #vv-editor #vt-tracks .vt-label > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+#visor-app #vv-editor #vt-tracks .v23-track-icon { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: var(--r-sm); background: var(--v-soft); color: var(--v-sub); }
+#visor-app #vv-editor #vt-tracks .v23-track-icon svg { width: 12px; height: 12px; }
+/* ruler: labelled ticks with a line, and small ticks between them */
+#visor-app #vv-editor #vt-tracks .vt-ruler { background-image: linear-gradient(to right, color-mix(in srgb, var(--v-sub) 45%, transparent) 1px, transparent 1px); background-size: var(--v23-minor, 4%) 4px; background-repeat: repeat-x; background-position: 0 100%; }
+#visor-app #vv-editor #vt-tracks .vt-tick { top: 3px; padding-left: 4px; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+#visor-app #vv-editor #vt-tracks .vt-tick::before { content: ''; position: absolute; left: 0; top: 4px; height: 19px; width: 1px; background: color-mix(in srgb, var(--v-sub) 60%, transparent); }
+#visor-app #vv-editor #vt-tracks .vt-tick:first-of-type, #visor-app #vv-editor #vt-tracks .vt-tick[style^="left: 0%"] { transform: none; }
+/* playhead: a thin line with a grab handle on the ruler */
+#visor-app #vv-editor #vt-tracks .vt-head { width: 2px; }
+#visor-app #vv-editor #vt-tracks .vt-ruler .vt-head::after { left: -5px; top: 0; width: 12px; height: 15px; border-radius: 3px 3px 6px 6px; box-shadow: 0 1px 3px rgb(0 0 0 / 30%), inset 0 0 0 1px rgb(255 255 255 / 30%); background-image: linear-gradient(to right, transparent 4px, rgb(255 255 255 / 55%) 4px 5px, transparent 5px 7px, rgb(255 255 255 / 55%) 7px 8px, transparent 8px); background-size: 12px 6px; background-repeat: no-repeat; background-position: 0 4px; }
+
+/* ---------- Playback bar ---------- */
+#visor-app #vv-editor #ed-time { font-weight: 500; color: var(--v-ink); letter-spacing: .01em; }
+#visor-app #vv-editor .v10-transport-middle { display: flex; align-items: center; gap: 6px; }
+#visor-app #vv-editor .v10-transport-middle button:not(#ed-play) { width: 32px; height: 32px; min-height: 0; padding: 0; display: grid; place-items: center; border-color: transparent; background-color: transparent; box-shadow: none; }
+#visor-app #vv-editor .v10-transport-middle button:not(#ed-play):not(:disabled):hover { background-color: var(--hover); border-color: transparent; }
+#visor-app #vv-editor #ed-play { width: 40px !important; height: 40px !important; min-height: 0; padding: 0; border-radius: 50% !important; display: grid; place-items: center; box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 35%, transparent); }
+/* the view controls are one grouped control */
+#visor-app #vv-editor .v10-transport-right { gap: 8px; }
+#visor-app #vv-editor .v23-views { display: flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--v-panel); box-shadow: var(--shadow-1); flex: none; }
+#visor-app #vv-editor .v10-transport .v10-transport-right button:not(#ed-play) { width: 30px; min-width: 0; height: 28px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: var(--r-md) !important; }
+#visor-app #vv-editor .v10-transport-right button[aria-pressed=true] { background-color: var(--accent-soft); color: var(--accent); }
+
+/* ---------- Home: a smaller hero, so recent projects show without scrolling ---------- */
+#visor-app .office-hero { min-height: 0; padding: 24px 28px; }
+#visor-app .office-hero-copy { max-width: 62%; }
+#visor-app .office-hero h1 { font-size: var(--fs-2xl); margin: 0 0 8px; max-width: none; }
+#visor-app .office-hero h1 br { display: none; }
+#visor-app .office-hero p { max-width: 460px; margin: 0 0 16px; font-size: var(--fs-sm); line-height: 1.55; }
+#visor-app #v-content .flow-start-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#visor-app #v-content .flow-start { min-height: 0; padding: 16px 16px 16px 62px; text-align: left; }
+#visor-app #v-content .flow-start .v-toolicon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); margin: 0; }
+#visor-app #v-content .flow-start h3 { margin: 0 0 2px; }
+#visor-app #v-content .flow-start p { margin: 0; }
+#visor-app #v-content .flow-drop { margin: 14px 0 22px; padding: 12px 16px; }
+@media (max-width: 900px) { #visor-app #v-content .flow-start-grid { grid-template-columns: 1fr; } #visor-app .office-hero-copy { max-width: 100%; } }
+/* the app frame includes its 1 px border in its size (it was 2 px wider than the window) */
+#visor-app { box-sizing: border-box; }
+/* narrow windows: the side groups take the room they need and the frame controls share the rest, so the view
+   controls never run past the edge ("16:9 · Fit" is the same as the Canvas button, so it steps aside) */
+@media (max-width: 1180px) {
+  #visor-app #vv-editor .v10-transport-row { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 8px; }
+  #visor-app #vv-editor .v10-transport-middle { justify-content: center; }
+  #visor-app #vv-editor #v5-ratio { display: none; }
+  #visor-app #vv-editor #ed-time { min-width: 0; width: auto; }
+  #visor-app #vv-editor #v16-zoom { width: 84px; min-width: 0; }
+}
+#visor-app #vv-editor .v10-transport-middle > button, #visor-app #vv-editor .v23-views > button { flex: none; }
+/* dark mode depth comes from hairlines and lighter raised surfaces, not black: the sticky main video row gets a
+   hairline and a soft edge instead of a black line and shadow */
+#visor-app #vv-editor #vt-tracks .vt-row[data-track-id="video-main"] { box-shadow: 0 1px 0 var(--line), 0 6px 10px -8px rgb(16 24 40 / 16%); }
+#visor-app[data-theme=dark] #vv-editor #vt-tracks .vt-row[data-track-id="video-main"] { box-shadow: 0 1px 0 var(--line), 0 6px 10px -8px rgb(0 0 0 / 35%); }
+
+/* ---------- 0.15 (Phase 24): paste settings dialog, layer values, volume line ---------- */
+.v24-parts{display:flex;flex-direction:column;gap:2px;margin:12px 0 16px;border:1px solid var(--line);border-radius:var(--r-lg);padding:4px}
+.v24-part{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:var(--r-md);cursor:pointer;transition:background var(--t-fast) var(--ease)}
+.v24-part:hover{background:var(--hover)}
+.v24-part input{margin:2px 0 0;flex:none;width:16px;height:16px;accent-color:var(--primary)}
+.v24-part span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.v24-part strong{font-size:var(--fs-14,14px);font-weight:500;color:var(--v-ink)}
+.v24-part small{font-size:var(--fs-12,12px);color:var(--v-sub)}
+.v24-part.v24-off{opacity:.55;cursor:default}
+.v24-copy-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.v24-copy-row button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+.v24-copy-row button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v24-layer-values{display:contents}
+/* The volume line: 0 % at the bottom of the block, 150 % at the top; a wide invisible strip makes it easy to grab. */
+.vt-block .v24-vol{position:absolute;left:0;right:0;height:10px;top:calc(4px + var(--v24-level,.3333) * (100% - 8px));margin-top:-5px;cursor:ns-resize;z-index:3;touch-action:none;outline:none}
+.vt-block .v24-vol::before{content:"";position:absolute;left:0;right:0;top:4px;height:2px;border-radius:1px;background:#f5a524;box-shadow:0 0 0 .5px rgba(0,0,0,.25);opacity:.9;transition:height var(--t-fast) var(--ease),top var(--t-fast) var(--ease)}
+.vt-block .v24-vol.loud::before{background:#e5484d}
+.vt-block .v24-vol.quiet::before{background:var(--v-sub)}
+.vt-block .v24-vol:hover::before,.vt-block .v24-vol.drag::before,.vt-block .v24-vol:focus-visible::before{height:3px;top:3.5px;opacity:1}
+.vt-block .v24-vol:focus-visible{box-shadow:0 0 0 2px var(--focus);border-radius:3px}
+
+/* ---------- 0.15 (Phase 25): blur regions and solid covers are plain boxes ---------- */
+#visor-app #vv-editor .ed-layer.v25-box{box-sizing:border-box;padding:0!important;font-size:0!important;line-height:0;border-radius:0!important;overflow:visible;cursor:move;min-width:0;min-height:0;white-space:normal}
+#visor-app #vv-editor .ed-layer.v25-box[data-kind=blur]{background:rgb(255 255 255 / 8%);border:1px dashed rgb(255 255 255 / 70%)}
+#visor-app #vv-editor .ed-layer.v25-box[data-kind=cover]{border:0}
+#visor-app #vv-editor .ed-layer.v25-box.selected{outline:2px solid var(--primary);outline-offset:0}
+.export-view #visor-app #vv-editor .ed-layer.v25-box{border:0!important;outline:0!important}
+.export-view #visor-app #vv-editor .ed-layer.v25-box[data-kind=blur]{background:transparent!important}
+#vv-editor .v25-tag{position:absolute;left:-2px;bottom:100%;margin-bottom:4px;padding:2px 7px;border-radius:4px;background:var(--primary);color:#fff;font:600 11px/1.4 Graphik,-apple-system,system-ui,sans-serif;white-space:nowrap;pointer-events:none;letter-spacing:.01em}
+#vv-editor .v25-handle{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;background:#fff;border:1.5px solid var(--primary);border-radius:2px;box-shadow:0 1px 3px rgb(0 0 0 / 30%);z-index:2}
+#vv-editor .v25-handle[data-dir=nw]{left:0;top:0;cursor:nwse-resize}#vv-editor .v25-handle[data-dir=n]{left:50%;top:0;cursor:ns-resize}
+#vv-editor .v25-handle[data-dir=ne]{left:100%;top:0;cursor:nesw-resize}#vv-editor .v25-handle[data-dir=e]{left:100%;top:50%;cursor:ew-resize}
+#vv-editor .v25-handle[data-dir=se]{left:100%;top:100%;cursor:nwse-resize}#vv-editor .v25-handle[data-dir=s]{left:50%;top:100%;cursor:ns-resize}
+#vv-editor .v25-handle[data-dir=sw]{left:0;top:100%;cursor:nesw-resize}#vv-editor .v25-handle[data-dir=w]{left:0;top:50%;cursor:ew-resize}
+#vv-editor .v25-hint{margin:2px 0 10px;font-size:var(--fs-12,12px);color:var(--v-sub)}
+#vv-editor .v25-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px}
+#vv-editor .v25-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+
+/* 0.15 (Phase 25): the preview zoom menu is only as wide as its value (Fit, 100 %) */
+#visor-app #vv-editor #v16-zoom{width:76px;min-width:0;flex:none;text-overflow:ellipsis}
+#vv-editor .ed-layer.v25-box:not(.v25-on) > .v25-handle,#vv-editor .ed-layer.v25-box:not(.v25-on) > .v25-tag{display:none}
+
+/* ---------- 0.15 (Phase 27): Premiere-style track headers ---------- */
+#visor-app #vv-editor #vt-tracks .vt-row.v27-kind-start{margin-top:10px}
+#visor-app #vv-editor #vt-tracks .vt-row.v27-kind-start::before{content:"";position:absolute;left:0;right:0;top:-6px;height:1px;background:var(--line);pointer-events:none}
+#visor-app #vv-editor #vt-tracks .vt-row{position:relative}
+#visor-app #vv-editor #vt-tracks .vt-label .v27-eye{flex:none;width:24px;height:24px;padding:0;display:inline-grid;place-items:center;border:0;background:transparent;color:var(--v-sub);border-radius:var(--r-sm);cursor:pointer}
+#visor-app #vv-editor #vt-tracks .vt-label .v27-eye:hover{background:var(--hover);color:var(--v-ink)}
+#visor-app #vv-editor #vt-tracks .vt-label .v27-eye[aria-pressed=true]{color:#e5484d}
+#visor-app #vv-editor #vt-tracks .vt-label .v27-eye svg{width:15px;height:15px}
+#visor-app #vv-editor #vt-tracks .vt-row.v27-off .vt-lane > .vt-block{opacity:.38;filter:saturate(.4)}
+#visor-app #vv-editor .ed-layer.v27-off{display:none!important}
+#vv-editor .v27-add-wrap{position:relative;display:inline-flex}
+#visor-app #vv-editor .v27-add-menu{position:fixed;z-index:60;min-width:160px;bottom:auto;right:auto}
+#vv-editor .v27-add-menu[hidden]{display:none}
+/* the track header column is a little wider: name, eye or speaker, and lock side by side */
+#visor-app #vv-editor #vt-tracks .vt-row{grid-template-columns:148px 1fr}
+/* 0.15 (Phase 28): the time ruler stays at the top while the tracks scroll; layer rows are a little more compact,
+   so more tracks fit now that every track is always shown */
+#visor-app #vv-editor #vt-tracks .vt-surface > .vt-row:has(> .vt-ruler){position:sticky;top:0;z-index:15;background:var(--v-panel)}
+#visor-app #vv-editor #vt-tracks .vt-row:has(> .vt-lane.vt-overlay){min-height:44px}
+#visor-app #vv-editor #vt-tracks .vt-lane.vt-overlay > .vt-block{top:4px;height:36px}
+/* 0.15 (Phase 28): the ‹ › keyframe arrows of an animated value sit at the right end of its label row, so labels stay
+   lined up whether or not a value is animated */
+#visor-app #vv-editor label:has(> .v17-keys){position:relative}
+#visor-app #vv-editor label:has(> .v17-keys) > .v17-keys{position:static}
+#visor-app #vv-editor label.v17-animated > .v17-keys .v17-prev{position:absolute;right:20px;top:0}
+#visor-app #vv-editor label.v17-animated > .v17-keys .v17-next{position:absolute;right:0;top:0}
+/* 0.15 (Phase 29): menu items with a title and a hint: the icon sits on the title's line */
+#visor-app #vv-editor .v21-add-menu button{align-items:flex-start!important}
+#visor-app #vv-editor .v21-add-menu button > span{display:flex;flex-direction:column;justify-content:flex-start;gap:2px;min-height:0;height:auto;padding:0;margin:0}
+#visor-app #vv-editor .v21-add-menu button > span > strong,#visor-app #vv-editor .v21-add-menu button > span > small{margin:0;padding:0;line-height:18px;min-height:0}
+#visor-app #vv-editor .v21-add-menu button > span > small{line-height:16px}
+#visor-app #vv-editor .v21-add-menu button > svg{margin-top:1px!important}
+/* 0.15 (Phase 29): every dropdown draws the app's own arrow, 10 px in from the right edge, with room for it
+   (the system arrow sat 4–6 px from the edge) */
+#visor-app select,#v-overlay select{-webkit-appearance:none!important;appearance:none!important;padding-right:30px!important;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7684' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;
+ background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:12px 12px!important;text-overflow:ellipsis}
+:root[data-theme=dark] #visor-app select,#visor-app[data-theme=dark] select,:root[data-theme=dark] #v-overlay select{
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a3adba' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important}
+#visor-app select:disabled{opacity:.55}
+/* 0.15 (Phase 29): colour pickers: one size and shape, centred on their label's line */
+#visor-app input[type=color],#visor-app #vv-editor input[type=color],#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) input[type=color]{-webkit-appearance:none;appearance:none;flex:none;width:36px!important;height:24px!important;padding:2px!important;border:1px solid var(--line)!important;border-radius:var(--r-sm)!important;background:var(--v-panel)!important;cursor:pointer;vertical-align:middle;box-sizing:border-box}
+#visor-app input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+#visor-app input[type=color]::-webkit-color-swatch{border:0;border-radius:4px;box-shadow:inset 0 0 0 1px rgb(0 0 0 / 12%)}
+#visor-app #vv-editor label:has(> input[type=color]){display:flex;align-items:center;gap:10px}
+
+/* 0.15 (Phase 29): drop strips for a new track while a file is dragged from Media */
+#visor-app #vv-editor #vt-tracks .vt-row.v29-new-track{min-height:34px}
+#visor-app #vv-editor #vt-tracks .v29-new-track .vt-label{display:flex;align-items:center;gap:6px;color:var(--primary);font-weight:600}
+#visor-app #vv-editor #vt-tracks .v29-new-track .vt-label svg{width:14px;height:14px;flex:none}
+#visor-app #vv-editor #vt-tracks .v29-new-lane{display:flex;align-items:center;justify-content:center;margin:4px 8px;border:1.5px dashed color-mix(in srgb,var(--primary) 55%,transparent);border-radius:var(--r-md);color:var(--primary);font-size:12px;background:color-mix(in srgb,var(--primary) 6%,transparent)}
+#visor-app #vv-editor #vt-tracks .v29-new-lane.v8-drop-target{background:color-mix(in srgb,var(--primary) 16%,transparent);border-style:solid}
+#visor-app #vv-editor #vt-tracks .v29-new-track .vt-label{justify-content:flex-start!important;padding-left:10px}
+/* 0.15 (Phase 29): every other folding section in the editor panels (Recommended / All transitions, Look, Correct
+   captions …) uses the same chevron as the clip panel's sections instead of the browser's ▸ triangle */
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details:not(.v15-section):not(.v22-section) > summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer;font-weight:600;font-size:var(--fs-13,13px);color:var(--v-ink)}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details:not(.v15-section):not(.v22-section) > summary::-webkit-details-marker{display:none}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details:not(.v15-section):not(.v22-section) > summary::after{content:'';flex:none;margin-left:auto;margin-right:4px;width:7px;height:7px;border-right:1.5px solid var(--v-sub);border-bottom:1.5px solid var(--v-sub);transform:rotate(45deg) translate(-2px,-2px);transition:transform var(--t-fast) var(--ease)}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details[open]:not(.v15-section):not(.v22-section) > summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+
+/* ---------- 0.15 (Phase 30): a simpler Export window ---------- */
+#visor-app .v30-export{display:flex;flex-direction:column;gap:14px;min-width:min(440px,80vw)}
+#visor-app .v30-label{font-size:var(--fs-12,12px);font-weight:600;color:var(--v-sub);text-transform:none;margin:6px 0 -6px}
+#visor-app .v30-quality{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#visor-app .v30-q{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;min-height:0;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--v-panel);color:var(--v-ink);text-align:left;cursor:pointer;box-shadow:none;transition:border-color var(--t-fast) var(--ease),background var(--t-fast) var(--ease)}
+#visor-app .v30-q strong{font-size:18px;font-weight:600;line-height:1.2;letter-spacing:-.01em}
+#visor-app .v30-q span{font-size:var(--fs-12,12px);color:var(--v-sub);line-height:1.3}
+#visor-app .v30-q:hover{background:var(--hover)}
+#visor-app .v30-q.selected{border-color:var(--primary);background:var(--accent-soft);box-shadow:0 0 0 1px var(--primary) inset}
+#visor-app .v30-q.selected span{color:var(--primary)}
+#visor-app .v30-q:disabled{opacity:.45;cursor:not-allowed}
+#visor-app .v30-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:var(--r-md);background:var(--v-soft);font-size:var(--fs-13,13px);color:var(--v-sub)}
+#visor-app .v30-summary strong{color:var(--v-ink);font-size:var(--fs-14,14px);font-variant-numeric:tabular-nums;white-space:nowrap}
+#visor-app .v30-more{border-top:1px solid var(--line);padding-top:6px}
+#visor-app .v30-more > summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer;font-size:var(--fs-13,13px);font-weight:600;color:var(--v-ink)}
+#visor-app .v30-more > summary::-webkit-details-marker{display:none}
+#visor-app .v30-more > summary::after{content:'';margin-left:auto;margin-right:4px;width:7px;height:7px;border-right:1.5px solid var(--v-sub);border-bottom:1.5px solid var(--v-sub);transform:rotate(45deg) translate(-2px,-2px);transition:transform var(--t-fast) var(--ease)}
+#visor-app .v30-more[open] > summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+#visor-app .v30-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:6px 0 4px}
+#visor-app .v30-grid label{display:flex;flex-direction:column;gap:5px;font-size:var(--fs-12,12px);color:var(--v-sub)}
+#visor-app .v30-grid label[hidden]{display:none}
+#visor-app .v30-grid select{width:100%}
+#visor-app .v30-go{height:42px;font-size:var(--fs-14,14px)}
+#visor-app .v30-hint{margin:-6px 0 0;text-align:center;font-size:var(--fs-12,12px);color:var(--v-sub)}
+#visor-app #v13-export-queue.v15-shapes-button{height:auto;min-height:0;padding:4px 0;border:0;background:none;box-shadow:none;color:var(--primary);font-size:var(--fs-13,13px);font-weight:500;justify-content:center;gap:8px}
+#visor-app #v13-export-queue.v15-shapes-button:hover{text-decoration:underline;background:none}
+#visor-app #v13-export-queue .v15-mini-shapes i{border-color:currentColor}
+@media (max-width:560px){#visor-app .v30-quality{grid-template-columns:1fr}#visor-app .v30-grid{grid-template-columns:1fr}}
+
+/* Round 4 (section 8): empty room after the last clip. --vt-fill (set by the editor) is the share of each track
+   lane that holds the project; the rest of the row stays empty so an end can always be dragged outwards. */
+#visor-app #vv-editor #vt-tracks .vt-row{grid-template-columns:148px minmax(0,calc((100% - 148px) * var(--vt-fill,1))) minmax(0,1fr)}
+/* the vertical scrollbar never covers the last clip's end handle */
+#visor-app #vv-editor #vt-tracks{scrollbar-gutter:stable}
+/* while trimming an end: the unused part of the recording, faded, up to its true end */
+#vv-editor .r4-trim-ghost{position:absolute;top:4px;bottom:4px;pointer-events:none;border:1px dashed color-mix(in srgb,var(--primary,#1f7ae0) 55%,transparent);border-left:0;border-radius:0 6px 6px 0;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--primary,#1f7ae0) 14%,transparent) 0 6px,transparent 6px 12px);z-index:1}
+#visor-app #vv-editor .r4-trim{margin:4px 0 10px}
+#visor-app #vv-editor .r4-trim-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#visor-app #vv-editor .r4-trim-grid label{margin:0;font-size:11px}
+#visor-app #vv-editor .r4-trim-grid input{font-variant-numeric:tabular-nums}
+#visor-app #vv-editor .r4-trim .v15-hint{margin:6px 0}
+/* Round 4 (section 8): filmstrip and waveform images on the timeline are never dragged as files; a native image
+   drag cancelled trims and moves after a few pixels */
+#vt-tracks img{-webkit-user-drag:none;user-select:none}
+/* Round 4 (section 10.1): "Add text" sits first in Text & graphics */
+#visor-app #vv-editor .r4-addtext{display:grid;gap:8px;margin:2px 0 12px}
+#visor-app #vv-editor .r4-addtext-main{display:flex;align-items:center;gap:8px;width:100%;justify-content:flex-start;padding:10px 12px;font-weight:600}
+#visor-app #vv-editor .r4-addtext-main svg{width:16px;height:16px}
+#visor-app #vv-editor .r4-addtext-main kbd{margin-left:auto;font:500 11px/1 var(--font-mono,ui-monospace,monospace);color:var(--v-sub);border:1px solid var(--line,#ffffff22);border-radius:4px;padding:3px 5px}
+#visor-app #vv-editor .r4-mystyles-label,#visor-app #vv-editor .r4-styled-label{font-size:11px;color:var(--v-sub);text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+#visor-app #vv-editor .r4-mystyles{display:flex;flex-wrap:wrap;gap:6px}
+#visor-app #vv-editor .r4-mystyles button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px #0009}
+#visor-app #vv-editor .r4-textstyle{margin-top:10px}
+/* Round 4 (PM-1): the volume line is only grabbable on a hovered or selected audio clip, so a press anywhere else on
+   the clip selects or moves it; it is drawn only then too (faintly when the volume is not 100%) */
+#vt-tracks .vt-block:not(:hover):not(.selected) .v24-vol{pointer-events:none}
+#vt-tracks .vt-block:not(:hover):not(.selected) .v24-vol:not(.drag)::before{opacity:0}
+#vt-tracks .vt-block:not(:hover):not(.selected) .v24-vol.changed:not(.drag)::before{opacity:.45}
+#vt-tracks .vt-block .v24-vol{height:8px;margin-top:-4px}
+#vt-tracks .vt-block .v24-vol::before{top:3px}
+/* Round 4 (PM-2): one Audio inspector, three tabs */
+#visor-app #vv-editor .r4a-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;margin:4px 0 12px;border:1px solid var(--line,#ffffff1f);border-radius:var(--r-md,8px);background:var(--v-soft)}
+#visor-app #vv-editor .r4a-tabs button{border:0;background:transparent;padding:6px 4px;border-radius:calc(var(--r-md,8px) - 2px);font-weight:500;color:var(--v-sub)}
+#visor-app #vv-editor .r4a-tabs button.active{background:var(--v-panel);color:var(--v-ink);box-shadow:0 1px 2px rgb(0 0 0 / 25%)}
+#visor-app #vv-editor .r4a-db{margin:-4px 0 8px;font-variant-numeric:tabular-nums}
+/* Round 4 (PM-3): Video inspector tabs */
+#visor-app #vv-editor .r4v-tabs button{font-size:12px;padding:6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) details.r4v-flat>summary{display:none!important}
+#visor-app #vv-editor details.r4v-flat{border:0;background:none;padding:0;margin:0}
+#visor-app #vv-editor .r4v-audio .r4a-tabs{margin-top:0}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) [hidden]{display:none!important}
+
+/* Round 4 (Phase D) timeline */
+#visor-app #vv-editor .ed-timeline>.v5-resize::after{content:'';position:absolute;left:50%;top:2px;width:44px;height:4px;margin-left:-22px;border-radius:4px;background:rgb(255 255 255 / 22%);transition:background .12s}
+#visor-app[data-theme=light] #vv-editor .ed-timeline>.v5-resize::after{background:rgb(0 0 0 / 18%)}
+#visor-app #vv-editor .ed-timeline>.v5-resize:hover::after,#visor-app #vv-editor .ed-timeline>.v5-resize:active::after{background:#4c9bff}
+#vt-tracks .r4-name{position:relative;z-index:1;display:inline-block;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:4px;background:rgb(10 14 20 / 72%);font-size:11px;line-height:16px}
+html.r4-toast-top #v15-toast{top:var(--vv-toast-top)!important;bottom:auto!important}
+#visor-app #vv-editor #vt-tracks .vt-transition{width:24px;height:24px;top:9px;border-radius:6px;font-size:13px;line-height:22px;z-index:8}
+#visor-app #vv-editor #vt-tracks .vt-transition::after{content:'';position:absolute;inset:-6px}
+#visor-app #vv-editor #vt-tracks .vt-trim{width:12px}
+.v5-wave{opacity:.85!important;color:#8fc0ff;align-items:center}
+.v5-wave i{border-radius:1px}
+#vt-tracks .vt-item-source,#vt-tracks .vt-item-audioClip,#vt-tracks .vt-item-music,#vt-tracks .vt-item-voiceover{text-shadow:0 1px 2px rgb(0 0 0 / 70%)}
+
+#r4-skimline{position:absolute;top:0;bottom:0;width:1px;margin-left:-.5px;background:rgb(255 255 255 / 55%);pointer-events:none;z-index:9}
+#visor-app[data-theme=light] #r4-skimline{background:rgb(0 0 0 / 40%)}

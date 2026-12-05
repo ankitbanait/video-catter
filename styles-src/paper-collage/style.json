@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "id": "paper-collage",
+  "name": "Paper collage",
+  "version": "1.0.1",
+  "category": "Animated",
+  "summary": "An explainer made of paper: cut-out pictures with sticker edges, words cut from magazines letter by letter, torn paper and flat paper shapes, in stop motion.",
+  "goodFor": ["Explainers", "History and science", "Reels and shorts", "How things work"],
+  "notFor": ["Product demos", "Talking head", "Real footage"],
+  "lengths": [20, 40, 60, 120],
+  "shapes": ["9:16", "16:9", "1:1"],
+  "looks": [
+    { "id": "engraving", "name": "Engraving reel", "note": "Colour engravings with white sticker edges on crumpled paper; ransom-letter words." },
+    { "id": "documentary", "name": "Documentary", "note": "Black and white cutouts with red borders, taped photos, big paper titles and tags." }
+  ],
+  "questions": {
+    "topic": "",
+    "script": "",
+    "length": 40,
+    "shape": "9:16",
+    "look": "engraving",
+    "narration": "mac",
+    "voice": "",
+    "captions": true,
+    "ai": "assistant"
+  },
+  "palette": {
+    "papers": ["#D6D2CB", "#C9D1DC", "#D4CBC0", "#E2D7C2", "#CDD6C8", "#E79A62"],
+    "accents": ["#C8302B", "#2343A8", "#E9B43A"]
+  },
+  "limits": { "shots": [2, 30], "word": 14, "headline": 40, "line": 220, "imagesPerShot": 4 },
+  "engine": { "page": "engine/film.html", "fps": 30 },
+  "uses": "No AI needed for the film itself. An assistant or an API key can write the plan and supply pictures.",
+  "credits": [
+    { "what": "Look and motion ported from collage-skill", "who": "Prakhar Mehta", "licence": "MIT", "file": "LICENSES/collage-skill-MIT.txt", "url": "https://github.com/prakhar2603/collage-skill" },
+    { "what": "Subject lift tool (tools/lift.swift)", "who": "Prakhar Mehta", "licence": "MIT", "file": "LICENSES/collage-skill-MIT.txt" }
+  ]
+}

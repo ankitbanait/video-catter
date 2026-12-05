@@ -1,0 +1,99 @@
+/* Round 4, Phase L (P-3): in the editor, one labelled rail down the left (Home, Media, Text, Captions, Audio, Effects,
+   Transitions). The app's own icon rail is hidden while the editor is open; the top bar's sidebar button still shows it. */
+#visor-app.editor-mode.nav-collapsed .v-nav { display: none !important; }
+#visor-app.editor-mode.nav-collapsed .v-layout { grid-template-columns: minmax(0, 1fr) !important; }
+
+#visor-app #vv-editor { grid-template-columns: 76px auto minmax(0, 1fr) auto !important; }
+#visor-app #vv-editor > .ed-header > :first-child { grid-column: 2 !important; }
+#visor-app #vv-editor > .ed-header > .ed-row { grid-column: 4 !important; }
+#visor-app #vv-editor > .ed-layout.ed-layout.ed-layout { grid-column: 2 / -1 !important; }
+#visor-app #vv-editor > .ed-tabs {
+  grid-column: 1 !important; grid-row: 1 / -1 !important; align-self: stretch;
+  display: flex !important; flex-direction: column; justify-content: flex-start !important; align-items: stretch;
+  gap: 2px !important; padding: 8px 6px !important; overflow-x: hidden !important; overflow-y: auto;
+  border-right: 1px solid var(--line, #ffffff1f) !important; background: var(--v-bg, transparent) !important; min-height: 0;
+}
+#visor-app #vv-editor > .ed-tabs button {
+  flex: none; display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 4px !important;
+  width: 100%; min-height: 56px; padding: 8px 2px !important; white-space: normal !important; text-align: center;
+  font-size: 11px !important; line-height: 1.2; border-radius: var(--r-md, 8px);
+}
+#visor-app #vv-editor > .ed-tabs button svg { width: 20px; height: 20px; flex: none; }
+#visor-app #vv-editor > .ed-tabs .l-rail-home { margin-bottom: 6px; position: relative; }
+#visor-app #vv-editor > .ed-tabs .l-rail-home::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -4px; border-bottom: 1px solid var(--line, #ffffff1f); }
+/* a short window: icons only, the name stays as a tooltip */
+@media (max-height: 640px) {
+  #visor-app #vv-editor > .ed-tabs button { min-height: 40px; }
+  #visor-app #vv-editor > .ed-tabs button span { display: none; }
+}
+/* large preview: the rail gives its room to the video */
+#visor-app #vv-editor.v10-large > .ed-tabs { display: none !important; }
+#visor-app #vv-editor.v10-large > .ed-layout.ed-layout.ed-layout { grid-column: 1 / -1 !important; }
+#visor-app #vv-editor > .ed-tabs button[hidden] { display: none !important; }
+
+/* Round 4, Phase L (P-5): track heights. Medium is the size the rows had before. */
+#visor-app #vv-editor.l-tracks-s #vt-tracks .vt-row:has(> .vt-lane:is(.vt-captions,.vt-text,.vt-zoom)) { min-height: 26px !important; }
+#visor-app #vv-editor.l-tracks-s #vt-tracks .vt-lane:is(.vt-captions,.vt-text,.vt-zoom) { height: 26px !important; }
+#visor-app #vv-editor.l-tracks-s #vt-tracks .vt-lane:is(.vt-captions,.vt-text,.vt-zoom) > .vt-block { top: 3px !important; height: 20px !important; line-height: 18px; }
+#visor-app #vv-editor.l-tracks-s #vt-tracks .vt-row:has(> .vt-lane.vt-overlay) { min-height: 34px !important; }
+#visor-app #vv-editor.l-tracks-s #vt-tracks .vt-lane.vt-overlay { height: 34px !important; }
+#visor-app #vv-editor.l-tracks-s #vt-tracks .vt-lane.vt-overlay > .vt-block { top: 4px !important; height: 26px !important; }
+#visor-app #vv-editor.l-tracks-s #vt-tracks .vt-lane.vt-video { height: 40px !important; }
+#visor-app #vv-editor.l-tracks-s #vt-tracks .vt-lane.vt-video > .vt-block { top: 3px !important; height: 34px !important; }
+#visor-app #vv-editor.l-tracks-s #vt-tracks .vt-row:has(> .vt-lane.vt-audio) { min-height: 28px !important; }
+#visor-app #vv-editor.l-tracks-s #vt-tracks .vt-lane.vt-audio { height: 28px !important; }
+#visor-app #vv-editor.l-tracks-s #vt-tracks .vt-lane.vt-audio > .vt-block { top: 3px !important; height: 22px !important; }
+
+#visor-app #vv-editor.l-tracks-l #vt-tracks .vt-row:has(> .vt-lane:is(.vt-captions,.vt-text,.vt-zoom)) { min-height: 44px !important; }
+#visor-app #vv-editor.l-tracks-l #vt-tracks .vt-lane:is(.vt-captions,.vt-text,.vt-zoom) { height: 44px !important; }
+#visor-app #vv-editor.l-tracks-l #vt-tracks .vt-lane:is(.vt-captions,.vt-text,.vt-zoom) > .vt-block { top: 5px !important; height: 34px !important; line-height: 32px; }
+#visor-app #vv-editor.l-tracks-l #vt-tracks .vt-row:has(> .vt-lane.vt-overlay) { min-height: 72px !important; }
+#visor-app #vv-editor.l-tracks-l #vt-tracks .vt-lane.vt-overlay { height: 72px !important; }
+#visor-app #vv-editor.l-tracks-l #vt-tracks .vt-lane.vt-overlay > .vt-block { top: 6px !important; height: 60px !important; }
+#visor-app #vv-editor.l-tracks-l #vt-tracks .vt-lane.vt-video { height: 100px !important; }
+#visor-app #vv-editor.l-tracks-l #vt-tracks .vt-lane.vt-video > .vt-block { top: 6px !important; height: 88px !important; }
+#visor-app #vv-editor.l-tracks-l #vt-tracks .vt-row:has(> .vt-lane.vt-audio) { min-height: 64px !important; }
+#visor-app #vv-editor.l-tracks-l #vt-tracks .vt-lane.vt-audio { height: 64px !important; }
+#visor-app #vv-editor.l-tracks-l #vt-tracks .vt-lane.vt-audio > .vt-block { top: 6px !important; height: 52px !important; }
+#visor-app #vv-editor.l-tracks-s #vt-tracks .vt-row:not(:has(.vt-ruler)) .vt-label { min-height: 0 !important; padding-top: 1px !important; padding-bottom: 1px !important; }
+#visor-app #vv-editor.l-tracks-s #vt-tracks .vt-row:not(:has(.vt-ruler)) .vt-label button { height: 22px; min-height: 0; }
+#visor-app #vv-editor.l-tracks-s #vt-tracks .vt-row:has(> .vt-lane.vt-video) { min-height: 40px !important; }
+#visor-app #vv-editor.l-tracks-l #vt-tracks .vt-row:has(> .vt-lane.vt-video) { min-height: 100px !important; }
+
+/* Round 4, Phase L (17.4, P-9): Transitions panel */
+#visor-app #vv-editor .l-tr-search { width: 100%; margin: 8px 0 4px; }
+#visor-app #vv-editor .l-tr-group h4 { margin: 12px 0 0; font-size: 12px; font-weight: 600; color: var(--v-sub); letter-spacing: .02em; }
+#visor-app #vv-editor .l-tr-grid { margin: 6px 0 4px; }
+#visor-app #vv-editor .l-tr-tile { position: relative; min-width: 0; }
+#visor-app #vv-editor .l-tr-tile .l-tr-pick { width: 100%; display: flex; flex-direction: column; gap: 4px; }
+#visor-app #vv-editor .l-tr-tile.active .l-tr-pick { border-color: var(--accent, #1f7ae0) !important; box-shadow: inset 0 0 0 1px var(--accent, #1f7ae0); }
+#visor-app #vv-editor .l-tr-tile .v5-transition-demo i, #visor-app #vv-editor .l-tr-tile .v5-transition-demo b { color: rgb(255 255 255 / 70%); font-weight: 600; font-size: 13px; }
+#visor-app #vv-editor .l-tr-tile .v5-transition-demo i { background: #3a4a5e; }
+#visor-app #vv-editor .l-tr-tile .v5-transition-demo b { background: #2f6fe4; }
+#visor-app #vv-editor .l-tr-tile .l-tr-star { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0 !important; display: grid; place-items: center;
+  border: 0 !important; border-radius: 6px; background: rgb(0 0 0 / 45%) !important; color: #fff; opacity: 0; transition: opacity var(--t-fast, .12s); }
+#visor-app #vv-editor .l-tr-tile:hover .l-tr-star, #visor-app #vv-editor .l-tr-tile .l-tr-star:focus-visible, #visor-app #vv-editor .l-tr-tile .l-tr-star.on { opacity: 1; }
+#visor-app #vv-editor .l-tr-tile .l-tr-star svg { width: 14px; height: 14px; }
+#visor-app #vv-editor .l-tr-tile .l-tr-star.on svg { fill: #f5c542; stroke: #f5c542; }
+#visor-app #vv-editor .l-tr-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 6px; }
+#visor-app #vv-editor .l-tr-seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line, #ffffff1f); border-radius: var(--r-md, 8px); background: var(--v-soft, transparent); }
+#visor-app #vv-editor .l-tr-seg button { min-height: 28px; padding: 2px 10px !important; border: 0 !important; background: transparent !important; color: var(--v-sub); border-radius: 6px; }
+#visor-app #vv-editor .l-tr-seg button[aria-pressed=true] { background: var(--accent-soft, #1f7ae033) !important; color: var(--accent, #1f7ae0); }
+#visor-app #vv-editor .l-tr-seg button svg { width: 16px; height: 16px; }
+#visor-app #vv-editor .l-tr-check { display: flex; align-items: center; gap: 6px; }
+#visor-app #vv-editor .l-pixel { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; z-index: 1; }
+
+/* Round 4, Phase L (17.5): video effects */
+#visor-app #vv-editor .l-fx-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#visor-app #vv-editor .l-fx-layer > * { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+#visor-app #vv-editor .l-fx-grain { width: 100%; height: 100%; mix-blend-mode: overlay; }
+#visor-app #vv-editor .l-fx-scan { background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 35%) 0 1px, transparent 1px 3px), linear-gradient(to bottom, transparent 0 46%, rgb(255 255 255 / 10%) 48% 52%, transparent 54%); background-size: 100% 3px, 100% 400px; mix-blend-mode: multiply; }
+#visor-app #vv-editor .l-fx-leak { mix-blend-mode: screen; }
+#visor-app #vv-editor .l-fx-flash { background: #fff; }
+#visor-app #vv-editor .l-fx-bar { opacity: 1; inset: auto 0; height: 0; background: #000; }
+#visor-app #vv-editor .l-fx-bar.top { top: 0; } #visor-app #vv-editor .l-fx-bar.bottom { bottom: 0; }
+#visor-app #vv-editor .l-fx-lib h4 { margin: 18px 0 2px; }
+#visor-app #vv-editor .l-fx-group h5 { margin: 10px 0 6px; font-size: 12px; font-weight: 600; color: var(--v-sub); }
+#visor-app #vv-editor .l-fx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+#visor-app #vv-editor .l-fx-grid button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 10px !important; text-align: left; }
+#visor-app #vv-editor .l-fx-grid button svg { width: 18px; height: 18px; flex: none; }

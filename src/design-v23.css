@@ -1,0 +1,313 @@
+/* Round 4, Phase E: graphite look, editor layout (library left, inspector right), context toolbar, hover previews.
+   Colour, type and spacing rules follow unslop by Damir Sokolovsky (https://github.com/heydamir/unslop, CC BY 4.0).
+   Loaded after design-v22.css. */
+
+/* ---------- Graphite ramp (dark) ---------- */
+#visor-app[data-theme=dark] {
+  --v-bg: #141415; --v-panel: #19191b; --v-soft: #232325; --v-border: rgb(255 255 255 / 8%);
+  --v-ink: #ededed; --v-sub: #a1a1a6; --v-faint: #85858b; --v-tint: rgb(76 155 255 / 14%);
+  --line: rgb(255 255 255 / 8%); --hover: rgb(255 255 255 / 5%); --press: rgb(255 255 255 / 9%);
+  --shadow-1: none; --shadow-2: 0 12px 32px rgb(0 0 0 / 50%), 0 0 0 1px rgb(255 255 255 / 7%);
+}
+#visor-app[data-theme=dark] #vv-editor {
+  --v10-bg: #0f0f10; --v10-surface: #141415; --v10-raised: #232325; --v10-line: rgb(255 255 255 / 8%);
+  --v10-text: #ededed; --v10-muted: #a1a1a6;
+}
+/* Light keeps its palette but loses the blue cast in neutrals. */
+#visor-app[data-theme=light] { --v-border: #e4e4e7; --v-soft: #f2f2f3; --v-sub: #5f5f66; --v-ink: #1d1d1f; }
+
+/* ---------- Type: one face, 400/500, sentence case, tabular mono for time ---------- */
+#visor-app { --ease: cubic-bezier(.22, 1, .36, 1); --t-fast: 120ms; --t: 160ms; --mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace; }
+#visor-app h1, #visor-app h2, #visor-app h3, #visor-app h4, #visor-app strong, #visor-app b,
+#visor-app .v-headline h1, #visor-app .v-sectionhead h2, #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) h3 { font-weight: 500 !important; }
+#visor-app button, #visor-app .v-button, #visor-app label, #visor-app summary { font-weight: 400; }
+#visor-app .primary, #visor-app button.primary, #visor-app #ed-export, #visor-app .ed-tabs button.active { font-weight: 500; }
+#visor-app :is(.v-eyebrow, .v-sectionlabel, .v-kicker, .v-label, small, .v15-hint, h5, h6, .v-sectionhead p, .v-navlabel, .office-eyebrow), #visor-app #vv-editor :is(.r4-mystyles-label, .r4-styled-label) { text-transform: none !important; letter-spacing: 0 !important; }
+#visor-app #ed-time, #visor-app #ed-duration, #visor-app #vt-ruler, #visor-app .vt-ruler, #visor-app .vt-ruler span,
+#visor-app .r4-trimtip, #visor-app .v5-dur, #visor-app .v15-num, #visor-app .vt-dur, #visor-app .ed-time,
+#visor-app .v-duration, #visor-app .r5-time, #visor-app kbd {
+  font-family: var(--mono) !important; font-variant-numeric: tabular-nums; letter-spacing: 0;
+}
+#visor-app kbd { font-size: 11px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line); background: var(--v-soft); color: var(--v-sub); }
+
+/* ---------- Motion: one curve, transform and opacity only, no pulses ---------- */
+#visor-app *, #visor-app *::before, #visor-app *::after { animation-timing-function: var(--ease); }
+#visor-app .pulse, #visor-app [class*=pulse] { animation: none !important; }
+
+/* ---------- Shapes and depth from surface steps ---------- */
+#visor-app[data-theme=dark] .v-card, #visor-app[data-theme=dark] .v-panel, #visor-app[data-theme=dark] .v-tool { box-shadow: none; }
+#visor-app[data-theme=dark] .v-top, #visor-app[data-theme=dark] .v-nav { background: #0f0f10; border-color: rgb(255 255 255 / 6%); }
+
+/* ---------- Editor layout: library | preview | inspector, timeline below ---------- */
+#visor-app #vv-editor .ed-layout.ed-layout.ed-layout {
+  grid-template-columns: var(--v10-panel-w, 280px) minmax(0, 1fr) var(--r5-insp-w, 320px) !important;
+  grid-template-rows: minmax(0, 1fr) var(--v10-timeline-h, clamp(190px, 41%, 560px)) !important;
+}
+#visor-app #vv-editor .ed-layout > :is(#ed-panel,#r5-lib,#r5-insp).r5-left { grid-column: 1; grid-row: 1; }
+#visor-app #vv-editor .ed-layout > .ed-main { grid-column: 2; grid-row: 1; }
+#visor-app #vv-editor .ed-layout > :is(#ed-panel,#r5-lib,#r5-insp).r5-right { grid-column: 3; grid-row: 1; border-left: 1px solid var(--line); border-right: 0; }
+#visor-app #vv-editor .ed-layout > .ed-timeline { grid-column: 1 / -1; grid-row: 2; }
+#visor-app #vv-editor.v10-large > .ed-layout.ed-layout.ed-layout { grid-template-columns: 0 minmax(0, 1fr) 0 !important; grid-template-rows: minmax(0, 1fr) 0 !important; }
+#visor-app #vv-editor.v10-large .r5-resize-insp { display: none; }
+#visor-app #vv-editor .r5-resize-insp { position: absolute; top: 0; right: calc(var(--r5-insp-w, 320px) - 5px); width: 9px; bottom: var(--v10-timeline-h, clamp(190px, 41%, 560px)); cursor: ew-resize; z-index: 30; }
+#visor-app #vv-editor .r5-resize-insp:hover, #visor-app #vv-editor .r5-resize-insp:active { background: rgb(76 155 255 / 35%); }
+@media (max-width: 1180px) {
+  #visor-app #vv-editor .ed-layout.ed-layout.ed-layout { grid-template-columns: var(--v10-panel-w, 240px) minmax(0, 1fr) var(--r5-insp-w, 260px) !important; }
+  #visor-app #vv-editor .r5-resize-insp { right: calc(var(--r5-insp-w, 260px) - 5px); }
+}
+
+/* Inspector with nothing selected */
+#visor-app #vv-editor .r5-empty h3 { margin: 0 0 12px; font-size: var(--fs-lg); }
+#visor-app #vv-editor .r5-kv { display: flex; align-items: center; justify-content: space-between; min-height: 34px; border-bottom: 1px solid var(--line); color: var(--v-sub); }
+#visor-app #vv-editor .r5-kv > span:last-child { color: var(--v-ink); }
+#visor-app #vv-editor .r5-kv button { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-md); background: transparent; color: var(--v-ink); }
+#visor-app #vv-editor .r5-kv button svg { width: 14px; height: 14px; color: var(--v-sub); }
+#visor-app #vv-editor .r5-empty .v15-hint { margin-top: 14px; line-height: 1.5; }
+
+/* Context toolbar in the timeline bar */
+#visor-app #vv-editor #r5-ctx { display: inline-flex; align-items: center; gap: 2px; padding-right: 8px; margin-right: 4px; border-right: 1px solid var(--line); }
+#visor-app #vv-editor #r5-ctx[hidden] { display: none; }
+#visor-app #vv-editor #r5-ctx button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: var(--r-md); border: 1px solid transparent; background: transparent; color: var(--v-ink); box-shadow: none; }
+#visor-app #vv-editor #r5-ctx button:hover { background: var(--hover); border-color: var(--line); }
+#visor-app #vv-editor #r5-ctx button svg { width: 16px; height: 16px; stroke-width: 1.5; color: var(--v-sub); }
+@media (max-width: 1280px) { #visor-app #vv-editor #r5-ctx button span { display: none; } #visor-app #vv-editor #r5-ctx button { padding: 0 8px; } }
+#visor-app #vv-editor .ed-layout.ed-layout.ed-layout { --r5-insp-default: 320px; }
+#visor-app #vv-editor #v5-ratio { display: none !important; }
+#visor-app #vv-editor #v5-canvas { display: inline-flex; align-items: center; gap: 4px; font-family: var(--mono); }
+#visor-app #vv-editor #v5-canvas svg { width: 14px; height: 14px; color: var(--v-sub); }
+/* Inspector tabs fit a narrow column: they scroll sideways rather than clip. */
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .r4v-tabs { display: flex !important; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .r4v-tabs::-webkit-scrollbar { display: none; }
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .r4v-tabs > button { flex: 1 0 auto; padding-inline: 8px; font-size: 12px; white-space: nowrap; min-width: 0; }
+
+/* Font menu: names drawn in their own face */
+#visor-app #vv-editor .r5-fontpick { position: relative; }
+#visor-app #vv-editor .r5-fontbtn { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--v-soft); color: var(--v-ink); font-size: 14px; }
+#visor-app #vv-editor .r5-fontbtn svg { width: 14px; height: 14px; color: var(--v-sub); }
+#visor-app #vv-editor .r5-fontlist { position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% + 4px); max-height: 280px; overflow: auto; padding: 4px; border-radius: var(--r-lg); background: var(--v-panel); box-shadow: var(--shadow-2); }
+#visor-app #vv-editor .r5-fontlist button { display: block; width: 100%; height: 36px; padding: 0 10px; text-align: left; font-size: 16px; border: 0; border-radius: var(--r-md); background: transparent; color: var(--v-ink); }
+#visor-app #vv-editor .r5-fontlist button:hover, #visor-app #vv-editor .r5-fontlist button[aria-selected=true] { background: var(--hover); }
+#visor-app #vv-editor .r5-fontlist button[aria-selected=true] { box-shadow: inset 2px 0 0 var(--accent); }
+
+/* ---------- Home ---------- */
+#visor-app .r5-home { display: flex; flex-direction: column; gap: 28px; max-width: 1280px; }
+#visor-app .r5-home > section { display: flex; flex-direction: column; gap: 12px; }
+#visor-app .r5-home .v-sectionhead { margin: 0; display: flex; align-items: center; justify-content: space-between; }
+#visor-app .r5-home .v-sectionhead h2 { font-size: var(--fs-lg); margin: 0; }
+#visor-app .r5-home-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-top: 4px; }
+#visor-app .r5-home-head h1 { font-size: var(--fs-2xl); font-weight: 500; letter-spacing: -.015em; margin: 0 0 4px; }
+#visor-app .r5-home-head p { margin: 0; }
+#visor-app .r5-home-head .v-row { gap: 8px; }
+#visor-app .r5-home-head .v-button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; }
+#visor-app .r5-home-head .v-button svg { width: 16px; height: 16px; }
+#visor-app .r5-home .r5-recent { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) !important; gap: 14px; }
+#visor-app .r5-home .r5-recent > * { min-width: 0; }
+#visor-app .r5-home .r5-start { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important; gap: 12px; }
+#visor-app .r5-home .flow-start { text-align: left; min-height: 0; padding: 14px 16px !important; display: grid; grid-template-columns: 36px 1fr; column-gap: 12px; align-items: center; border: 1px solid var(--line); background: var(--v-panel); box-shadow: none; border-radius: var(--r-lg); }
+#visor-app .r5-home .flow-start .v-toolicon { position: static !important; grid-row: span 2; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--r-md); background: var(--v-soft); color: var(--v-sub); }
+#visor-app .r5-home .flow-start .v-toolicon svg { width: 18px; height: 18px; stroke-width: 1.5; }
+#visor-app .r5-home .flow-start h3 { font-size: var(--fs-md); margin: 0; }
+#visor-app .r5-home .flow-start p { margin: 2px 0 0; color: var(--v-sub); font-size: var(--fs-sm); }
+#visor-app .r5-home .flow-start:hover { background: var(--v-soft); }
+#visor-app .r5-home .flow-drop { border-style: dashed; background: transparent; box-shadow: none; }
+#visor-app .r5-home .r5-tools { flex-wrap: wrap; gap: 8px; }
+#visor-app .r5-home .r5-tools .v-button { display: inline-flex; align-items: center; gap: 6px; }
+#visor-app .v-nav small { text-transform: none !important; letter-spacing: 0 !important; font-size: var(--fs-xs); color: var(--v-faint, var(--v-sub)); }
+#visor-app .r5-home .flow-start .v-toolicon { top: auto !important; left: auto !important; margin: 0 !important; transform: none !important; }
+#visor-app .r5-home .r5-recent > [hidden] { display: none !important; }
+/* Light theme: clip name labels on a light chip (the dark chip from Round 4 Phase D was unreadable on light audio blocks). */
+#visor-app[data-theme=light] #vt-tracks .r4-name { background: rgb(255 255 255 / 82%); color: #1d1d1f; }
+
+/* One interface face: file paths use it too (section 5 flagged a mono path next to sans text). */
+#visor-app #v-content code { font-family: inherit; font-size: inherit; }
+/* Narrow preview column (small windows with library and inspector open): keep the player controls on one row.
+   A class from a ResizeObserver, not a container query: the canvas sizes text in container units. */
+#visor-app #vv-editor .ed-main.r5-narrow .v10-transport-row #v16-zoom, #visor-app #vv-editor .ed-main.r5-narrow .v10-transport-row .v23-views > :not(#v10-large) { display: none !important; }
+#visor-app #vv-editor .ed-main.r5-tiny .v10-transport-row #v5-canvas { display: none !important; }
+
+/* ---------- Report a problem (Phase F) ---------- */
+#visor-app .r5-report, #v-overlay .r5-report { display: flex; flex-direction: column; gap: 14px; width: 100%; min-width: 0; max-width: 560px; }
+.r5-report > * { min-width: 0; }
+.r5-report .r5r-field { display: flex; flex-direction: column; gap: 6px; font-weight: 500; }
+.r5-report textarea, .r5-report input[type=email] { font: inherit; font-weight: 400; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line, #0002); background: var(--v-soft, transparent); color: inherit; resize: vertical; }
+.r5-report .r5r-include { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.r5-report .r5r-include legend { font-weight: 500; margin-bottom: 6px; }
+.r5-report .r5r-opt { display: grid; grid-template-columns: 18px 1fr; gap: 10px; align-items: start; padding: 8px 4px; border-radius: 8px; cursor: pointer; }
+.r5-report .r5r-opt:hover { background: var(--hover, #0000000d); }
+.r5-report .r5r-opt.off { opacity: .55; cursor: default; }
+.r5-report .r5r-opt input { margin: 2px 0 0; }
+.r5-report .r5r-opt b { display: block; font-weight: 500; }
+.r5-report .r5r-opt small { display: block; color: var(--v-sub); line-height: 1.4; margin-top: 2px; }
+.r5-report details summary { cursor: pointer; color: var(--v-sub); }
+.r5-report .r5r-files { list-style: none; padding: 0; margin: 8px 0; }
+.r5-report .r5r-files li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px solid var(--line, #0001); font-family: var(--mono, monospace); font-size: 12px; }
+.r5-report .r5r-pre { max-height: 180px; overflow: auto; font-size: 11px; padding: 8px; border-radius: 8px; background: var(--v-soft, #0001); white-space: pre-wrap; word-break: break-word; }
+.r5-report .r5r-actions { justify-content: flex-end; gap: 8px; }
+.v-link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent, #4b8bff); text-decoration: underline; cursor: pointer; }
+
+/* Dialogs sit over the window, not the page: on a long, scrolled page (Projects) they were centred on the whole page
+   and could open below the fold with their buttons cut off. */
+#visor-app .v-overlay { position: fixed; }
+
+/* ---------- Round 4, Phase G (section 7): tools library ---------- */
+/* Cards keep their look; a favourite star sits in the corner and shows on hover (always when on). */
+#visor-app .r5-toolcard { position: relative; display: flex; min-width: 0; }
+#visor-app .r5-toolcard > .v-card { flex: 1; min-width: 0; }
+#visor-app .r5-fav { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--v-sub); cursor: pointer; opacity: 0; transition: opacity .12s; }
+#visor-app .r5-toolcard:hover .r5-fav, #visor-app .r5-fav:focus-visible, #visor-app .r5-fav.on { opacity: 1; }
+#visor-app .r5-fav:hover { background: var(--v-soft); color: var(--v-ink); }
+#visor-app .r5-fav.on { color: #e2a400; }
+#visor-app .r5-fav.on svg { fill: currentColor; }
+#visor-app .r5-toolsearch { margin: 4px 0 18px; }
+#visor-app .r5-toolsearch input { width: min(520px, 100%); }
+#visor-app .r5-toolsection { font-size: 13px; font-weight: 500; color: var(--v-sub); margin: 26px 0 4px; letter-spacing: 0; }
+#visor-app .r5-toolgroup { margin: 8px 0 18px; }
+#visor-app .r5-toolgroup .v-sectionhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+#visor-app .r5-toolgroup h2 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; margin: 0; }
+#visor-app .r5-toolgroup h2 .v-muted { font-weight: 400; font-size: 13px; }
+
+/* ⌘K */
+#r5-palette { position: fixed; inset: 0; z-index: 60; background: #0006; display: flex; justify-content: center; align-items: flex-start; padding-top: 14vh; }
+#r5-palette .r5p-box { width: min(620px, 92vw); background: var(--v-panel); color: var(--v-ink); border: 1px solid var(--v-border); border-radius: 12px; box-shadow: 0 24px 60px #0007; overflow: hidden; }
+#r5-palette .r5p-field { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--v-border); color: var(--v-sub); }
+#r5-palette .r5p-field input { flex: 1; border: 0; outline: 0; background: transparent; color: var(--v-ink); font: inherit; font-size: 16px; }
+#r5-palette kbd { font: 11px var(--mono, monospace); padding: 2px 6px; border: 1px solid var(--v-border); border-radius: 5px; }
+#r5-palette .r5p-list { list-style: none; margin: 0; padding: 6px; max-height: 52vh; overflow: auto; }
+#r5-palette .r5p-list li[data-id] { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+#r5-palette .r5p-list li[aria-selected=true], #r5-palette .r5p-list li[data-id]:hover { background: var(--v-soft); }
+#r5-palette .r5p-list b { display: block; font-weight: 500; }
+#r5-palette .r5p-list small { display: block; color: var(--v-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 480px; }
+#r5-palette .r5p-head, #r5-palette .r5p-none { padding: 6px 10px; color: var(--v-sub); font-size: 12px; }
+#r5-palette .r5p-hint { margin: 0; padding: 8px 14px; border-top: 1px solid var(--v-border); }
+
+/* Drop a file on Home */
+#visor-app .r5-suggest { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+#visor-app .r5-suggest .r5s-editor { align-self: flex-start; display: inline-flex; gap: 8px; align-items: center; }
+#visor-app .r5s-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
+#visor-app .r5s-tool { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 10px; border: 1px solid var(--v-border); border-radius: 10px; background: var(--v-panel); color: inherit; font: inherit; cursor: pointer; }
+#visor-app .r5s-tool:hover { background: var(--v-soft); }
+#visor-app .r5s-tool b { display: block; font-weight: 500; }
+#visor-app .r5s-tool small { display: block; color: var(--v-sub); line-height: 1.35; margin-top: 2px; }
+
+/* In-window tools */
+#visor-app .r5-jstool { max-width: 980px; }
+#visor-app .r5-jsdesc { margin: 0 0 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#visor-app .r5-local { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--v-soft); color: var(--v-sub); }
+#visor-app .r5-local svg { width: 12px; height: 12px; }
+#visor-app .r5-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-weight: 500; }
+#visor-app .r5-field > span { font-size: 13px; }
+#visor-app .r5-cols { display: grid; gap: 12px; }
+#visor-app .r5-cols.r5-two { grid-template-columns: 1fr 1fr; }
+#visor-app .r5-text { width: 100%; font: 14px/1.5 inherit; font-weight: 400; resize: vertical; min-height: 90px; }
+#visor-app .r5-mono, #visor-app .r5-results output.r5-mono { font-family: var(--mono, ui-monospace, monospace); font-size: 13px; word-break: break-all; }
+#visor-app .r5-out { background: var(--v-soft); }
+#visor-app .r5-options { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end; margin: 14px 0; }
+#visor-app .r5-options .r5-field { min-width: 180px; }
+#visor-app .r5-check { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; gap: 8px; align-items: center; font-weight: 400; }
+#visor-app .r5-outhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 8px 0 6px; flex-wrap: wrap; }
+#visor-app .r5-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+#visor-app .r5-actions .v-button, #visor-app .r5-mini { display: inline-flex; align-items: center; gap: 6px; }
+#visor-app .r5-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 16px; align-items: end; margin-bottom: 16px; }
+#visor-app .r5-form .r5-sub { grid-column: 1 / -1; margin: 10px 0 -4px; font-size: 14px; font-weight: 500; }
+#visor-app .r5-form .r5-check { grid-column: 1 / -1; }
+#visor-app .r5-results { display: flex; flex-direction: column; border: 1px solid var(--v-border); border-radius: 10px; overflow: hidden; }
+#visor-app .r5-results:empty { display: none; }
+#visor-app .r5-row { display: grid; grid-template-columns: minmax(120px, 220px) 1fr auto; gap: 12px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--v-border); }
+#visor-app .r5-row:first-child { border-top: 0; }
+#visor-app .r5-row > span { color: var(--v-sub); font-size: 13px; }
+#visor-app .r5-row output { min-width: 0; overflow-wrap: anywhere; }
+#visor-app .r5-row.big output { font-size: 17px; font-weight: 500; }
+#visor-app .r5-row.ok { background: color-mix(in srgb, #1f9d55 14%, transparent); }
+#visor-app .r5-row.bad { background: color-mix(in srgb, #d64545 14%, transparent); }
+#visor-app .r5-mini { padding: 4px 6px; }
+#visor-app .r5-limits { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+#visor-app .r5-limit { display: grid; grid-template-columns: 160px 1fr 110px 90px; gap: 12px; align-items: center; font-size: 13px; }
+#visor-app .r5-limit .r5-bar { height: 6px; border-radius: 3px; background: var(--v-soft); overflow: hidden; }
+#visor-app .r5-limit .r5-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+#visor-app .r5-limit.over .r5-bar i { background: #d64545; }
+#visor-app .r5-limit.over b, #visor-app .r5-limit.over small { color: #d64545; }
+#visor-app .r5-limit b { font-weight: 500; font-family: var(--mono, monospace); text-align: right; }
+#visor-app .r5-limit small { color: var(--v-sub); }
+#visor-app .r5-qr { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: start; }
+#visor-app .r5-qrbox { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 280px; }
+#visor-app .r5-qrbox canvas { width: 256px; height: 256px; border-radius: 8px; border: 1px solid var(--v-border); background: #fff; image-rendering: pixelated; }
+#visor-app .r5-watch { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+#visor-app .r5-clock { font: 500 64px/1 var(--mono, ui-monospace, monospace); letter-spacing: -1px; }
+#visor-app .r5-clock.done { color: #d64545; }
+#visor-app .r5-cd { display: flex; gap: 12px; }
+#visor-app .r5-modes { display: inline-flex; gap: 4px; padding: 3px; border-radius: 9px; background: var(--v-soft); margin-bottom: 12px; }
+#visor-app .r5-modes .v-button { border: 0; background: transparent; }
+#visor-app .r5-modes .v-button.on { background: var(--v-panel); box-shadow: 0 1px 2px #0002; }
+#visor-app .r5-laps { margin: 0; padding: 0; list-style: none; width: min(420px, 100%); }
+#visor-app .r5-laps li { display: grid; grid-template-columns: 1fr auto auto; gap: 16px; padding: 6px 0; border-top: 1px solid var(--v-border); font-variant-numeric: tabular-nums; }
+#visor-app .r5-laps small { color: var(--v-sub); }
+#visor-app .r5-pick { display: block; font-size: 28px; font-weight: 500; margin: 16px 0 8px; min-height: 1.4em; }
+#visor-app .r5-colourrow { display: flex; gap: 8px; }
+#visor-app .r5-colourrow input[type=color] { width: 44px; padding: 2px; flex: none; }
+#visor-app .r5-swatch { grid-column: 1 / -1; height: 72px; border-radius: 10px; border: 1px solid var(--v-border); display: grid; place-items: center; font-size: 26px; font-weight: 600; }
+@media (max-width: 760px) { #visor-app .r5-cols.r5-two, #visor-app .r5-qr { grid-template-columns: 1fr; } #visor-app .r5-limit { grid-template-columns: 120px 1fr 90px; } #visor-app .r5-limit small { display: none; } }
+/* All tools: every tool as a compact row (icon, name, one line of description). */
+#visor-app .v-grid.r5-compact { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }
+#visor-app .r5-compact .v-card { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 1px; align-items: center; padding: 10px 40px 10px 12px; min-height: 0; text-align: left; }
+#visor-app .r5-compact .v-card .v-toolicon { grid-row: 1 / 3; margin: 0; width: 34px; height: 34px; }
+#visor-app .r5-compact .v-card h3 { margin: 0; font-size: 14px; font-weight: 500; }
+#visor-app .r5-compact .v-card p { margin: 0; font-size: 12.5px; line-height: 1.35; color: var(--v-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#visor-app .r5-compact .r5-fav { top: 50%; transform: translateY(-50%); }
+
+/* ---------- Round 4, Phase H: music and sound library ---------- */
+#visor-app .lib-h { display: grid; gap: 12px; min-width: 0; width: min(560px, 100%); }
+#visor-app .lib-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--v-border); }
+#visor-app .lib-tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 10px; color: var(--v-sub); cursor: pointer; margin-bottom: -1px; }
+#visor-app .lib-tab span { color: var(--v-faint); font-variant-numeric: tabular-nums; margin-left: 4px; }
+#visor-app .lib-tab.on { color: var(--v-ink); border-bottom-color: var(--accent, #4b8bff); }
+#visor-app .lib-bar { display: flex; gap: 8px; align-items: center; }
+#visor-app .lib-search { flex: 1; position: relative; display: block; }
+#visor-app .lib-search svg { position: absolute; left: 10px; top: 50%; translate: 0 -50%; width: 16px; height: 16px; color: var(--v-faint); pointer-events: none; }
+#visor-app .lib-search input { width: 100%; padding-left: 32px; }
+#visor-app .lib-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#visor-app .lib-chip { border: 1px solid var(--v-border); background: none; color: var(--v-sub); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+#visor-app .lib-chip.on { background: var(--v-tint); color: var(--v-ink); border-color: transparent; }
+#visor-app .lib-list { display: grid; gap: 2px; max-height: min(52vh, 440px); overflow: auto; margin: 0 -4px; padding: 0 4px; }
+#visor-app .lib-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; }
+#visor-app .lib-row:hover { background: var(--hover); }
+#visor-app .lib-play { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--v-border); background: var(--v-soft); color: var(--v-ink); display: grid; place-items: center; cursor: pointer; padding: 0; }
+#visor-app .lib-play.on { background: var(--accent, #4b8bff); border-color: transparent; color: #fff; }
+#visor-app .lib-play svg { width: 14px; height: 14px; }
+#visor-app .lib-name { position: relative; min-width: 0; display: grid; gap: 2px; padding-bottom: 4px; }
+#visor-app .lib-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#visor-app .lib-name span { color: var(--v-sub); font-size: 12px; font-variant-numeric: tabular-nums; }
+#visor-app .lib-prog { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: var(--accent, #4b8bff); border-radius: 2px; }
+#visor-app .lib-empty { padding: 16px 8px; }
+
+/* ---------- Phase H: filters, LUTs, green screen, flip ---------- */
+#visor-app .h-look { display: grid; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--v-border); }
+#visor-app .h-look h4 { margin: 4px 0 0; font-size: 13px; }
+#visor-app .h-look-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+#visor-app .h-look-tile { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: 34px auto; align-content: start; gap: 4px; padding: 4px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--v-sub); font-size: 11px; cursor: pointer; text-align: center; min-width: 0; }
+#visor-app .h-look-tile span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#visor-app .h-look-tile:hover { background: var(--hover); }
+#visor-app .h-look-tile.on { border-color: var(--accent, #4b8bff); color: var(--v-ink); }
+#visor-app .h-swatch { display: block; width: 100%; height: 34px; border-radius: 5px;
+  background: linear-gradient(135deg, #e8b27a 0%, #c9644a 30%, #4d8a5b 55%, #3f6fb0 78%, #1d2030 100%); }
+#visor-app .h-flip { display: flex; gap: 6px; }
+#visor-app .h-flip button { flex: 1; display: inline-flex; gap: 6px; align-items: center; justify-content: center; }
+#visor-app .h-flip button.on { background: var(--v-tint); color: var(--v-ink); }
+#visor-app .h-look-wrap { margin-top: 12px; }
+#visor-app .h-look-wrap > summary { cursor: pointer; }
+#visor-app #h-fitbg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; transform: scale(1.12); pointer-events: none; }
+/* Round 4, Phase I: assistant apps in Settings → Connect an AI assistant. */
+#visor-app .v13-targets { display: grid; gap: 8px; margin: 8px 0 12px; max-width: 680px; }
+#visor-app .v13-target { border: 1px solid var(--v-border); border-radius: 10px; padding: 10px 12px; background: var(--v-soft); }
+#visor-app .v13-target-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#visor-app .v13-target-head strong { font-size: 14px; color: var(--v-ink); }
+#visor-app .v13-target-actions { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+#visor-app .v13-badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--v-border); color: var(--v-sub); }
+#visor-app .v13-badge.ok { color: #3fb96f; border-color: rgb(63 185 111 / 40%); }
+#visor-app .v13-badge.warn { color: #e0a43a; border-color: rgb(224 164 58 / 45%); }
+#visor-app .v13-badge.off { opacity: .7; }
+#visor-app[data-theme=light] .v13-badge.ok { color: #1f7a45; }
+#visor-app[data-theme=light] .v13-badge.warn { color: #9a5b00; }
+#visor-app .v13-target-manual { margin-top: 8px; }
+/* The key card reuses the connector's checkbox rows; lay them out as rows here too. */
+#visor-app #v14-ai label.v13-perm { display: flex; align-items: flex-start; gap: 10px; max-width: 600px; }
+#visor-app #v14-ai label.v13-perm span { display: block; }

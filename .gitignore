@@ -1,0 +1,15 @@
+/vendor/
+/dist-win/
+/speech-win/
+/win-res/
+dist/
+.DS_Store
+__pycache__/
+*.pyc
+tools/preview/samples/
+# the vendor folder is a link on the Mac build machine; /vendor/ above only matches a real folder
+/vendor
+# built Styles packs (uploaded to the Styles release, not kept here)
+/dist-styles/
+# audit screenshots of the owner's own screen
+/qa-round-4/

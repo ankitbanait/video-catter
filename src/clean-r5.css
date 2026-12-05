@@ -1,0 +1,300 @@
+/* Caption display fonts (SIL Open Font License; licence files sit beside them in fonts/). Each has one weight, declared for
+   the whole range so the browser never fakes a bolder one. */
+@font-face{font-family:'Anton';src:url('fonts/Anton-Regular.ttf') format('truetype');font-weight:100 900;font-style:normal;font-display:block}
+@font-face{font-family:'Bebas Neue';src:url('fonts/BebasNeue-Regular.ttf') format('truetype');font-weight:100 900;font-style:normal;font-display:block}
+@font-face{font-family:'Poppins';src:url('fonts/Poppins-ExtraBold.ttf') format('truetype');font-weight:100 900;font-style:normal;font-display:block}
+@font-face{font-family:'Montserrat';src:url('fonts/Montserrat-Black-latin-ext.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Montserrat';src:url('fonts/Montserrat-Black-latin.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Bangers';src:url('fonts/Bangers-latin.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Bangers';src:url('fonts/Bangers-latin-ext.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Permanent Marker';src:url('fonts/PermanentMarker-latin.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Archivo Black';src:url('fonts/ArchivoBlack-latin.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Archivo Black';src:url('fonts/ArchivoBlack-latin-ext.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Baloo 2';src:url('fonts/Baloo2-ExtraBold-latin.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Baloo 2';src:url('fonts/Baloo2-ExtraBold-latin-ext.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Baloo 2';src:url('fonts/Baloo2-ExtraBold-devanagari.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block;unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B09}
+/* Round 5: clean-up after the product audit (Video-Visor-Round-5.md). Loaded last. */
+
+/* ---- A2, A3: one top row ---------------------------------------------------------------
+   On a Mac the window buttons sit inside the app's own row (titleBarStyle hiddenInset in main.cjs). */
+#visor-app#visor-app .v-top { height: 48px !important; padding-top: 0 !important; padding-bottom: 0 !important; -webkit-app-region: drag; }
+#visor-app#visor-app.plat-darwin .v-top { padding-left: 88px !important; }
+#visor-app#visor-app .v-top :is(button, input, label, a) { -webkit-app-region: no-drag; }
+#visor-app#visor-app .v-top .v-brand { font-size: 15px !important; gap: 8px; letter-spacing: -.2px; }
+#visor-app#visor-app .v-top .v-logo { width: 26px !important; height: 26px !important; border-radius: 7px !important; }
+/* The mark is the cat from the app icon (src/icon.svg), drawn in the page so it stays sharp. */
+#visor-app#visor-app .v-top .v-logo { background: #F1E9D2 !important; box-shadow: none !important; overflow: hidden; padding: 0 !important; }
+#visor-app#visor-app .v-top .v-logo svg { width: 100%; height: 100%; display: block; }
+#visor-app#visor-app .v-top .v-search { height: 32px; min-height: 0; }
+#visor-app#visor-app .v-top .v-search input { height: 30px; min-height: 0; font-size: 13px; }
+#visor-app#visor-app .v-layout { min-height: calc(100vh - 48px - 30px) !important; }
+
+/* in the editor the app bar and the status line give their room to the video */
+#visor-app#visor-app.editor-mode .v-top, #visor-app#visor-app.editor-mode .v-footer { display: none !important; }
+#visor-app#visor-app.editor-mode .v-layout { height: calc(100vh - 2px) !important; min-height: 0 !important; }
+#visor-app#visor-app #vv-editor { grid-template-rows: 46px minmax(0, 1fr) !important; }
+#visor-app#visor-app #vv-editor::before { content: ""; grid-column: 2 / -1; grid-row: 1; align-self: stretch; -webkit-app-region: drag; }
+#visor-app#visor-app #vv-editor > .ed-header > * { grid-row: 1; position: relative; }
+#visor-app#visor-app #vv-editor > .ed-header > :first-child { -webkit-app-region: drag; max-width: 320px !important; }
+#visor-app#visor-app #vv-editor > .ed-header :is(button, input, [contenteditable], .projecttitle) { -webkit-app-region: no-drag; }
+#visor-app#visor-app.plat-darwin #vv-editor > .ed-tabs::before { content: ""; flex: none; height: 34px; -webkit-app-region: drag; }
+#visor-app#visor-app #vv-editor #r5-find { width: 34px; height: 33px; min-height: 0; padding: 0; display: grid; place-items: center; background: transparent; border-color: transparent; color: var(--v-sub); }
+#visor-app#visor-app #vv-editor #r5-find:hover { background: var(--v-soft); color: var(--v-ink); }
+#visor-app#visor-app #vv-editor #r5-find svg { width: 16px; height: 16px; }
+
+/* ---- A4: one row of icons above the timeline ------------------------------------------- */
+#visor-app#visor-app #vv-editor #r5-ctx { display: none !important; }
+#visor-app#visor-app #vv-editor .ed-timeline-top { display: flex !important; flex-wrap: nowrap !important; align-items: center; gap: 8px; height: 38px; min-height: 0; padding-top: 0 !important; padding-bottom: 0 !important; margin: 0 0 6px !important; }
+#visor-app#visor-app #vv-editor .ed-timeline-top > strong { display: none !important; }
+#visor-app#visor-app #vv-editor .ed-timeline-top > .ed-row:not([id]) { display: none !important; }
+#visor-app#visor-app #vv-editor #v8-timeline-actions { order: 1; display: flex !important; flex-wrap: nowrap; gap: 2px; margin: 0 !important; padding: 0 !important; width: auto !important; }
+#visor-app#visor-app #vv-editor #v7-selection-count { order: 2; font-size: 12px; color: var(--v-sub); white-space: nowrap; }
+#visor-app#visor-app #vv-editor #v19-rangebar { order: 3; }
+#visor-app#visor-app #vv-editor #v8-timeline-view { order: 4; margin: 0 0 0 auto !important; display: flex !important; flex-wrap: nowrap; align-items: center; gap: 2px; padding: 0 !important; width: auto !important; }
+#visor-app#visor-app #vv-editor .ed-timeline-top :is(#v8-timeline-actions, #v8-timeline-view) button { width: 32px !important; min-width: 0 !important; height: 30px !important; min-height: 0 !important; padding: 0 !important; display: grid; place-items: center; font-size: 0 !important; gap: 0 !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: var(--v-sub); border-radius: 7px; }
+#visor-app#visor-app #vv-editor .ed-timeline-top :is(#v8-timeline-actions, #v8-timeline-view) button[hidden] { display: none !important; }
+#visor-app#visor-app #vv-editor .ed-timeline-top :is(#v8-timeline-actions, #v8-timeline-view) button > span { display: none !important; }
+#visor-app#visor-app #vv-editor .ed-timeline-top :is(#v8-timeline-actions, #v8-timeline-view) button svg { width: 16px; height: 16px; }
+#visor-app#visor-app #vv-editor .ed-timeline-top :is(#v8-timeline-actions, #v8-timeline-view) button:hover:not(:disabled) { background: var(--v-soft) !important; color: var(--v-ink); }
+#visor-app#visor-app #vv-editor .ed-timeline-top :is(#v8-timeline-actions, #v8-timeline-view) button[aria-pressed=true] { color: var(--accent, #4c9aff); background: var(--accent-soft, #1f7ae033) !important; }
+#visor-app#visor-app #vv-editor .ed-timeline-top :is(#v8-timeline-actions, #v8-timeline-view) button:disabled { opacity: .35; }
+#visor-app#visor-app #vv-editor #v8-timeline-view > label { font-size: 0 !important; display: flex; align-items: center; gap: 0; margin: 0 4px; }
+#visor-app#visor-app #vv-editor #v8-timeline-view > label input[type=range] { width: 96px; }
+#visor-app#visor-app #vv-editor .ed-timeline { padding-top: 6px !important; }
+
+/* ---- A5: inspector tabs share the width, nothing scrolls sideways ---------------------- */
+#visor-app#visor-app #vv-editor :is(#ed-panel, #r5-lib, #r5-insp) .r4v-tabs { display: grid !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow: hidden; }
+#visor-app#visor-app #vv-editor :is(#ed-panel, #r5-lib, #r5-insp) .r4v-tabs > button { flex: none; min-width: 0; padding: 6px 2px !important; font-size: 12px; overflow: hidden; text-overflow: clip; }
+
+/* ---- A1: the preview uses the room it has ---------------------------------------------- */
+#visor-app#visor-app #vv-editor:not(.v10-large) .ed-main { padding: 8px 12px 6px !important; gap: 4px !important; --v10-chrome: 52px; }
+#visor-app#visor-app #vv-editor:not(.v10-large) .v10-transport #ed-scrub { display: none !important; }
+
+/* ---- A6: no blue box around the timeline when it was clicked --------------------------- */
+#visor-app#visor-app #vv-editor:focus, #visor-app#visor-app #vv-editor .ed-timeline:focus:not(:focus-visible), #visor-app#visor-app #vv-editor #vt-tracks:focus:not(:focus-visible) { outline: none !important; box-shadow: none !important; }
+
+/* ---- A7: filmstrip tiles the whole clip ------------------------------------------------ */
+#visor-app#visor-app #vv-editor .v5-filmstrip { display: flex; }
+#visor-app#visor-app #vv-editor .v5-filmstrip > i { flex: 1 1 0; min-width: 0; height: 100%; background-repeat: repeat-x; background-size: auto 100%; background-position: left center; }
+
+/* ---- B1, B2: a quiet inspector --------------------------------------------------------- */
+#visor-app#visor-app #vv-editor .r5-right .v15-clip-name { display: none !important; }
+#visor-app#visor-app #vv-editor .r5-timing { margin: 10px 0 4px; border-top: 1px solid var(--line, #ffffff14); padding-top: 8px; }
+#visor-app#visor-app #vv-editor .r5-timing > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--v-sub); list-style: none; display: flex; align-items: center; gap: 6px; padding: 4px 0; }
+#visor-app#visor-app #vv-editor .r5-timing > summary::-webkit-details-marker { display: none; }
+#visor-app#visor-app #vv-editor .r5-timing > summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform .12s; }
+#visor-app#visor-app #vv-editor .r5-timing[open] > summary::before { transform: rotate(45deg); }
+#visor-app#visor-app #vv-editor .r5-timing #r4-restore { margin-top: 8px; min-height: 28px; padding: 3px 10px; font-size: 12px; }
+#visor-app#visor-app #vv-editor #v15-reset-video.v22-reset { width: auto !important; min-height: 28px; padding: 3px 10px !important; font-size: 12px; margin: 10px 0 0 !important; background: transparent !important; color: var(--v-sub); }
+#visor-app#visor-app #vv-editor .v24-copy-row { display: flex; gap: 6px; justify-content: flex-start; margin: 8px 0 0; }
+#visor-app#visor-app #vv-editor .v24-copy-row button { width: auto !important; flex: none; min-height: 28px; padding: 3px 10px !important; font-size: 12px; background: transparent !important; color: var(--v-sub); }
+#visor-app#visor-app #vv-editor .v24-copy-row button svg { width: 14px; height: 14px; }
+
+/* ---- C5: caption templates (Round 5). Drawn from the time alone, so preview and export match. ---- */
+body #vv-editor .v15-cap:is(#v15z,[data-cs]){overflow-wrap:anywhere}
+body #vv-editor .v15-cap:is(#v15z,[data-cs]) b{transition:none}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=clean]{font-weight:700;text-shadow:0 .04em .1em #000c,0 .1em .5em #0008}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=clean]>span{font-size:1.25em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=outline]{font-weight:900;text-transform:uppercase;letter-spacing:-.01em;-webkit-text-stroke:.13em #000;paint-order:stroke fill;text-shadow:0 .09em 0 #000,0 .14em .3em #0009;line-height:1.12}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=outline]>span{font-size:1.25em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=outline] .current{color:var(--cs-accent);margin:0 .07em;transform:scale(calc(1 + .08*max(0, 1 - var(--p,1)*3)));display:inline-block}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=highlighter]{font-weight:800;text-shadow:0 .05em .2em #000b;line-height:1.5}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=highlighter]>span{font-size:1.22em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=highlighter] b{display:inline-block;padding:.04em .22em;border-radius:.24em;margin:0 -.06em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=highlighter] .current{background:var(--cs-accent);color:#fff;text-shadow:none;padding:.04em .22em;border-radius:.24em;transform:scale(calc(1 + .08*max(0, 1 - var(--p,1)*3)));display:inline-block}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=karaoke]{font-weight:800;text-shadow:none;filter:drop-shadow(0 .05em .12em #000c)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=karaoke]>span{font-size:1.3em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=karaoke] b{color:color-mix(in srgb,var(--cs-text) 62%,transparent)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=karaoke] .spoken{color:var(--cs-accent)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=karaoke] .current{background:linear-gradient(90deg,var(--cs-accent) calc(var(--p,0)*100%),color-mix(in srgb,var(--cs-text) 62%,transparent) 0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:none}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=pop]{font-weight:900;text-shadow:0 .06em 0 #000,0 .1em .3em #000a;line-height:1.3}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=pop]>span{font-size:1.22em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=pop] .current{display:inline-block;color:var(--cs-accent);font-size:1.34em;line-height:1;margin:0 .05em;transform:rotate(-2deg)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=word]{font-weight:700;text-transform:uppercase;letter-spacing:.01em;text-shadow:0 .05em 0 #000,0 .1em .35em #000b}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=word]>span{font-size:2.1em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=word] .current{color:var(--cs-accent);display:inline-block;transform:scale(calc(.82 + .18*min(1, var(--p,1)*6)))}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=impact]{font-weight:700;text-transform:uppercase;letter-spacing:.01em;text-shadow:0 .06em 0 #000,0 .1em .4em #000b;line-height:1.1}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=impact]>span{font-size:1.7em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=impact] .current{color:var(--cs-accent)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=block]{font-weight:700;text-transform:uppercase;text-shadow:none;line-height:1.5}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=block]>span{font-size:1.25em;background:var(--cs-accent);color:#111;padding:.06em .4em;border-radius:.1em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=block][data-plate="0"]>span{background:transparent;color:var(--cs-accent)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=boxed]{font-weight:700}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=boxed]>span{font-size:1.05em;box-shadow:0 .1em .5em #0004}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=pill]{font-weight:600;text-shadow:none;line-height:1.7}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=pill]>span{background:rgb(18 18 20 / 80%);padding:.3em .85em;border-radius:1em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=pill] .current{color:var(--cs-accent)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=twotone]{font-weight:600;text-shadow:0 .05em .25em #000c;line-height:1.2}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=twotone]>span{font-size:1.2em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=twotone] .key{font-family:"DM Serif Display",serif;font-style:italic;font-weight:400;font-size:1.42em;line-height:1;color:var(--cs-accent)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=editorial]{font-style:italic;font-weight:400;text-shadow:0 .05em .3em #000c}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=editorial]>span{font-size:1.35em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=reveal]{font-weight:800;text-shadow:0 .05em .22em #000c}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=reveal]>span{font-size:1.3em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=reveal] b{opacity:0;display:inline-block}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=reveal] .spoken{opacity:1}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=reveal] .current{opacity:min(1, calc(var(--p,1)*5));transform:translateY(calc(.3em*max(0, 1 - var(--p,1)*4)))}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=underline]{font-weight:700;text-shadow:0 .05em .22em #000c;line-height:1.4}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=underline]>span{font-size:1.25em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=underline] .current{text-decoration:underline;text-decoration-color:var(--cs-accent);text-decoration-thickness:.14em;text-underline-offset:.16em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=sunset]{font-weight:900;text-transform:uppercase;text-shadow:none;filter:drop-shadow(0 .05em 0 #000) drop-shadow(0 0 .05em #000) drop-shadow(0 .1em .22em #000b);line-height:1.12}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=sunset]>span{font-size:1.28em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=sunset] b{background:linear-gradient(180deg,#fff 25%,var(--cs-accent) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=sunset] .key{background:linear-gradient(180deg,#fff 25%,var(--cs-accent) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=neon]{color:#fff;font-weight:700;text-shadow:0 0 .06em #fff,0 0 .28em var(--cs-accent),0 0 .7em var(--cs-accent),0 0 1.3em var(--cs-accent)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=neon]>span{font-size:1.25em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=neon] .current{color:#fff}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=scrawl]{font-weight:700;text-shadow:0 .04em .15em #000c;line-height:.95}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=scrawl]>span{font-size:2.2em;transform:rotate(-2deg)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=scrawl] .current{color:var(--cs-accent)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=comic]{color:var(--cs-accent);font-weight:400;text-transform:uppercase;letter-spacing:.03em;-webkit-text-stroke:.13em #000;paint-order:stroke fill;text-shadow:.06em .09em 0 #000;line-height:1.15}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=comic]>span{font-size:1.6em;display:inline-block;transform:rotate(-2deg)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=comic] .current{color:#fff;display:inline-block;margin:0 .06em;transform:scale(calc(1 + .1*max(0, 1 - var(--p,1)*3)))}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=felt]{font-weight:400;text-shadow:0 .05em .18em #000d,0 .02em .04em #000;line-height:1.2}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=felt]>span{font-size:1.45em;display:inline-block;transform:rotate(-1.5deg)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=felt] .current{color:var(--cs-accent)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=heavy]{font-weight:400;text-transform:uppercase;letter-spacing:-.01em;text-shadow:.04em .04em 0 #000,.08em .08em 0 #000,.12em .12em 0 #000,0 0 .3em #0006;line-height:1.18}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=heavy]>span{font-size:1.22em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=heavy] .current{color:var(--cs-accent)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=bubble]{font-weight:800;-webkit-text-stroke:.2em var(--cs-accent);paint-order:stroke fill;text-shadow:0 .12em .2em #0008;line-height:1.3;word-spacing:.22em;letter-spacing:.02em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=bubble]>span{font-size:1.4em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=bubble] .current{display:inline-block;transform:scale(calc(1 + .1*max(0, 1 - var(--p,1)*3)))}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=typewriter] .spoken{color:var(--cs-text)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=typewriter]>span{border-left:.14em solid var(--cs-accent)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=lower]{font-weight:500;text-transform:lowercase;letter-spacing:.02em;text-shadow:0 .04em .2em #000c}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=lower]>span{font-size:.92em}
+
+/* the template grid: three across, each tile drawn in its own style */
+#visor-app#visor-app #vv-editor .v15-cap-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+#visor-app#visor-app #vv-editor .v15-cap-tile { border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 10px; padding: 0 !important; gap: 4px; }
+#visor-app#visor-app #vv-editor .v15-cap-art { height: 58px; border-radius: 9px; border: 1.5px solid transparent; background: radial-gradient(120% 140% at 20% 0%, #5b6475 0%, #2b2f38 55%, #17181c 100%); }
+#visor-app#visor-app #vv-editor .v15-cap-tile:hover .v15-cap-art { border-color: rgb(255 255 255 / 28%); }
+#visor-app#visor-app #vv-editor .v15-cap-tile.active .v15-cap-art { border-color: var(--accent, #4c9aff); box-shadow: 0 0 0 1px var(--accent, #4c9aff); }
+#visor-app#visor-app #vv-editor .v15-cap-tile small { padding: 0 2px 2px; font-size: 11px; color: var(--v-sub); }
+#visor-app#visor-app #vv-editor .v15-cap-tile.active small { color: var(--v-ink); }
+body #vv-editor .v15-cap:is(#v15z,[data-cs]).v15-cap-thumb { font-size: 10.5px; line-height: 1.15; }
+
+/* ---- B5, C4: Captions panel ----------------------------------------------------------- */
+#visor-app#visor-app #vv-editor .r5-cap-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#visor-app#visor-app #vv-editor .r5-cap-head h3 { margin: 0; }
+#visor-app#visor-app #vv-editor .r5-switch { margin: 0 !important; padding: 0 !important; width: auto !important; border: 0 !important; background: transparent !important; display: flex; }
+#visor-app#visor-app #vv-editor .r5-switch input { appearance: none; -webkit-appearance: none; width: 34px; height: 20px; border-radius: 10px; background: var(--v-soft, #333); border: 1px solid var(--line, #ffffff24); position: relative; cursor: pointer; margin: 0; transition: background .12s; }
+#visor-app#visor-app #vv-editor .r5-switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .12s; }
+#visor-app#visor-app #vv-editor .r5-switch input:checked { background: var(--accent, #1f7ae0); border-color: transparent; }
+#visor-app#visor-app #vv-editor .r5-switch input:checked::after { transform: translateX(14px); }
+#visor-app#visor-app #vv-editor #v5-language { margin: 12px 0 0; padding: 0; border: 0; }
+#visor-app#visor-app #vv-editor #v5-language > [hidden] { display: none !important; }
+#visor-app#visor-app #vv-editor .r5-cap-langrow { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin: 0; font-size: 13px; color: var(--v-sub); }
+#visor-app#visor-app #vv-editor .r5-cap-langrow select { margin: 0; }
+#visor-app#visor-app #vv-editor .r5-cap-langrow + .r5-cap-langrow { margin-top: 8px; }
+#visor-app#visor-app #vv-editor .r5-cap-langrow > span { min-width: 64px; }
+#visor-app#visor-app #vv-editor .native-caption-actions { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 36px; gap: 6px; margin: 10px 0 4px; padding: 0; border: 0; }
+#visor-app#visor-app #vv-editor .native-caption-actions .r5-generate { width: 100%; height: 36px; min-height: 0; border-radius: 9px; font-weight: 600; justify-content: center; }
+#visor-app#visor-app #vv-editor .native-caption-actions .r5-more { width: 36px; height: 36px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 9px; }
+#visor-app#visor-app #vv-editor .native-caption-actions .r5-more svg { width: 16px; height: 16px; }
+#visor-app#visor-app #vv-editor .r5-menu { position: absolute; z-index: 30; top: 40px; right: 0; min-width: 190px; padding: 4px; border-radius: 10px; background: var(--v-panel, #242425); border: 1px solid var(--line, #ffffff24); box-shadow: 0 10px 30px rgb(0 0 0 / 40%); display: grid; gap: 2px; }
+#visor-app#visor-app #vv-editor .r5-menu[hidden] { display: none; }
+#visor-app#visor-app #vv-editor .r5-menu button { width: 100%; justify-content: flex-start; text-align: left; border: 0 !important; background: transparent !important; min-height: 32px; padding: 4px 10px; font-size: 13px; font-weight: 500; border-radius: 7px; }
+#visor-app#visor-app #vv-editor .r5-menu button:hover { background: var(--v-soft) !important; }
+/* caption editor: small buttons in a row, not a stack */
+#visor-app#visor-app #vv-editor .r5-cap-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+#visor-app#visor-app #vv-editor .r5-cap-actions button { width: auto !important; flex: 1 1 0; min-height: 30px; padding: 4px 10px !important; font-size: 12.5px; justify-content: center; }
+#visor-app#visor-app #vv-editor .r5-cap-text textarea { min-height: 84px; }
+body #vv-editor .v15-cap:is(#v15z,[data-cs]).v15-cap-thumb { font-size: 8.6px; white-space: normal; text-wrap: balance; padding: 0 5px; max-width: 100%; }
+
+/* ---- B6: messages sit at the bottom of the window, not on the picture ------------------ */
+html.r4-toast-top #v15-toast, #v15-toast { top: auto !important; bottom: 18px !important; }
+
+/* ---- D1: All tools and the tool group pages -------------------------------------------- */
+#visor-app#visor-app { --g-video: #4c9aff; --g-audio: #34d399; --g-image: #f472b6; --g-pdf: #f87171; --g-social: #a78bfa; --g-text: #fbbf24; --g-security: #2dd4bf; --g-utilities: #94a3b8; }
+#visor-app#visor-app .v-page .v-headline h1 { font-size: 24px; letter-spacing: -.3px; margin-bottom: 4px; }
+#visor-app#visor-app .v-page .v-headline p { font-size: 13.5px; }
+#visor-app#visor-app .r5-toolgroup { margin: 0 0 26px; }
+#visor-app#visor-app .r5-toolgroup .v-sectionhead { margin: 0 0 10px; align-items: center; }
+#visor-app#visor-app .r5-toolgroup .v-sectionhead h2 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; margin: 0; }
+#visor-app#visor-app .r5-toolgroup .v-sectionhead h2 svg { width: 16px; height: 16px; color: var(--v-sub); }
+#visor-app#visor-app .r5-toolgroup .v-sectionhead h2 .v-muted { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--v-soft); }
+#visor-app#visor-app .r5-toolgroup .v-sectionhead .v-button.quiet { font-size: 12.5px; color: var(--v-sub); min-height: 28px; padding: 2px 10px; }
+#visor-app#visor-app h2.r5-toolsection { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--v-sub); margin: 30px 0 14px; display: flex; align-items: center; gap: 12px; }
+#visor-app#visor-app h2.r5-toolsection::after { content: ""; flex: 1; border-top: 1px solid var(--v-border); opacity: .6; }
+#visor-app#visor-app .v-grid.r5-compact { display: grid; grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); gap: 10px; }
+#visor-app#visor-app .r5-toolcard > .v-card { display: grid; grid-template-columns: 38px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; align-items: start; text-align: left; padding: 13px 34px 13px 13px; min-height: 76px; border-radius: 14px; background: var(--v-panel); border: 1px solid color-mix(in srgb, var(--v-border) 70%, transparent); box-shadow: none; transition: border-color .12s, transform .12s, background .12s; --g: var(--g-utilities); }
+#visor-app#visor-app .r5-toolcard > .v-card:hover { border-color: color-mix(in srgb, var(--g) 55%, var(--v-border)); transform: translateY(-1px); background: color-mix(in srgb, var(--g) 5%, var(--v-panel)); }
+#visor-app#visor-app .r5-toolcard > .v-card[data-group=video] { --g: var(--g-video); }
+#visor-app#visor-app .r5-toolcard > .v-card[data-group=audio] { --g: var(--g-audio); }
+#visor-app#visor-app .r5-toolcard > .v-card[data-group=image] { --g: var(--g-image); }
+#visor-app#visor-app .r5-toolcard > .v-card[data-group=pdf] { --g: var(--g-pdf); }
+#visor-app#visor-app .r5-toolcard > .v-card[data-group=social] { --g: var(--g-social); }
+#visor-app#visor-app .r5-toolcard > .v-card[data-group=text] { --g: var(--g-text); }
+#visor-app#visor-app .r5-toolcard > .v-card[data-group=security] { --g: var(--g-security); }
+#visor-app#visor-app .r5-toolcard > .v-card .v-toolicon { grid-row: 1 / 3; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--g) 16%, transparent); color: var(--g); border: 0; box-shadow: none; position: static; margin: 0; }
+#visor-app#visor-app .r5-toolcard > .v-card .v-toolicon svg { width: 18px; height: 18px; }
+#visor-app#visor-app .r5-toolcard > .v-card h3 { margin: 1px 0 0; font-size: 14px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#visor-app#visor-app .r5-toolcard > .v-card p { margin: 0; font-size: 12.5px; line-height: 1.35; color: var(--v-sub); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: clip; }
+
+/* ---- D2: one layout for every tool page ------------------------------------------------ */
+#visor-app#visor-app .v15-tool { max-width: 940px; margin: 0 auto; }
+#visor-app#visor-app .v15-tool-head { gap: 10px; margin-bottom: 14px; }
+#visor-app#visor-app .v15-tool-head h1 { font-size: 22px; letter-spacing: -.3px; }
+#visor-app#visor-app .v15-tool-head .v15-back { width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--v-soft); }
+#visor-app#visor-app .v15-tool .v-upload { min-height: 180px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--v-sub) 38%, transparent); background: color-mix(in srgb, var(--v-panel) 70%, transparent); transition: border-color .12s, background .12s; }
+#visor-app#visor-app .v15-tool .v-upload:hover { border-color: var(--accent, #4c9aff); background: color-mix(in srgb, var(--accent, #4c9aff) 5%, var(--v-panel)); }
+#visor-app#visor-app .v15-tool .v-upload h3 { font-size: 15px; font-weight: 600; }
+#visor-app#visor-app .v15-tool .v15-tool-settings { border-radius: 16px; padding: 18px; background: var(--v-panel); border: 1px solid color-mix(in srgb, var(--v-border) 70%, transparent); }
+#visor-app#visor-app .v15-tool .v15-tool-go .v-button.primary { min-width: 180px; height: 42px; border-radius: 11px; font-weight: 600; }
+#visor-app#visor-app .r5-jstool .r5-jsdesc { margin: -6px 0 16px 42px; font-size: 13.5px; }
+#visor-app#visor-app .r5-jstool .r5-jsbody { border-radius: 16px; padding: 22px; background: var(--v-panel); border: 1px solid color-mix(in srgb, var(--v-border) 70%, transparent); }
+#visor-app#visor-app .r5-jstool .r5-field { display: grid; gap: 6px; align-content: start; margin: 0; }
+#visor-app#visor-app .r5-jstool .r5-field > span { font-size: 12px; font-weight: 600; color: var(--v-sub); }
+#visor-app#visor-app .r5-jstool .r5-field > :is(input:not([type=checkbox], [type=radio], [type=range], [type=color]), select) { width: 100%; min-width: 0; height: 40px; box-sizing: border-box; }
+#visor-app#visor-app .r5-jstool .r5-actions { margin-top: 20px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--v-border) 60%, transparent); gap: 8px; }
+#visor-app#visor-app .r5-jstool .r5-actions .v-button { height: 38px; border-radius: 10px; }
+#visor-app#visor-app .r5-jstool .r5-qr { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 28px; align-items: start; }
+#visor-app#visor-app .r5-jstool .r5-qr .r5-form { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 14px; }
+#visor-app#visor-app .r5-jstool .r5-qr .r5-form .r5-field:first-child { grid-column: 1 / -1; }
+#visor-app#visor-app .r5-jstool .r5-qr .r5-qrbox { margin: 0; }
+#visor-app#visor-app .r5-jstool .r5-qr .r5-qrbox canvas { width: 100%; height: auto; border-radius: 12px; }
+#visor-app#visor-app .r5-jstool .r5-actions { display: flex; width: auto; align-self: stretch; }
+/* A6: the timeline is focused by script after every click, which drew a blue box around the whole region; the selected clip already shows where you are */
+#visor-app#visor-app #vv-editor .ed-timeline:is(:focus, :focus-visible) { outline: none !important; }
+
+/* ---- C7: nothing of the editor's own chrome may show in an export frame -----------------
+   The left rail (Phase L) is forced visible with !important, which beat the export view's rule that hides it. In the
+   transparent captions layer it showed through, the fast path's self-check failed, and every captions export fell back
+   to the slow path. */
+.export-view #visor-app#visor-app #vv-editor > .ed-tabs, .export-view #visor-app#visor-app #vv-editor::before { display: none !important; }
+
+/* ---- A8: a long project name stays on one line (the full name shows on hover) ---------- */
+#visor-app#visor-app .v10-project { min-width: 0; }
+#visor-app#visor-app .v10-project > .v-card { min-width: 0; max-width: 100%; }
+#visor-app#visor-app .v10-project > .v-card h3 { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- B7: Home says each thing once ------------------------------------------------------
+   "Record screen" and "New video" were in the header and again as cards. The cards stay, at the top. */
+#visor-app#visor-app .r5-home { display: flex; flex-direction: column; }
+#visor-app#visor-app .r5-home > .r5-home-head { order: -2; margin-bottom: 14px; }
+#visor-app#visor-app .r5-home > .r5-home-head > .v-row, #visor-app#visor-app .r5-home > .r5-home-head p { display: none !important; }
+#visor-app#visor-app .r5-home > section:has(> .r5-start) { order: -1; margin-bottom: 26px; }
+#visor-app#visor-app .r5-home > section:has(> .r5-start) > .v-sectionhead { display: none; }
+#visor-app#visor-app .r5-home .r5-start .flow-start { border-radius: 14px; }
+/* A2: full screen on a Mac has no window buttons */
+html.r5-fullscreen #visor-app#visor-app.plat-darwin .v-top { padding-left: 24px !important; }
+html.r5-fullscreen #visor-app#visor-app.plat-darwin #vv-editor > .ed-tabs::before { display: none; }
+
+/* Second pass: PDF editor uses the tool page layout at full width; Settings canvas tiles fit their labels */
+#visor-app#visor-app .v15-tool.r5-pdfedit { max-width: 1100px; }
+#visor-app#visor-app .v10-settings .v15-choice-tiles.ratio { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); max-width: 560px; }
+#visor-app#visor-app .v10-settings .v15-choice-tiles.ratio .v15-choice-name { text-align: center; }
+
+/* An older rule fixed every caption at 1.45 line spacing; the display templates use the spacing each one declares. */
+#visor-app#visor-app #vv-editor #ed-captions.v15-cap:is([data-cs=outline],[data-cs=impact],[data-cs=sunset],[data-cs=comic],[data-cs=heavy],[data-cs=scrawl],[data-cs=felt],[data-cs=bubble],[data-cs=pop]) > span { line-height: inherit; }
+
+/* Round 5 (third pass): the PDF editor form is one even grid */
+#visor-app#visor-app .r5-pdfedit .r5-pdfgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 12px; margin: 16px 0 12px; align-items: start; }
+#visor-app#visor-app .r5-pdfedit .r5-pdfgrid > label { display: grid; gap: 6px; margin: 0; font-size: 13px; color: var(--v-sub); min-width: 0; }
+#visor-app#visor-app .r5-pdfedit .r5-pdfgrid > label.w3 { grid-column: span 3; }
+#visor-app#visor-app .r5-pdfedit .r5-pdfgrid > label.w4 { grid-column: 1 / -1; }
+#visor-app#visor-app .r5-pdfedit .r5-pdfgrid > label :is(input, select) { width: 100%; min-width: 0; height: 40px; margin: 0; box-sizing: border-box; }
+#visor-app#visor-app .r5-pdfedit .r5-pdfgrid > label small { font-size: 12px; color: var(--v-sub); opacity: .8; }
+#visor-app#visor-app .r5-pdfedit iframe.native-pdf { border-radius: 10px; }
+@media (max-width: 760px) { #visor-app#visor-app .r5-pdfedit .r5-pdfgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } #visor-app#visor-app .r5-pdfedit .r5-pdfgrid > label.w3 { grid-column: 1 / -1; } }

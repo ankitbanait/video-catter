@@ -1,0 +1,174 @@
+/* 0.15 timeline restructure */
+
+/* Empty row for the current tab's layer before anything has been added to it */
+#visor-app #vv-editor #vt-tracks .v15-placeholder-lane{
+  display:flex;align-items:center;padding:0 12px;
+  font-size:11.5px;color:#8f9bb0;
+  border:1px dashed rgba(255,255,255,.12);border-radius:6px;margin:4px 0;
+  background:rgba(255,255,255,.02);
+}
+#visor-app #vv-editor #vt-tracks .v15-placeholder-lane.v8-drop-target{border-color:#4b8cf7;color:#cfe0ff;background:rgba(75,140,247,.12)}
+#visor-app #vv-editor #vt-tracks .v15-placeholder .vt-label{color:#8f9bb0}
+
+/* ---------- Phase 1 ---------- */
+#vt-tracks .vt-surface{position:relative}
+/* Snap line and the length tooltip shown while dragging or trimming */
+#v15-snapline{position:absolute;top:0;bottom:0;width:1px;background:#ffd34d;box-shadow:0 0 0 1px rgba(255,211,77,.25);z-index:40;pointer-events:none}
+#v15-snapline[hidden]{display:none}
+#v15-tip{position:fixed;z-index:9999;pointer-events:none;padding:3px 7px;border-radius:5px;background:#111112;color:#fff;font:600 11px 'DM Sans',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+/* Snap toggle in the timeline toolbar */
+#visor-app #vv-editor #v15-snap{display:inline-flex;align-items:center;gap:5px}
+#visor-app #vv-editor #v15-snap:not(.active){opacity:.55}
+#visor-app #vv-editor #v15-snap.active{color:#ffd34d}
+
+/* Track heights: video 56 px, audio 40 px, text / captions / effects 32 px */
+#visor-app #vv-editor #vt-tracks .vt-row:has(> .vt-lane.vt-video),
+#visor-app #vv-editor #vt-tracks .vt-row:has(> .vt-lane.vt-overlay){min-height:56px}
+#visor-app #vv-editor #vt-tracks .vt-lane.vt-video > .vt-block,
+#visor-app #vv-editor #vt-tracks .vt-lane.vt-overlay > .vt-block{top:5px;height:46px}
+#visor-app #vv-editor #vt-tracks .vt-row:has(> .vt-lane.vt-audio){min-height:40px}
+#visor-app #vv-editor #vt-tracks .vt-lane.vt-audio > .vt-block{top:5px;height:30px}
+#visor-app #vv-editor #vt-tracks .vt-row:has(> .vt-lane.vt-text),
+#visor-app #vv-editor #vt-tracks .vt-row:has(> .vt-lane.vt-captions),
+#visor-app #vv-editor #vt-tracks .vt-row:has(> .vt-lane.vt-zoom),
+#visor-app #vv-editor #vt-tracks .v15-placeholder{min-height:32px}
+#visor-app #vv-editor #vt-tracks .vt-row:has(> .vt-lane.vt-text) .vt-label,
+#visor-app #vv-editor #vt-tracks .vt-row:has(> .vt-lane.vt-captions) .vt-label,
+#visor-app #vv-editor #vt-tracks .vt-row:has(> .vt-lane.vt-zoom) .vt-label,
+#visor-app #vv-editor #vt-tracks .v15-placeholder .vt-label{min-height:32px}
+#visor-app #vv-editor #vt-tracks .vt-lane.vt-text > .vt-block,
+#visor-app #vv-editor #vt-tracks .vt-lane.vt-captions > .vt-block,
+#visor-app #vv-editor #vt-tracks .vt-lane.vt-zoom > .vt-block{top:4px;height:24px;line-height:22px}
+
+/* Trim handles: 8 px, clearly visible on hover and on the selected item */
+#visor-app #vv-editor #vt-tracks .v6-edge,
+#visor-app #vv-editor #vt-tracks .vt-trim{width:8px;background:transparent;z-index:6;transition:background .12s}
+#visor-app #vv-editor #vt-tracks .vt-block:hover .v6-edge,
+#visor-app #vv-editor #vt-tracks .vt-block:hover .vt-trim,
+#visor-app #vv-editor #vt-tracks .vt-block.selected .v6-edge,
+#visor-app #vv-editor #vt-tracks .vt-block.selected .vt-trim{background:rgba(255,255,255,.55)}
+#visor-app #vv-editor #vt-tracks .v6-edge.start,#visor-app #vv-editor #vt-tracks .vt-trim.start{left:0;border-radius:4px 0 0 4px}
+#visor-app #vv-editor #vt-tracks .v6-edge.end,#visor-app #vv-editor #vt-tracks .vt-trim.end{right:0;border-radius:0 4px 4px 0}
+
+/* Thin strips for other layers sit after the rows instead of over them */
+#visor-app #vv-editor #vt-tracks .v10-strip{position:relative !important;bottom:auto !important}
+
+/* Empty project: a prompt instead of a fake clip */
+#visor-app #vv-editor #vt-tracks .v15-empty-main{position:absolute;inset:5px 8px;display:flex;align-items:center;justify-content:center;border:1px dashed rgba(255,255,255,.18);border-radius:6px;color:#8f9bb0;font-size:12px;pointer-events:none}
+
+/* Moving a main clip onto another video track */
+#visor-app #vv-editor #vt-tracks .v15-lift-target.v8-drop-target{background:rgba(75,140,247,.14);outline:1px dashed #4b8cf7;outline-offset:-2px}
+
+/* Tracking blur range fields */
+#visor-app #vv-editor .v15-track-range{gap:8px;margin:8px 0}
+#visor-app #vv-editor .v15-track-range label{flex:1}
+/* Gap left on the main track (for example after moving a clip up to V2) */
+#visor-app #vv-editor #vt-tracks .vt-block.v15-gap{background:repeating-linear-gradient(135deg,#1c1c1d 0 6px,#252526 6px 12px) !important;border:1px dashed #444445 !important;color:#8f9bb0 !important}
+#visor-app #vv-editor #vt-tracks .vt-block.v15-gap .v5-filmstrip,#visor-app #vv-editor #vt-tracks .vt-block.v15-gap img{display:none !important}
+/* Locked item panel */
+#visor-app #vv-editor .v15-locked-note{margin:0 0 10px;padding:8px 10px;border-radius:6px;background:rgba(255,211,77,.12);color:#e9c46a;font-size:12px}
+
+/* ---------- Phase 3 ---------- */
+/* Compact panel header: ← and the panel's name on one row */
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-head{display:flex;align-items:center;gap:6px;margin:0 0 10px}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-head h3{margin:0;font-size:15px}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-back{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;min-width:28px;padding:0;border-radius:7px;border:1px solid transparent;background:transparent}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-back:hover{background:rgba(31,122,224,.1);border-color:rgba(31,122,224,.25)}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-back svg{width:16px;height:16px}
+/* Number box beside a slider */
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-slider{display:flex;align-items:center;gap:8px;width:100%;margin-top:2px}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-slider input[type=range]{flex:1;min-width:0}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) input.v15-num{width:58px;flex:none;padding:2px 4px;font-size:11.5px;text-align:right}
+/* Round 4, Phase L (P-2): label, slider and number on one row */
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) label.v15-has-num{display:flex;align-items:center;gap:6px;min-height:30px;line-height:1.25}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) label.v15-has-num > .v15-slider{flex:0 0 58%;width:auto;margin-top:0;margin-left:auto}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) label.v15-has-num > .v17-keys{flex:none}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) label.v15-has-num + label.v15-has-num{margin-top:2px}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) label.v15-has-num > output{display:none}
+/* Clip panel sections */
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-section{border:1px solid rgba(127,140,160,.25);border-radius:8px;padding:6px 10px 10px;margin:0 0 10px}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-section > summary{cursor:pointer;font-weight:600;font-size:12.5px;padding:4px 0}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-subhead{font-size:11.5px;font-weight:600;margin:8px 0 2px;opacity:.75}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-clip-name{font-size:11.5px;opacity:.7;margin:-4px 0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-hint{font-size:12px;opacity:.8;margin:4px 0 8px}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-row2{gap:6px}#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-row2 button{flex:1}
+/* Fade handles and ramps on timeline blocks */
+#visor-app #vv-editor #vt-tracks .v15-ramp{position:absolute;top:0;bottom:0;pointer-events:none;z-index:4}
+#visor-app #vv-editor #vt-tracks .v15-ramp.in{left:0;background:linear-gradient(to top right,rgba(0,0,0,.55) 50%,transparent 50%)}
+#visor-app #vv-editor #vt-tracks .v15-ramp.out{right:0;background:linear-gradient(to top left,rgba(0,0,0,.55) 50%,transparent 50%)}
+#visor-app #vv-editor #vt-tracks .v15-fade{position:absolute;top:1px;width:10px;height:10px;border-radius:50%;background:#fff;border:1px solid rgba(0,0,0,.4);cursor:ew-resize;z-index:7;opacity:0;transition:opacity .12s}
+#visor-app #vv-editor #vt-tracks .vt-block:hover .v15-fade,#visor-app #vv-editor #vt-tracks .vt-block.selected .v15-fade,#visor-app #vv-editor #vt-tracks .v15-fade.on{opacity:1}
+#visor-app #vv-editor #vt-tracks .v15-fade.in{left:-5px}#visor-app #vv-editor #vt-tracks .v15-fade.out{right:-5px}
+/* Toast for confirmations */
+#v15-toast{position:fixed;left:50%;top:104px;transform:translate(-50%,-8px);z-index:9998;padding:8px 14px;border-radius:8px;background:#111112;color:#fff;font:500 12.5px 'DM Sans',sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;max-width:min(560px,90vw);text-align:center}
+#v15-toast.show{opacity:1;transform:translate(-50%,0)}
+/* The editor tabs stay on one row (they scroll sideways if the window is very narrow) */
+#visor-app #vv-editor .ed-tabs{flex-wrap:nowrap !important;overflow-x:auto;scrollbar-width:none}
+#visor-app #vv-editor .ed-tabs::-webkit-scrollbar{display:none}
+#visor-app #vv-editor .ed-tabs button{flex:none;white-space:nowrap}
+
+/* ---------- Phase 4 ---------- */
+/* Same blur strength in preview and export (both relative to the canvas width) */
+#visor-app #vv-editor .ed-layer[data-kind=blur]{-webkit-backdrop-filter:blur(1.5cqw);backdrop-filter:blur(1.5cqw)}
+/* Cover colour swatches */
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-swatches{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 10px}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-swatch{width:24px;height:24px;min-width:24px;padding:0;border-radius:6px;border:1px solid rgba(127,140,160,.45)}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-swatch.on{outline:2px solid #4b8cf7;outline-offset:2px}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-colour{display:inline-flex;align-items:center;gap:6px;font-size:11.5px}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-colour input[type=color]{width:30px;height:24px;padding:0;border:0;background:none}
+/* Speed presets */
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 10px}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;min-width:0;font-size:11px;border-radius:7px}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-tile svg{width:100%;max-width:60px;height:28px}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-tile path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-tile.on{outline:2px solid #4b8cf7;outline-offset:-2px;color:#1f7ae0}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-row{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:12px}
+#visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) .v15-speed-row strong{flex:1}
+
+/* Phase 5: caption styles. P = body #vv-editor .v15-cap:is(#v15z,[data-cs]) outranks the older caption rules. */
+body #vv-editor .v15-cap:is(#v15z,[data-cs]){color:var(--cs-text,#fff);font-weight:600;line-height:1.25;text-shadow:0 .05em .22em #000b}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])>span{background:transparent;color:inherit;padding:.14em .4em;border-radius:.3em;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-shadow:inherit}
+body #vv-editor .v15-cap:is(#v15z,[data-cs]) b,body #vv-editor .v15-cap:is(#v15z,[data-cs]) .current{font-weight:inherit;color:inherit;background:none;padding:0;border-radius:0;text-shadow:inherit;text-transform:inherit}
+body #vv-editor .v15-cap:is(#v15z,[data-cs]) .tw-rest{visibility:hidden;font-style:normal}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=clean]{text-shadow:0 .05em .25em #000d,0 0 .08em #0009}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=boxed]{text-shadow:none}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=boxed]>span{background:#fff;color:#232324;padding:.22em .6em;border-radius:.45em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=boxed] .current{color:var(--cs-accent)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=word]{font-weight:800;text-transform:uppercase;letter-spacing:.01em;text-shadow:0 .06em .3em #000d}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=word]>span{font-size:1.6em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=word] .current{color:var(--cs-text)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=karaoke]{font-weight:700}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=karaoke] .spoken{color:var(--cs-accent)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=karaoke] .current{background:linear-gradient(90deg,var(--cs-accent) calc(var(--p,0)*100%),var(--cs-text) 0);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 .05em .12em #000b)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=editorial]{font-style:italic;font-weight:400;text-shadow:0 .05em .3em #000c}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=subtitle]{font-weight:500;text-shadow:none}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=subtitle]>span{background:#000c;border-radius:.12em;padding:.08em .45em;font-size:.88em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=pop]{font-weight:800}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=pop] .current{display:inline-block;color:var(--cs-accent);transform:scale(1.22);margin:0 .14em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=outline]{font-weight:900;text-transform:uppercase;-webkit-text-stroke:.1em #000;paint-order:stroke fill;text-shadow:0 .07em 0 #000}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=outline] .current{color:var(--cs-accent)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=highlighter]{font-weight:700}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=highlighter] .current{background:linear-gradient(var(--cs-accent),var(--cs-accent)) no-repeat 0 50%/calc(var(--p,0)*100%) 100%;padding:0 .14em;border-radius:.16em;text-shadow:none}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=twotone]{font-weight:500}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=twotone] .key{color:var(--cs-accent);font-weight:800}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=typewriter]{font-weight:500;text-shadow:none}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=typewriter]>span{background:#111d;padding:.16em .5em;border-radius:.2em}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=neon]{color:var(--cs-accent);font-weight:700;text-shadow:0 0 .06em #fffa,0 0 .25em var(--cs-accent),0 0 .6em var(--cs-accent)}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=neon] .current{color:#fff}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-plate="0"]>span{background:transparent}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-plate="0"]{text-shadow:0 .05em .25em #000d}
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-cs=boxed][data-plate="0"]>span{color:var(--cs-text)}
+#vv-editor .v15-cap-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+#vv-editor .v15-cap-tile{display:flex;flex-direction:column;align-items:stretch;padding:0;overflow:hidden;gap:0;border-radius:8px;min-width:0}
+#vv-editor .v15-cap-tile.active{border:2px solid var(--v-purple);}
+#vv-editor .v15-cap-art{display:grid;place-items:center;height:46px;background:linear-gradient(135deg,#444445,#232324);overflow:hidden}
+#vv-editor .v15-cap-tile small{padding:5px 4px;font-size:10.5px;color:var(--v-ink);text-align:center}
+body #vv-editor .v15-cap:is(#v15z,[data-cs]).v15-cap-thumb{font-size:12.5px;white-space:nowrap;display:block;text-align:center;pointer-events:none}
+#vv-editor #v15-cap-colours{margin:8px 0}
+#vv-editor #v15-cap-colours .v15-label{font-size:11px;color:var(--v-sub)}
+#vv-editor #v15-cap-colours .v15-swatches{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0 4px}
+#vv-editor #v15-cap-colours .v15-swatch{width:22px;height:22px;padding:0;border-radius:50%;border:1px solid #0003}
+#vv-editor #v15-cap-colours .v15-swatch.active{outline:2px solid var(--v-purple);outline-offset:2px}
+#vv-editor #v15-cap-colours input[type=color]{width:28px;height:24px;padding:0;border:1px solid var(--v-border);border-radius:5px;background:none}
+#vv-editor #v15-cap-colours .v15-inline{display:flex;align-items:center;justify-content:space-between;color:var(--v-ink)}
