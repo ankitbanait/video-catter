@@ -65,13 +65,14 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
     const frame = require('./frame.cjs').frame(filmData.shape), { W, H } = frame;
     // A pack page is downloaded code, so it gets its own in-memory session that can read only its own pack, the app's
     // fonts and this film's pictures: no internet, no other files on the computer, no camera, microphone or screen.
-    const win = new BrowserWindow({ width: W, height: H, useContentSize: true, enableLargerThanScreen: true, show: false, backgroundColor: '#000000', webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, backgroundThrottling: false, offscreen: true, javascript: true, partition: 'vc-style-render' } });
+    const RS = require('../engines/render-scale.cjs'), k = RS.renderScale(W, H), { vw, vh } = RS.windowSize(W, H, k);
+    const win = new BrowserWindow({ width: vw, height: vh, useContentSize: true, enableLargerThanScreen: true, show: false, backgroundColor: '#000000', webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, backgroundThrottling: false, offscreen: RS.offscreen(k), javascript: true, partition: 'vc-style-render' } });
     containPage(win.webContents.session, [pack.dir, fontsDir], filmData.shots.flatMap(s => s.images.map(im => im.src)));
     win.webContents.setAudioMuted(true);
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', e => e.preventDefault());
     await win.loadURL(pathToFileURL(path.join(pack.dir, pack.style.engine?.page || 'engine/film.html')).href);
-    win.webContents.enableDeviceEmulation({ screenPosition: 'desktop', screenSize: { width: W, height: H }, viewSize: { width: W, height: H }, deviceScaleFactor: 1, scale: 1 });
+    win.webContents.enableDeviceEmulation({ screenPosition: 'desktop', screenSize: { width: vw, height: vh }, viewSize: { width: vw, height: vh }, deviceScaleFactor: k, scale: 1 });
     win.webContents.setFrameRate(60);
     const info = await win.webContents.executeJavaScript(`VVStyle.load(${JSON.stringify(filmData)})`);
     return { win, info, W, H };
@@ -97,8 +98,7 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
                 if (cancelled()) { p.kill('SIGKILL'); return; }
                 await page.win.webContents.executeJavaScript(`VVStyle.seek(${(f0 + k) / fps})`);
                 page.win.webContents.invalidate();
-                let img = await page.win.webContents.capturePage({ x: 0, y: 0, width: page.W, height: page.H });
-                const size = img.getSize(); if (size.width !== page.W || size.height !== page.H) img = img.resize({ width: page.W, height: page.H });
+                let img = await require('../engines/render-scale.cjs').capture(page.win.webContents, page.W, page.H);
                 if (f0 + k === thumbAt) thumb = img.resize({ width: 320 }).toJPEG(72);
                 if (failed) throw failed;
                 if (!p.stdin.write(img.toBitmap())) await new Promise(r => p.stdin.once('drain', r));

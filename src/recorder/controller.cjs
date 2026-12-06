@@ -141,6 +141,7 @@ class RecorderController {
   async finish(info){
     if(!this.file)throw Error('No recording is available.');this.phase='processing';this.show();this.stopControls();
     if(Number.isFinite(info?.cameraDelay))this.cameraDelay=Math.max(-2,Math.min(2,info.cameraDelay));
+    /* 0.15.1: the sizes and frame rates the screen and camera really delivered, numbers only */{const num=v=>Number.isFinite(v)&&v>=0&&v<100000?Math.round(v*100)/100:null,track=t=>t&&typeof t==='object'?{width:num(t.width),height:num(t.height),frameRate:num(t.frameRate)}:null,t=info?.tracks;if(t&&typeof t==='object')this.ctx.log?.('recording-tracks',{screen:track(t.screen),camera:track(t.camera),mime:typeof t.mime==='string'?t.mime.slice(0,60):''});}
     const output=this.file.replace(/\.webm$/,this.config.kind==='voice'?'.m4a':'.mp4');
     try{
       await this.write;if(this.writeError){const e=this.writeError;this.writeError=null;throw Error('Part of the recording could not be written to disk ('+(e.code||e.message)+'). Check that the disk has space.');}

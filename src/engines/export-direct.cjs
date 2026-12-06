@@ -151,4 +151,19 @@ function padColour(bitmap, width, height, asset, fit) {
   return '0x' + hex(bitmap[i + 2]) + hex(bitmap[i + 1]) + hex(bitmap[i]); // BGRA → RGB
 }
 
-module.exports = { plan, feed, decodeArgs, psnr, padColour, placeFilter, plainClip };
+// 0.15.1: the lowest PSNR of any 64-pixel tile. A whole-frame PSNR can stay high when only a small part is wrong (a caption,
+// a title or a camera circle missing from the graphics layer, as on Windows), so overlay checks need this as well.
+function worstTile(a, b, width, height, tile = 64) {
+  let worst = 99;
+  for (let ty = 0; ty < height; ty += tile) for (let tx = 0; tx < width; tx += tile) {
+    let sum = 0, n = 0;
+    for (let y = ty; y < Math.min(height, ty + tile); y += 2) for (let x = tx; x < Math.min(width, tx + tile); x += 2) {
+      const i = (y * width + x) * 4;
+      for (let k = 0; k < 3; k++) { const d = a[i + k] - b[i + k]; sum += d * d; } n += 3;
+    }
+    if (n) { const mse = sum / n, q = mse === 0 ? 99 : 10 * Math.log10(255 * 255 / mse); if (q < worst) worst = q; }
+  }
+  return worst;
+}
+
+module.exports = { plan, feed, decodeArgs, psnr, worstTile, padColour, placeFilter, plainClip };

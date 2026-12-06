@@ -121,7 +121,7 @@ async function run(ctx) {
     try { out('eval', { result: await win.webContents.executeJavaScript(await fs.readFile(process.env.VV_BENCH_EVAL, 'utf8')) }); } catch (e) { out('eval', { failed: String(e.message).slice(0, 400) }); }
   }
   const assets = {};
-  if (only.some(x => ['import', 'export', 'transitions', 'effects', 'queue', 'webm', 'fade', 'speed', 'captions', 'keyframes', 'chapters'].includes(x))) {
+  if (only.some(x => ['import', 'export', 'transitions', 'effects', 'queue', 'webm', 'fade', 'speed', 'captions', 'portrait', 'keyframes', 'chapters'].includes(x))) {
     for (const [key, file] of [['screen', exportSource || screen], ['phone', phone], ['cover', cover]]) {
       try {
         const [a, ms] = await timed(() => register(file));
@@ -191,6 +191,14 @@ async function run(ctx) {
     const luma = async t => { const b = await exec(ffmpeg, ['-v', 'error', '-ss', String(t), '-i', target, '-frames:v', '1', '-vf', 'scale=1:1,format=gray', '-f', 'rawvideo', '-']); return b[0]; };
     const edge = async () => { const b = await exec(ffmpeg, ['-v', 'error', '-ss', '5', '-i', target, '-frames:v', '1', '-vf', 'crop=iw*0.05:ih:0:0,scale=1:1,format=gray', '-f', 'rawvideo', '-']); return b[0]; };
     out('fade', { lumaAt0_1s: await luma(.1), lumaAt1s: await luma(1), lumaAt5s: await luma(5), leftEdgeAt5s_cropped: await edge() });
+  }
+  if (only.includes('portrait') && assets.screen) {
+    // 0.15.1: a 9:16 export taller than the screen (Windows shrinks such a window to the screen). One frame is saved as PNG.
+    const a = assets.screen, tuning = process.env.VV_BENCH_TUNING ? JSON.parse(process.env.VV_BENCH_TUNING) : {};
+    const state = { clips: [{ id: 'p1', asset: a.id, name: a.name, kind: 'video', start: 0, end: 4, limit: a.duration }], assets: [a], elements: [{ id: 'e1', kind: 'title', text: 'Bottom title', font: 'DM Sans', size: 20, colour: '#ffffff', x: 50, y: 90, width: 60, start: 0, end: 4 }], transcript: [], zooms: [], overlays: [], audioClips: [], time: 0, selected: 0, ratio: '9/16', speed: 1, audio: { voice: 100, music: 20 }, captions: false };
+    const target = path.join(dir, 'portrait.mp4'); const r = await job(() => runExport(state, { format: 'MP4', resolution: '1080p', fps: 30, tuning }, async () => target));
+    await exec(ffmpeg, ['-v', 'error', '-y', '-ss', '2', '-i', target, '-frames:v', '1', path.join(dir, 'portrait.png')]);
+    out('portrait', { frame: path.join(dir, 'portrait.png'), window: r?.timing?.window, direct: r?.timing?.direct });
   }
   if (only.includes('captions') && assets.screen) {
     // Each caption style through the real export window; one frame per style is saved as PNG for inspection.
