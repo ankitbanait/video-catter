@@ -31,7 +31,7 @@ const attempt = async (name, fn) => { try { await fn(); } catch (e) { failed++; 
   await attempt('pdfThumb', async () => { const png = await helper.pdfThumb(pdf); const m = png && await sharp(png).metadata(); check('PDF thumbnail', !!m && m.width === 240, m && { width: m.width }); });
   await attempt('ocr', async () => {
     const dest = path.join(dir, 'test-ocr.txt'); await run(['ocr', pdf, dest]); const text = await fs.readFile(dest, 'utf8');
-    check('OCR reads the rendered pages', /Video\s*Visor/i.test(text) && /Second/i.test(text), text.slice(0, 160));
+    check('OCR reads the rendered pages', /Video\s*Catter/i.test(text) && /Second/i.test(text), text.slice(0, 160));
   });
   await attempt('protect / unlock', async () => {
     const locked = path.join(dir, 'locked.pdf'), open = path.join(dir, 'open.pdf');
