@@ -4,6 +4,15 @@ Local desktop video editor, screen recorder and file tools for macOS (Electron 4
 
 ## Download and install
 
+**Newest version for each system** (direct downloads):
+
+| System | Version | Download |
+|---|---|---|
+| Mac, Apple silicon (M1 or later), macOS 14+ | 0.15.0 | [Video.Catter-0.15.0-arm64.dmg](https://github.com/ankitbanait/video-catter/releases/download/v0.15.0/Video.Catter-0.15.0-arm64.dmg) |
+| Windows 10 or 11, 64-bit | 0.15.1 | [Video-Catter-0.15.1-win-x64-setup.exe](https://github.com/ankitbanait/video-catter/releases/download/v0.15.1/Video-Catter-0.15.1-win-x64-setup.exe) (installer) or [Video-Catter-0.15.1-win-x64.zip](https://github.com/ankitbanait/video-catter/releases/download/v0.15.1/Video-Catter-0.15.1-win-x64.zip) (portable) |
+
+All versions and their notes are on the [Releases](https://github.com/ankitbanait/video-catter/releases) page.
+
 **Quickest (Mac):** open Terminal, paste this line and press Return. It downloads the newest release, puts Video Catter in Applications and opens it, with no security warning to click through:
 
 ```bash
@@ -33,7 +42,7 @@ The script is [`install.sh`](install.sh) in this repository: it installs only Vi
 
 ### Windows (preview)
 
-Download **Video-Catter-…-win-x64-setup.exe** from [Releases](https://github.com/ankitbanait/video-catter/releases/latest) (or the portable **…-win-x64.zip**) and run it. The installer is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": click **More info → Run anyway**.
+Download **Video-Catter-0.15.1-win-x64-setup.exe** from the table above (or the portable **…-win-x64.zip**) and run it. The installer is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": click **More info → Run anyway**.
 
 Windows 10 or 11, 64-bit. Every tool is on Windows too: the editor, recording, Screenshot, export, captions and all file tools. Background removal, text from images (OCR), PDF to image, PDF compress / protect / unlock / repair, PDF summary / compare / markdown and tracking blur use Windows versions (pdf.js, Tesseract, qpdf, an IS-Net cut-out model) in place of the macOS helper, so results can differ slightly from the Mac.
 Everything runs on your computer: recordings, edits and file tools stay local.
