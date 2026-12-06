@@ -13,7 +13,9 @@ const home = os.homedir();
 const session = randomBytes(4).toString('hex');
 let root = null, version = '?', queue = Promise.resolve();
 
-const tidy = s => String(s ?? '').split(home).join('~');
+// The home folder becomes "~" however it is written: as is, with "/" (Windows), and escaped inside JSON ("C:\\Users\\Name").
+const homeForms = [...new Set([home, home.replace(/\\/g, '/'), JSON.stringify(home).slice(1, -1)])].filter(h => h.length > 1).sort((a, b) => b.length - a.length);
+const tidy = s => homeForms.reduce((t, h) => t.split(h).join('~'), String(s ?? ''));
 function system() {
   const cpu = os.cpus()[0]?.model || os.arch();
   return { session, version, platform: process.platform, macOS: process.platform === 'darwin' ? process.getSystemVersion?.() : undefined, os: os.release(), osVersion: os.version?.() || '', arch: os.arch(), chip: cpu,
@@ -95,7 +97,7 @@ function hider() {
   const map = new Map(), EXT = 'mp4|mov|m4v|webm|mkv|avi|mpe?g|mts|mp3|wav|m4a|aac|flac|ogg|aiff?|png|jpe?g|webp|gif|heic|tiff?|pdf|srt|vtt|txt|docx?|pptx?|xlsx?';
   const name = new RegExp('(^|["\'/\\\\\\s(\\[])([^"\'/\\\\\\n(,]*?\\.(?:' + EXT + '))(?=["\'\\s),:\\]]|$)', 'gim');
   // Folders go first (home, other drives, Windows paths), then each file name.
-  return s => String(s).replace(/~\/[^"\n]*\//g, '~/…/').replace(/\/(?:Users|Volumes|private|tmp|mnt|media|home)\/[^"\n]*\//g, '/…/').replace(/[A-Za-z]:\\(?:[^"\n\\]+\\)+/g, 'C:\\…\\').replace(name, (m, pre, f) => {
+  return s => String(s).replace(/~\/[^"\n]*\//g, '~/…/').replace(/\/(?:Users|Volumes|private|tmp|mnt|media|home)\/[^"\n]*\//g, '/…/').replace(/~\\{1,2}(?:[^"\n\\]+\\{1,2})+/g, '~/…/').replace(/[A-Za-z]:\\{1,2}(?:[^"\n\\]+\\{1,2})+/g, '…/').replace(name, (m, pre, f) => {
     const ext = f.split('.').pop().toLowerCase(), key = f.trim(); if (!map.has(key)) map.set(key, 'file-' + (map.size + 1) + '.' + ext); return pre + map.get(key);
   });
 }

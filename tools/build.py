@@ -13,6 +13,7 @@ The Dev build is named "Video Catter Dev", has its own bundle id and keeps its p
 
 Run tools/restore_from_dmg.py once first to fill vendor/.
 """
+import hashlib
 import json
 import re
 import os
@@ -221,6 +222,35 @@ def rename_bundle(app, info, new):
             plistlib.dump(helper, f)
 
 
+def build_lift(target):
+    """Security (Dec 2026): the Styles subject-lift tool is built here and signed with the app, instead of being a program
+    inside a downloaded Styles pack. Compiled once per source change (arm64 + x86_64) and cached in dist/.cache."""
+    swift = os.path.join(ROOT, "styles-src", "paper-collage", "tools", "lift.swift")
+    if not os.path.isfile(swift):
+        return
+    with open(swift, "rb") as f:
+        key = hashlib.sha256(f.read()).hexdigest()[:16]
+    cache = os.path.join(ROOT, "dist", ".cache", "lift-" + key)
+    if not os.path.isfile(cache):
+        os.makedirs(os.path.dirname(cache), exist_ok=True)
+        parts = []
+        try:
+            for arch in ("arm64", "x86_64"):
+                out = cache + "-" + arch
+                subprocess.run(["xcrun", "swiftc", "-O", "-target", arch + "-apple-macos14", swift, "-o", out], check=True)
+                parts.append(out)
+            subprocess.run(["lipo", "-create", *parts, "-output", cache], check=True)
+        except (OSError, subprocess.CalledProcessError) as e:
+            print("lift tool not built (" + str(e) + "); \"lift\" cut-outs will be unavailable in this build")
+            return
+        finally:
+            for p in parts:
+                if os.path.exists(p):
+                    os.remove(p)
+    shutil.copyfile(cache, target)
+    os.chmod(target, 0o755)
+
+
 def main():
     release, make_dmg = "--release" in sys.argv, "--dmg" in sys.argv
     identity, profile = arg("--identity"), arg("--notarize")
@@ -281,6 +311,7 @@ def main():
 
     for tool in ("native-bin", "speech"):
         subprocess.run(["ditto", os.path.join(vendor, "resources", tool), os.path.join(res, tool)], check=True)
+    build_lift(os.path.join(res, "native-bin", "lift"))
 
     plist_path = os.path.join(app, "Contents", "Info.plist")
     with open(plist_path, "rb") as f:
@@ -331,7 +362,12 @@ def main():
             subprocess.run(["xcrun", "notarytool", "submit", dmg, "--keychain-profile", profile, "--wait"], check=True)
             subprocess.run(["xcrun", "stapler", "staple", dmg], check=True)
             subprocess.run(["xcrun", "stapler", "staple", app], check=True)
-        print("built", os.path.relpath(dmg, ROOT))
+        # install.sh refuses a download it cannot check, so every release carries SHA256SUMS (upload it with the .dmg)
+        with open(dmg, "rb") as f:
+            digest_dmg = hashlib.sha256(f.read()).hexdigest()
+        with open(os.path.join(dist, "SHA256SUMS"), "w") as f:
+            f.write("%s  %s\n" % (digest_dmg, os.path.basename(dmg)))
+        print("built", os.path.relpath(dmg, ROOT), "and dist/SHA256SUMS")
 
 
 if __name__ == "__main__":

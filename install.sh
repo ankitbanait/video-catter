@@ -52,14 +52,13 @@ else
   DMG="$WORK/$(basename "$URL")"
   say "Downloading $(basename "$URL") ..."
   curl -fL --progress-bar -o "$DMG" "$URL" || fail "the download did not finish. Run the same command again to retry"
-  if [ -n "$SUMS_URL" ]; then
-    WANT="$(curl -fsSL "$SUMS_URL" | grep -F "$(basename "$URL")" | awk '{print $1}' | head -n 1)"
-    HAVE="$(shasum -a 256 "$DMG" | awk '{print $1}')"
-    if [ -n "$WANT" ]; then
-      [ "$WANT" = "$HAVE" ] || fail "the download does not match the release (expected $WANT, got $HAVE). Nothing was installed"
-      say "Download checked: it matches the release."
-    fi
-  fi
+  # The download must match the release's SHA256SUMS. A release without one, or without a line for this file, is not installed.
+  [ -n "$SUMS_URL" ] || fail "the newest release has no SHA256SUMS file, so the download cannot be checked. Nothing was installed"
+  WANT="$(curl -fsSL "$SUMS_URL" | grep -F "$(basename "$URL")" | awk '{print $1}' | head -n 1)"
+  HAVE="$(shasum -a 256 "$DMG" | awk '{print $1}')"
+  [ -n "$WANT" ] || fail "the release's SHA256SUMS has no line for $(basename "$URL"), so the download cannot be checked. Nothing was installed"
+  [ "$WANT" = "$HAVE" ] || fail "the download does not match the release (expected $WANT, got $HAVE). Nothing was installed"
+  say "Download checked: it matches the release."
 fi
 
 say "Opening the disk image..."

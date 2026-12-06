@@ -30,6 +30,13 @@ const DIST = path.join(__dirname, '..', 'dist-styles');
     const none = createPacks({ dir: path.join(home, 'none'), feed: '' });
     ok(/not published yet/.test((await none.status()).error), 'no download address: says Styles are not published yet');
 
+    // a pinned list: only a list whose SHA-256 is pinned is used
+    const listHash = crypto.createHash('sha256').update(await fsp.readFile(path.join(DIST, 'styles-manifest.json'))).digest('hex');
+    const wrongPin = createPacks({ dir: path.join(home, 'pinned-wrong'), feed, pins: ['0'.repeat(64)] });
+    ok(/has changed since this version/.test((await wrongPin.status()).error || ''), 'pinned: a list that does not match the pin is refused');
+    const rightPin = createPacks({ dir: path.join(home, 'pinned-right'), feed, pins: [listHash] });
+    ok((await rightPin.status()).available.length === 1, 'pinned: the list that matches the pin is used');
+
     const packs = createPacks({ dir: path.join(home, 'styles'), feed });
     const st = await packs.status();
     ok(st.available.length === 1 && st.available[0].id === 'paper-collage' && st.available[0].installed === null && st.available[0].size === entry.size, 'status: Paper collage listed, not installed, with its size');
@@ -47,7 +54,7 @@ const DIST = path.join(__dirname, '..', 'dist-styles');
     ok(ranges.includes(big.url + '@' + partial), 'second try asks only for the rest (Range: bytes=' + partial + '-)');
     ok(seen.length > 2 && seen.at(-1) === entry.size, 'progress reported up to the full size');
     ok(rec.version === entry.version && fs.existsSync(path.join(rec.dir, 'engine', 'collage.js')), 'installed into its own folder');
-    const lift = path.join(rec.dir, 'bin', 'lift'); ok(!fs.existsSync(lift) || (fs.statSync(lift).mode & 0o111) !== 0, 'the lift tool is executable');
+    ok(!fs.existsSync(path.join(rec.dir, 'bin')) || fs.readdirSync(path.join(rec.dir, 'bin')).every(n => (fs.statSync(path.join(rec.dir, 'bin', n)).mode & 0o111) === 0), 'nothing in a downloaded pack is made runnable');
     ok(!fs.existsSync(path.join(home, 'styles', 'downloads', 'paper-collage-' + entry.version)), 'download folder cleaned up');
     for (const f of entry.files) { const h = crypto.createHash('sha256').update(await fsp.readFile(path.join(rec.dir, f.path))).digest('hex'); if (h !== f.sha256) { ok(false, 'installed file matches: ' + f.path); break; } }
     ok(true, 'every installed file matches its SHA-256');

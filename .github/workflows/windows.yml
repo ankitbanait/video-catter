@@ -11,14 +11,18 @@ on:
     tags: ['v*']
     branches: [main]
     paths: ['src/**', 'package.json', 'electron-builder.yml', 'build/**', 'tools/win_tools_test.cjs', '.github/workflows/windows.yml']
+# Security: the build (which installs packages and downloads tools) can only read the repository. Only the small
+# release job below can change a release, and it runs no package code.
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -164,15 +168,35 @@ jobs:
             smoke/
           if-no-files-found: warn
 
+  release:
+    needs: build
+    if: success() && (github.event_name == 'push' || inputs.release != '')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Video-Catter-windows
+          path: out
+
       - name: Attach the Windows files to the release
-        if: success() && (github.event_name == 'push' || inputs.release != '')
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+          INPUT_RELEASE: ${{ inputs.release }}
+          SHA: ${{ github.sha }}
         run: |
+          set -euo pipefail
           # a v* tag goes to its own release; a change on main refreshes the current release's Windows files
-          $tag = if ('${{ github.ref_type }}' -eq 'tag') { '${{ github.ref_name }}' } elseif ('${{ github.event_name }}' -eq 'push') { 'v' + (Get-Content package.json | ConvertFrom-Json).version } else { '${{ inputs.release }}' }
-          Copy-Item smoke/screenshot.png "dist-win/Video-Catter-windows-start-up.png"
-          gh release view $tag --repo ${{ github.repository }} | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw "Release $tag does not exist yet: publish it first, then run this again" }
-          gh release upload $tag (Get-ChildItem dist-win/Video-Catter-*.exe, dist-win/Video-Catter-*.zip, dist-win/Video-Catter-windows-start-up.png).FullName --clobber --repo ${{ github.repository }}
+          if [ "$REF_TYPE" = tag ]; then tag="$REF_NAME"
+          elif [ "$EVENT" = push ]; then tag="v$(gh api "repos/$REPO/contents/package.json?ref=$SHA" --jq .content | base64 -d | jq -r .version)"
+          else tag="$INPUT_RELEASE"; fi
+          case "$tag" in v[0-9]*) ;; *) echo "Not a release tag: $tag"; exit 1 ;; esac
+          gh release view "$tag" --repo "$REPO" > /dev/null || { echo "Release $tag does not exist yet: publish it first, then run this again"; exit 1; }
+          # the artifact keeps its folders: out/dist-win/ (installer and zip) and out/smoke/ (start-up check)
+          cp out/smoke/screenshot.png out/Video-Catter-windows-start-up.png
+          gh release upload "$tag" out/dist-win/Video-Catter-*.exe out/dist-win/Video-Catter-*.zip out/Video-Catter-windows-start-up.png --clobber --repo "$REPO"

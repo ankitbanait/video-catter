@@ -9,8 +9,8 @@
 const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path'), crypto = require('node:crypto'), { execFile } = require('node:child_process');
 const { createPacks } = require('./packs.cjs'), { createJobs } = require('./jobs.cjs'), { createRenderer } = require('./render.cjs'), { preparePicture } = require('./cutout.cjs');
 
-function createStylesHost({ dir, feed, BrowserWindow, ffmpeg, fontsDir, sharp, speechWords, aiAdapter, register, editor, allowed, notify = () => { }, log = () => { }, fetch }) {
-  const packs = createPacks({ dir, feed, fetch, log }), jobs = createJobs({ dir }), renderer = createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir: dir, log });
+function createStylesHost({ dir, feed, pins, liftBin: appLift, BrowserWindow, ffmpeg, fontsDir, sharp, speechWords, aiAdapter, register, editor, allowed, notify = () => { }, log = () => { }, fetch }) {
+  const packs = createPacks({ dir, feed, pins, fetch, log }), jobs = createJobs({ dir }), renderer = createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir: dir, log });
   let busy = null; // one render or plan at a time: { jobId, stage, controller }
   const send = (jobId, data) => notify({ jobId, ...data });
   async function pack(id) { const p = await packs.get(id); if (!p) throw Error('The style "' + id + '" is not downloaded yet. Download it in Styles first.'); return p; }
@@ -99,8 +99,8 @@ function createStylesHost({ dir, feed, BrowserWindow, ffmpeg, fontsDir, sharp, s
       const id = 'img-' + (Object.keys(job.images).length + 1) + '-' + crypto.randomBytes(2).toString('hex');
       let input = file;
       if (!input) { const buf = Buffer.from(String(data || ''), 'base64'); if (buf.length < 100) throw Error('Give the picture as a file path or as base64 data.'); if (buf.length > 20e6) throw Error('That picture is larger than 20 MB.'); input = path.join(folder, id + '-upload.' + (/png/.test(mime || '') ? 'png' : /webp/.test(mime || '') ? 'webp' : 'jpg')); await fsp.writeFile(input, buf); }
-      const liftBin = process.platform === 'darwin' ? path.join((await pack(job.style)).dir, 'bin', 'lift') : null;
-      const r = await preparePicture({ sharp, input, folder, id, mode: cutout, liftBin: liftBin && fs.existsSync(liftBin) ? liftBin : null });
+      // the subject lift tool ships inside the signed app (native-bin/lift); a downloaded pack's own copy is never run
+      const r = await preparePicture({ sharp, input, folder, id, mode: cutout, liftBin: appLift && fs.existsSync(appLift) ? appLift : null });
       const hash = crypto.createHash('sha256').update(await fsp.readFile(r.file)).digest('hex').slice(0, 16);
       job.images[id] = { file: r.file, name: String(name || path.basename(file || id)).slice(0, 80), credit: String(credit || '').slice(0, 300), kind: r.kind, width: r.width, height: r.height, hash };
       if (credit) job.credits = [...new Set([...(job.credits || []), String(credit).slice(0, 300)])];

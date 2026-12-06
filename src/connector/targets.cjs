@@ -12,12 +12,22 @@ const NAME = 'video-visor';
 
 async function readText(file) { try { return await fs.readFile(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; throw e; } }
 async function exists(p) { return fs.access(p).then(() => true, () => false); }
+// Another app's settings file often holds its other connections' keys, so: a symlinked file is written where it
+// points (the link stays), the file keeps its own permissions (a new one is private, 0600), the backup is private,
+// and only the three newest Video Catter backups are kept.
 async function writeSafely(file, text, previous) {
+  file = await fs.realpath(file).catch(() => file);
+  const mode = await fs.stat(file).then(st => st.mode & 0o777, () => 0o600);
   let backup = null;
-  if (previous !== null) { backup = file + '.before-video-visor-' + Date.now(); await fs.writeFile(backup, previous, { flag: 'wx' }); }
+  if (previous !== null) { backup = file + '.before-video-visor-' + Date.now(); await fs.writeFile(backup, previous, { flag: 'wx', mode: 0o600 }); }
   await fs.mkdir(path.dirname(file), { recursive: true });
   const temp = file + '.' + randomUUID() + '.tmp';
-  try { await fs.writeFile(temp, text); await fs.rename(temp, file); } finally { await fs.unlink(temp).catch(() => {}); }
+  try { await fs.writeFile(temp, text, { mode }); await fs.chmod(temp, mode); await fs.rename(temp, file); } finally { await fs.unlink(temp).catch(() => {}); }
+  try {
+    const dir = path.dirname(file), base = path.basename(file) + '.before-video-visor-';
+    const old = (await fs.readdir(dir)).filter(n => n.startsWith(base) && /^\d+$/.test(n.slice(base.length))).sort((x, y) => Number(y.slice(base.length)) - Number(x.slice(base.length)));
+    for (const n of old.slice(3)) await fs.unlink(path.join(dir, n)).catch(() => {});
+  } catch { }
   return backup;
 }
 
@@ -173,4 +183,4 @@ function httpManual(id, url, token, home = os.homedir()) {
   if (id === 'antigravity') return { file: path.join(home, '.gemini', 'config', 'mcp_config.json'), text: JSON.stringify({ mcpServers: { [NAME]: { serverUrl: url, headers: { Authorization: auth } } } }, null, 2) };
   return null;
 }
-module.exports = { httpManual, createTargets, codexBlock, withoutOurs, codexEntry, installCodex, installJson, claudeCodeArgs, tomlString, NAME };
+module.exports = { writeSafely, httpManual, createTargets, codexBlock, withoutOurs, codexEntry, installCodex, installJson, claudeCodeArgs, tomlString, NAME };

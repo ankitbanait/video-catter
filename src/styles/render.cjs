@@ -3,7 +3,7 @@
 // window (Electron's own Chromium), frames go to the bundled ffmpeg as raw pixels, one file per shot.
 // A shot is rendered again only when it, or a shot next to it (the sheets slide over each other), changed.
 // Then the shots are joined, and the voice and the paper sounds are mixed in at -14 LUFS.
-const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path'), crypto = require('node:crypto'), { spawn } = require('node:child_process'), { pathToFileURL } = require('node:url');
+const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path'), crypto = require('node:crypto'), { spawn } = require('node:child_process'), { pathToFileURL, fileURLToPath } = require('node:url');
 
 // The pack's paper sounds, made with ffmpeg (collage-skill tools/sfx.sh, MIT): no downloads, no licences.
 const SFX = {
@@ -48,9 +48,25 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
     return Object.fromEntries(shots.map((s, i) => [s.id, crypto.createHash('sha256').update(JSON.stringify([g, i, [shots[i - 1], timing[shots[i - 1]?.id], picture(shots[i - 1])], [s, timing[s.id], picture(s)], [shots[i + 1], timing[shots[i + 1]?.id], picture(shots[i + 1])]])).digest('hex').slice(0, 16)]));
   }
 
+  function containPage(ses, folders, files) {
+    const roots = folders.map(d => path.resolve(d) + path.sep), exact = new Set(files.map(u => { try { return path.resolve(fileURLToPath(u)); } catch { return ''; } }));
+    const allowed = url => {
+      if (/^(data|blob|devtools):/.test(url)) return true;
+      if (!url.startsWith('file:')) return false;
+      let p; try { p = path.resolve(fileURLToPath(url)); } catch { return false; }
+      return exact.has(p) || roots.some(r => p.startsWith(r));
+    };
+    ses.webRequest.onBeforeRequest((d, cb) => { const ok = allowed(d.url); if (!ok) log('styles: blocked a request from the style page: ' + String(d.url).slice(0, 120)); cb({ cancel: !ok }); });
+    ses.setPermissionRequestHandler((wc, perm, cb) => cb(false));
+    ses.setPermissionCheckHandler(() => false);
+  }
+
   async function openPage(pack, filmData) {
     const frame = require('./frame.cjs').frame(filmData.shape), { W, H } = frame;
-    const win = new BrowserWindow({ width: W, height: H, useContentSize: true, enableLargerThanScreen: true, show: false, backgroundColor: '#000000', webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, backgroundThrottling: false, offscreen: true, javascript: true } });
+    // A pack page is downloaded code, so it gets its own in-memory session that can read only its own pack, the app's
+    // fonts and this film's pictures: no internet, no other files on the computer, no camera, microphone or screen.
+    const win = new BrowserWindow({ width: W, height: H, useContentSize: true, enableLargerThanScreen: true, show: false, backgroundColor: '#000000', webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, backgroundThrottling: false, offscreen: true, javascript: true, partition: 'vc-style-render' } });
+    containPage(win.webContents.session, [pack.dir, fontsDir], filmData.shots.flatMap(s => s.images.map(im => im.src)));
     win.webContents.setAudioMuted(true);
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', e => e.preventDefault());

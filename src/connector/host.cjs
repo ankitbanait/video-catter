@@ -86,11 +86,8 @@ async function installClaude(configFile, entry) {
   }
   if (config.mcpServers !== undefined && (typeof config.mcpServers !== 'object' || config.mcpServers === null || Array.isArray(config.mcpServers))) throw Error('Claude Desktop\'s settings file has an unexpected shape, so it was left untouched. Use "Show manual setup" instead.');
   const next = { ...config, mcpServers: { ...(config.mcpServers || {}), 'video-visor': entry } };
-  let backup = null;
-  if (previous !== null) { backup = configFile + '.before-video-visor-' + Date.now(); await fs.writeFile(backup, previous, { flag: 'wx' }); }
-  await fs.mkdir(path.dirname(configFile), { recursive: true });
-  const temp = configFile + '.' + randomUUID() + '.tmp';
-  try { await fs.writeFile(temp, JSON.stringify(next, null, 2) + '\n'); await fs.rename(temp, configFile); } finally { await fs.unlink(temp).catch(() => {}); }
+  // same safe write as the other assistants' files: keeps the file's permissions and its symlink, private backup
+  const backup = await require('./targets.cjs').writeSafely(configFile, JSON.stringify(next, null, 2) + '\n', previous);
   return { file: configFile, backup };
 }
 module.exports = { createHost, claudeEntry, installClaude };

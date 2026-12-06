@@ -9,7 +9,10 @@
 const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path'), crypto = require('node:crypto');
 const SAFE = /^[a-z0-9][a-z0-9-]{0,40}$/, VERSION = /^\d+\.\d+\.\d+$/;
 
-function createPacks({ dir, feed, fetch: doFetch = globalThis.fetch, log = () => {} }) {
+// `pins` (package.json "stylesFeedSha256") lists the SHA-256 of every Styles download list this version trusts. The
+// file hashes inside a list come from the same GitHub Release as the files, so without the pin they only catch broken
+// downloads; with it, a list that was changed on GitHub (for example by someone who took over the account) is refused.
+function createPacks({ dir, feed, pins = null, fetch: doFetch = globalThis.fetch, log = () => {} }) {
   const packsDir = path.join(dir, 'packs'), downloads = path.join(dir, 'downloads'), installedFile = path.join(dir, 'installed.json');
   let manifest = null, active = null, manifestAt = 0;
   async function installed() { try { const j = JSON.parse(await fsp.readFile(installedFile, 'utf8')); return j && typeof j === 'object' ? j : {}; } catch { return {}; } }
@@ -34,7 +37,9 @@ function createPacks({ dir, feed, fetch: doFetch = globalThis.fetch, log = () =>
     if (!feed) throw Error('Styles downloads are not published yet. Ask for a build with a Styles download address.');
     let res; try { res = await doFetch(feed, { headers: { Accept: 'application/json' } }); } catch (e) { throw plain(e, 'The Styles download list could not be reached. Check your internet connection and try again.'); }
     if (!res.ok) throw Error('The Styles download list could not be read (' + res.status + ').');
-    manifest = checkManifest(JSON.parse(await res.text())); manifestAt = Date.now();
+    const raw = Buffer.from(await res.arrayBuffer());
+    if (pins) { const got = crypto.createHash('sha256').update(raw).digest('hex'); if (!pins.includes(got)) { log('styles: download list not trusted (' + got + ')'); throw Error('The Styles download list has changed since this version of Video Catter was made, so it was not used. Update Video Catter to get the new styles.'); } }
+    manifest = checkManifest(JSON.parse(raw.toString('utf8'))); manifestAt = Date.now();
     return manifest;
   }
 
@@ -84,7 +89,7 @@ function createPacks({ dir, feed, fetch: doFetch = globalThis.fetch, log = () =>
         finished.set(f.path, f.size);
       }
       await fsp.rm(final, { recursive: true, force: true }); await fsp.mkdir(packsDir, { recursive: true }); await fsp.rename(stage, final);
-      for (const f of s.files) if (/^bin\//.test(f.path)) await fsp.chmod(path.join(final, f.path), 0o755).catch(() => { });
+      // nothing in a pack is made runnable: the only program a style used (the subject lift tool) is built into the app
       const inst = await installed(), old = inst[id];
       inst[id] = { version: s.version, dir: final, installedAt: new Date().toISOString(), size: total };
       await saveInstalled(inst);

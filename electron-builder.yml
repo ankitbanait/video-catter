@@ -3,6 +3,8 @@ appId: com.videovisor.desktop
 productName: Video Catter
 electronVersion: 45.2.1
 npmRebuild: false
+# Security: switch off the NODE_OPTIONS and --inspect fuses in the packaged exe (as tools/build.py does on the Mac)
+afterPack: tools/win_fuses.cjs
 directories:
   output: dist-win
   buildResources: build
