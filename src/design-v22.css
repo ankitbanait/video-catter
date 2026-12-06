@@ -433,9 +433,6 @@
 #visor-app #vv-editor :is(#ed-panel,#r5-lib,#r5-insp) [hidden]{display:none!important}
 
 /* Round 4 (Phase D) timeline */
-#visor-app #vv-editor .ed-timeline>.v5-resize::after{content:'';position:absolute;left:50%;top:2px;width:44px;height:4px;margin-left:-22px;border-radius:4px;background:rgb(255 255 255 / 22%);transition:background .12s}
-#visor-app[data-theme=light] #vv-editor .ed-timeline>.v5-resize::after{background:rgb(0 0 0 / 18%)}
-#visor-app #vv-editor .ed-timeline>.v5-resize:hover::after,#visor-app #vv-editor .ed-timeline>.v5-resize:active::after{background:var(--vc-action)}
 #vt-tracks .r4-name{position:relative;z-index:1;display:inline-block;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:4px;background:rgb(10 14 20 / 72%);font-size:11px;line-height:16px}
 html.r4-toast-top #v15-toast{top:var(--vv-toast-top)!important;bottom:auto!important}
 #visor-app #vv-editor #vt-tracks .vt-transition{width:24px;height:24px;top:9px;border-radius:6px;font-size:13px;line-height:22px;z-index:8}

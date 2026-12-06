@@ -1833,11 +1833,15 @@ function splitPlanV26(){cleanSelectionV7();const t=state.time,MIN=SPLIT_MIN_R4,p
  return{plan,why};}
 // Two pieces of a timed item (titles, layers, audio clips, zooms): the second starts at t and plays on from there.
 function cutItemV26(it,t){const a={...it,end:t},b={...it,id:uidV15(),start:t};delete a.fadeOut;delete b.fadeIn;if('sourceIn' in it||it.asset)b.sourceIn=(+it.sourceIn||0)+(t-it.start)*ownSpeedR4(it);return[a,b];}
+let autoSelKeyV26='';
 function splitSelectedV26(){
  if(!selectionV7.length){cleanSelectionV7();}
  if(!selectionV7.length){/* Round 4 (T-6): with nothing selected, Split cuts the main clip under the playhead, like CapCut and Edits */const src=source();if(src.clip&&!src.clip.gap&&src.clip.asset!=='blank'&&state.clips.includes(src.clip))selectionV7=[{type:'video',id:src.clip.id}];}
  if(!selectionV7.length)return notice('Move the playhead over a clip to split it.');
- const {plan,why}=splitPlanV26();
+ let {plan,why}=splitPlanV26();
+ /* the piece kept selected by the last split is a convenience, not a choice: when the playhead has moved off it, cut the clip under the playhead instead */
+ if(!plan.length&&autoSelKeyV26&&autoSelKeyV26===JSON.stringify(selectionV7)&&why.every(w=>w==='outside')){const src=source();if(src.clip&&!src.clip.gap&&src.clip.asset!=='blank'&&state.clips.includes(src.clip)){selectionV7=[{type:'video',id:src.clip.id}];({plan,why}=splitPlanV26());}}
+ autoSelKeyV26='';
  if(!plan.length)return notice(SPLIT_WHY_V26[['max','locked','camera','tracking','short','kind','outside'].find(k=>why.includes(k))||'outside']);
  const t=state.time,next=[],newOverlay={};let count=0;
  transaction(()=>{
@@ -1853,7 +1857,7 @@ function splitSelectedV26(){
   for(const p of plan.filter(p=>p.type==='video')){const i=state.clips.findIndex(c=>c.id===p.id),c=state.clips[i];if(!c)continue;const at=c.start+(t-clipOffsetV17(i)),a={...c,end:at},b={...c,id:uidV15(),start:at,transitionIn:undefined};delete a.fadeOut;delete a.audioFadeOut;delete b.fadeIn;delete b.audioFadeIn;state.clips.splice(i,1,a,b);state.selected=i+1;next.push({type:'video',id:b.id});count++;}
  });
  // the pieces after the cut stay selected, so pressing S again further on keeps cutting the same item
- selectionV7=next;timelineSelection=next[0]?{...next[0]}:null;markSelectionV7();
+ selectionV7=next;autoSelKeyV26=JSON.stringify(next);timelineSelection=next[0]?{...next[0]}:null;markSelectionV7();
  const left=why.length?' '+why.length+' selected item'+(why.length>1?'s were':' was')+' left as is.':'';
  splitPulseVC(t);notice((count===1?'Split at ':'Split '+count+' items at ')+V7.formatTime(t/state.speed)+'.'+left);
 }

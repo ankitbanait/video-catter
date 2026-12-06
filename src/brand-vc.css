@@ -369,3 +369,15 @@
 /* Light theme: the status bar and page background were the older blue-white, not the cream surface */
 #visor-app#visor-app[data-theme=light] #v-status.v-footer { background: var(--vc-bg) !important; border-top-color: var(--vc-line) !important; }
 :root[data-theme=light] body { background: var(--vc-bg); }
+
+/* Narrow preview (window near its 900 px minimum): the three transport groups need ~410 px, so when the preview
+   column (.ed-main, a size container) is under 475 px the play controls take their own line and the time and view
+   controls share the line under it, instead of overlapping. The frame gives up the height of that extra line. */
+@container (max-width: 474px) {
+  #visor-app#visor-app #vv-editor .v10-transport-row { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "mid mid" "left right"; row-gap: 6px !important; }
+  #visor-app#visor-app #vv-editor .v10-transport-middle { grid-area: mid; justify-content: center; }
+  #visor-app#visor-app #vv-editor .v10-transport-left { grid-area: left; min-width: 0; }
+  #visor-app#visor-app #vv-editor .v10-transport-right { grid-area: right; }
+  #visor-app#visor-app #vv-editor .ed-main > .ed-canvas { --v10-chrome: calc(var(--vc-chrome-base, 52px) + 38px); }
+  #visor-app#visor-app #vv-editor.v10-large .ed-main > .ed-canvas { --vc-chrome-base: 96px; }
+}
