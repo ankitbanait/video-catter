@@ -6,7 +6,7 @@
 #
 # What it does, in order:
 #   1. finds the newest Video Catter release on GitHub and downloads its disk image (about 900 MB)
-#   2. checks the download against the release's SHA-256 list, when the release has one
+#   2. checks the download against the release's SHA-256 list (SHA256SUMS) and stops if it does not match
 #   3. copies Video Catter into Applications (your own Applications folder if the main one is not writable)
 #   4. clears the "downloaded from the internet" flag on the copied app, so macOS opens it without the warning
 #      (Video Catter is not signed with a paid Apple developer certificate)
@@ -54,7 +54,8 @@ else
   curl -fL --progress-bar -o "$DMG" "$URL" || fail "the download did not finish. Run the same command again to retry"
   # The download must match the release's SHA256SUMS. A release without one, or without a line for this file, is not installed.
   [ -n "$SUMS_URL" ] || fail "the newest release has no SHA256SUMS file, so the download cannot be checked. Nothing was installed"
-  WANT="$(curl -fsSL "$SUMS_URL" | grep -F "$(basename "$URL")" | awk '{print $1}' | head -n 1)"
+  # GitHub turns spaces in uploaded file names into dots, so a line matches by its name either way.
+  WANT="$(curl -fsSL "$SUMS_URL" | awk -v f="$(basename "$URL")" '{h=$1; n=substr($0, index($0, $2)); sub(/^\*/, "", n); d=n; gsub(/ /, ".", d); if (n == f || d == f) { print h; exit } }')"
   HAVE="$(shasum -a 256 "$DMG" | awk '{print $1}')"
   [ -n "$WANT" ] || fail "the release's SHA256SUMS has no line for $(basename "$URL"), so the download cannot be checked. Nothing was installed"
   [ "$WANT" = "$HAVE" ] || fail "the download does not match the release (expected $WANT, got $HAVE). Nothing was installed"

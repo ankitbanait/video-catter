@@ -14,7 +14,7 @@ The script is [`install.sh`](install.sh) in this repository: it installs only Vi
 
 **By hand:**
 
-1. Download **Video Catter-0.15.0-arm64.dmg** from [Releases](https://github.com/ankitbanait/video-catter/releases/latest).
+1. Download **Video.Catter-0.15.0-arm64.dmg** from [Releases](https://github.com/ankitbanait/video-catter/releases/latest).
 2. Open the DMG and drag **Video Catter** onto **Applications**.
 3. Open Video Catter from Applications. The app is not signed with an Apple Developer ID yet, so macOS blocks the first launch:
    - Click **Done** on the warning (don't move it to the Bin).
