@@ -8,8 +8,8 @@ Local desktop video editor, screen recorder and file tools for macOS (Electron 4
 
 | System | Version | Download |
 |---|---|---|
-| Mac, Apple silicon (M1 or later), macOS 14+ | 0.15.0 | [Video.Catter-0.15.0-arm64.dmg](https://github.com/ankitbanait/video-catter/releases/download/v0.15.0/Video.Catter-0.15.0-arm64.dmg) |
-| Windows 10 or 11, 64-bit | 0.15.1 | [Video-Catter-0.15.1-win-x64-setup.exe](https://github.com/ankitbanait/video-catter/releases/download/v0.15.1/Video-Catter-0.15.1-win-x64-setup.exe) (installer) or [Video-Catter-0.15.1-win-x64.zip](https://github.com/ankitbanait/video-catter/releases/download/v0.15.1/Video-Catter-0.15.1-win-x64.zip) (portable) |
+| Mac, Apple silicon (M1 or later), macOS 14+ | 0.15.2 | [Video.Catter-0.15.2-arm64.dmg](https://github.com/ankitbanait/video-catter/releases/download/v0.15.2/Video.Catter-0.15.2-arm64.dmg) |
+| Windows 10 or 11, 64-bit | 0.15.2 | [Video-Catter-0.15.2-win-x64-setup.exe](https://github.com/ankitbanait/video-catter/releases/download/v0.15.2/Video-Catter-0.15.2-win-x64-setup.exe) (installer) or [Video-Catter-0.15.2-win-x64.zip](https://github.com/ankitbanait/video-catter/releases/download/v0.15.2/Video-Catter-0.15.2-win-x64.zip) (portable) |
 
 All versions and their notes are on the [Releases](https://github.com/ankitbanait/video-catter/releases) page.
 
@@ -23,7 +23,7 @@ The script is [`install.sh`](install.sh) in this repository: it installs only Vi
 
 **By hand:**
 
-1. Download **Video.Catter-0.15.0-arm64.dmg** from [Releases](https://github.com/ankitbanait/video-catter/releases/latest).
+1. Download **Video.Catter-0.15.2-arm64.dmg** from [Releases](https://github.com/ankitbanait/video-catter/releases/latest).
 2. Open the DMG and drag **Video Catter** onto **Applications**.
 3. Open Video Catter from Applications. The app is not signed with an Apple Developer ID yet, so macOS blocks the first launch:
    - Click **Done** on the warning (don't move it to the Bin).
@@ -42,7 +42,7 @@ The script is [`install.sh`](install.sh) in this repository: it installs only Vi
 
 ### Windows (preview)
 
-Download **Video-Catter-0.15.1-win-x64-setup.exe** from the table above (or the portable **…-win-x64.zip**) and run it. The installer is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": click **More info → Run anyway**.
+Download **Video-Catter-0.15.2-win-x64-setup.exe** from the table above (or the portable **…-win-x64.zip**) and run it. The installer is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": click **More info → Run anyway**.
 
 Windows 10 or 11, 64-bit. Every tool is on Windows too: the editor, recording, Screenshot, export, captions and all file tools. Background removal, text from images (OCR), PDF to image, PDF compress / protect / unlock / repair, PDF summary / compare / markdown and tracking blur use Windows versions (pdf.js, Tesseract, qpdf, an IS-Net cut-out model) in place of the macOS helper, so results can differ slightly from the Mac.
 Everything runs on your computer: recordings, edits and file tools stay local.
@@ -84,7 +84,7 @@ Release build (uses the real data folder), with a DMG:
 python3 -I tools/build.py --release --dmg
 ```
 
-A build takes about 10 seconds. Builds are signed ad hoc, which works on this Mac only. To share with colleagues, sign and notarise with the company's Developer ID (once: `xcrun notarytool store-credentials PROFILE`):
+A build takes about 10 seconds. Builds are signed with the "Video Catter Self-Signed" certificate when it is in this Mac's keychain (ad hoc otherwise, or with `--adhoc`), so macOS keeps permissions such as Screen Recording across updates. To skip the first-launch warning for everyone, sign and notarise with the company's Developer ID (once: `xcrun notarytool store-credentials PROFILE`):
 
 ```bash
 python3 -I tools/build.py --release --dmg --identity "Developer ID Application: Company (TEAMID)" --notarize PROFILE

@@ -80,6 +80,8 @@ These rules apply to people and AI assistants working on this code.
 
 - **RunAsNode fuse:** it is still on, because the assistant bridge runs the app as Node. A program already running as the
   same user could use it to act as Video Catter. The fix is to start the bridge as a mode of the app and turn the fuse off.
-- **Signing:** the Mac app is ad-hoc signed (no Developer ID), so macOS cannot fully protect it from other local programs.
+- **Signing:** since 0.15.2 the Mac app is signed with a self-signed certificate ("Video Catter Self-Signed", kept in the
+  builder's keychain), so macOS keeps permissions across updates. It is not a Developer ID: macOS still blocks the first
+  launch, and the app has no hardened runtime or notarisation.
 - **Windows build:** it has no committed lockfile, and some of its downloads (whisper.cpp, qpdf, models) are not pinned
   to a SHA-256 yet.

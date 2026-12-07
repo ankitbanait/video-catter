@@ -5,6 +5,10 @@
     add --harden                        give the Dev build the release fuses (no NODE_OPTIONS / --inspect, asar check)
     add --dmg                           also make a .dmg next to the app
     add --identity "Developer ID Application: Company (TEAMID)"   sign for distribution (hardened runtime)
+    add --adhoc                         sign ad-hoc even when the "Video Catter Self-Signed" certificate is in the keychain
+
+Without --identity, every build is signed with the "Video Catter Self-Signed" certificate when this Mac's keychain has it
+(7 Dec 2026), so macOS keeps permissions such as Screen Recording from one build to the next. Without it: ad-hoc.
     add --notarize PROFILE              with --dmg: notarise with `xcrun notarytool` (keychain profile made once
                                         with `xcrun notarytool store-credentials PROFILE`) and staple the ticket
 
@@ -137,8 +141,26 @@ def set_fuses(app, fuses):
     return bytes(data[start:start + count]).decode()
 
 
-def sign(app, identity):
-    """0.15 (DS-01): with a Developer ID, every binary is signed with the hardened runtime and a timestamp."""
+SELF_SIGNED = "Video Catter Self-Signed"
+
+
+def own_identity():
+    """The SHA-1 of the self-signed certificate in the keychain, or None. Untrusted is expected: it only has to stay the same."""
+    r = subprocess.run(["security", "find-identity", "-p", "codesigning"], capture_output=True, text=True)
+    m = re.search(r'\b([0-9A-F]{40}) "' + re.escape(SELF_SIGNED) + '"', r.stdout)
+    return m.group(1) if m else None
+
+
+def sign(app, identity, own=None):
+    """0.15 (DS-01): with a Developer ID, every binary is signed with the hardened runtime and a timestamp.
+    7 Dec 2026: otherwise the self-signed certificate (`own`), so the app keeps one signer across builds; Apple's
+    timestamp server and the hardened runtime are for Developer ID only, so this signs like ad-hoc with a real key."""
+    if own and not identity:
+        binaries, bundles = macho_files(app)
+        for p in binaries + bundles + [app]:  # inside out, so the helper tools in Resources are signed too
+            subprocess.run(["codesign", "--force", "--sign", own, p], check=True, capture_output=True)
+        subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True, capture_output=True)
+        return
     if not identity:
         # Ad-hoc signature for running on this Mac. Distribution needs a Developer ID + notarisation (DS-01).
         subprocess.run(["codesign", "--force", "--deep", "--sign", "-", app], check=True, capture_output=True)
@@ -255,6 +277,7 @@ def build_lift(target, swift=None, name="lift", macos="14"):
 def main():
     release, make_dmg = "--release" in sys.argv, "--dmg" in sys.argv
     identity, profile = arg("--identity"), arg("--notarize")
+    own = None if identity or "--adhoc" in sys.argv else own_identity()
     vendor = os.path.join(ROOT, "vendor")
     # The runtime shell keeps whatever name it was restored with (older releases were called "Video Visor").
     shells = sorted(n for n in os.listdir(os.path.join(vendor, "runtime")) if n.endswith(".app")) if os.path.isdir(os.path.join(vendor, "runtime")) else []
@@ -336,8 +359,8 @@ def main():
 
     if release or "--harden" in sys.argv:
         print("fuses", set_fuses(app, RELEASE_FUSES))
-    sign(app, identity)
-    print("built", os.path.relpath(app, ROOT), "· version", version, "· signed by " + identity if identity else "· ad-hoc signed")
+    sign(app, identity, own)
+    print("built", os.path.relpath(app, ROOT), "· version", version, "· signed by " + identity if identity else "· signed by " + SELF_SIGNED if own else "· ad-hoc signed")
 
     if make_dmg:
         dmg = os.path.join(dist, "%s-%s-arm64.dmg" % (name, version))
