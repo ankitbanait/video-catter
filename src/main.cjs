@@ -299,19 +299,23 @@ event('storageClean',async(used,opts={})=>{
  event('setExportFolder',async folder=>{if(!folder){exportFolder=null;return null;}if(typeof folder!=='string'||!path.isAbsolute(folder)||!(await fs.stat(folder).then(s=>s.isDirectory()).catch(()=>false)))throw Error('That folder is not available.');exportFolder=folder;return folder;});
  event('revealWorkspace',async()=>{const problem=await shell.openPath(root);if(problem)throw Error(problem);return true;});
  event('tool',async(id,ids,opts)=>job(async()=>{const result=await require('./engines/tools.cjs').processTool({id,assets:ids.map(asset),opts,run,ffmpeg,root,saveDialog,progress,dialog,win,validateOutput,log:logDiagnostic,cancelled:()=>currentJob.cancelled,nativeBin:app.isPackaged?path.join(process.resourcesPath,'native-bin/visor-utilities'):path.join(__dirname,'../native-bin/visor-utilities')});if(result?.paths){result.assets=[];for(const p of result.paths){/* 0.15 (Phase 15): images and PDFs too, so the result shows a thumbnail */if(/\.(mp4|mov|webm|gif|mp3|wav|m4a|png|jpe?g|webp|tiff?|avif|pdf)$/i.test(p))result.assets.push(await register(p).catch(()=>null));}result.assets=result.assets.filter(Boolean);}return result;}));
- /* 7 Dec 2026: Cut out person (Mac). Cuts the person out of one stretch of a video into a WebM with transparency,
-    registered as new media. Arguments: the media id and the start / end in that media's seconds. */
+ /* 7 Dec 2026: Cut out person. Cuts the person out of one stretch of a video into a WebM with transparency,
+    registered as new media. Arguments: the media id and the start / end in that media's seconds. The Mac uses Apple's
+    Vision (native-bin/cutout); Windows uses the MODNet model the Windows build places in resources/win/models. */
  event('cutout',async(id,start,end)=>{
-  if(process.platform!=='darwin')throw Error('Cut out works on a Mac for now.');
+  const mac=process.platform==='darwin';
+  if(!mac&&process.platform!=='win32')throw Error('Cut out works on Mac and Windows.');
   if(typeof id!=='string'||!registry[id])throw Error('Media missing. Import the original again.');
   const a=registry[id];if(a.kind!=='video')throw Error('Choose a video clip to cut out.');if(a.alpha)throw Error('This clip is already cut out.');
   start=Number(start);end=Number(end);const D=Number(a.duration)||0;
   if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>D+.5||end-start>3600)throw Error('Choose a part of the clip between 0 and '+Math.round(D)+' seconds.');
-  const bin=app.isPackaged?path.join(process.resourcesPath,'native-bin','cutout'):path.join(__dirname,'../native-bin/cutout');
-  await fs.access(bin).catch(()=>{throw Error('Cut out is not included in this build.');});
+  const bin=mac?(app.isPackaged?path.join(process.resourcesPath,'native-bin','cutout'):path.join(__dirname,'../native-bin/cutout')):null;
+  const model=mac?null:path.join(process.env.VV_WIN_RESOURCES||(app.isPackaged?path.join(process.resourcesPath,'win'):path.join(__dirname,'../win-res')),'models','modnet.onnx');
+  await fs.access(bin||model).catch(()=>{throw Error('Cut out is not included in this build.');});
   return job(async()=>{const out=path.join(root,'cutout-'+randomUUID()+'.webm'),label='Cutting out the person · '+a.name,t0=Date.now();
    progress(0,label);
-   try{const r=await require('./engines/cutout.cjs').cutOut({bin,ffmpeg,input:a.path,start,end:Math.min(end,D),output:out,job:currentJob,report:p=>progress(p,label)});
+   try{const eng=require('./engines/cutout.cjs'),opts={ffmpeg,input:a.path,start,end:Math.min(end,D),output:out,job:currentJob,report:p=>progress(p,label)};
+    const r=mac?await eng.cutOut({bin,...opts}):await eng.cutOutModel({model,...opts});
     logDiagnostic('cutout',{seconds:Math.round(end-start),frames:r.frames,people:r.people,size:r.width+'x'+r.height,ms:Date.now()-t0});}
    catch(e){await fs.rm(out,{force:true}).catch(()=>{});progress(100,'');if(!/Cancelled/.test(e.message))logDiagnostic('cutout',{failed:e.message.slice(0,300)});throw e;}
    progress(100,'');const item=await register(out),base=a.name.replace(/\.[^.]+$/,'');

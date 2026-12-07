@@ -49,7 +49,7 @@ jobs:
           if ((Get-Item speech-win/ggml-medium-q5_0.bin).Length -lt 500MB) { throw "ggml-medium-q5_0.bin is incomplete" }
           "whisper.cpp $tag"
 
-      - name: Windows tool programs and data (qpdf, the cut-out model, Tesseract languages)
+      - name: Windows tool programs and data (qpdf, the cut-out models, Tesseract languages)
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force win-res/qpdf, win-res/models, win-res/tessdata | Out-Null
@@ -63,6 +63,11 @@ jobs:
           Copy-Item (Join-Path $bin.DirectoryName '*') win-res/qpdf -Recurse
           Get-ChildItem qpdf-x -Recurse -Include LICENSE*,NOTICE* | Select-Object -First 2 | Copy-Item -Destination win-res/qpdf
           Invoke-WebRequest https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx -OutFile win-res/models/isnet-general-use.onnx
+          # 7 Dec 2026: Cut out person on Windows. MODNet (Apache-2.0, github.com/ZHKKKe/MODNet) as ONNX, pinned to one commit
+          # of the Xenova/modnet copy on Hugging Face and checked against its SHA-256 before it goes into the app.
+          Invoke-WebRequest https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx -OutFile win-res/models/modnet.onnx
+          $modnet = (Get-FileHash win-res/models/modnet.onnx -Algorithm SHA256).Hash.ToLower()
+          if ($modnet -ne '07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9') { throw "modnet.onnx does not match its pinned SHA-256 (got $modnet)" }
           foreach ($lang in 'eng','hin') { Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata_fast/raw/main/$lang.traineddata" -OutFile "win-res/tessdata/$lang.traineddata" }
           "qpdf: $($asset.name)"; Get-ChildItem win-res -Recurse -File | Format-Table FullName, Length
 

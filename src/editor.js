@@ -2570,8 +2570,8 @@ function fxItemL(id){return FX_L.find(x=>x.id===id)||animItemL(id);}
 let previewFxL=null;
 // 7 Dec 2026: one library in four groups (Zoom, Move, Mask, Looks), no explanations. Zoom pulse, Slow push-in and Zoom out
 // reveal duplicated other tiles; they are no longer offered, and layers that use them keep working.
-function fxLibraryL(p){const mac=window.native?.platform==='darwin',v5=(id,ic,n)=>({v5:id,icon:ic,name:n}),anim=g=>ANIM_L.filter(x=>x.group===g&&!x.hidden);
- const groups=[['Zoom',[v5('zoom','scan','Focus & zoom'),...anim('Zoom')]],['Move',anim('Move')],['Mask',[v5('blur','droplets','Blur region'),v5('tracking-blur','scan-eye','Tracking blur'),v5('cover','square','Solid cover'),...(mac?[v5('cutout','user-round','Cut out person')]:[])]],['Looks',FX_L.filter(x=>!x.hidden)]];
+function fxLibraryL(p){const cut=['darwin','win32'].includes(window.native?.platform),v5=(id,ic,n)=>({v5:id,icon:ic,name:n}),anim=g=>ANIM_L.filter(x=>x.group===g&&!x.hidden);
+ const groups=[['Zoom',[v5('zoom','scan','Focus & zoom'),...anim('Zoom')]],['Move',anim('Move')],['Mask',[v5('blur','droplets','Blur region'),v5('tracking-blur','scan-eye','Tracking blur'),v5('cover','square','Solid cover'),...(cut?[v5('cutout','user-round','Cut out person')]:[])]],['Looks',FX_L.filter(x=>!x.hidden)]];
  const tile=x=>'<button type="button" '+(x.v5?'data-v5-effect="'+x.v5+'"':ANIM_L.includes(x)?'data-l-anim="'+x.id+'"':'data-l-fx="'+x.id+'"')+'>'+icon(x.icon)+'<span>'+esc(x.name)+'</span></button>';
  const box=document.createElement('div');box.className='l-fx-lib';
  box.innerHTML=groups.map(([g,list])=>'<div class="l-fx-group"><h5>'+g+'</h5><div class="l-fx-grid">'+list.map(tile).join('')+'</div></div>').join('');
@@ -2712,12 +2712,12 @@ function tidyCaptionsR5(){/* the Captions library can sit in either box (left wh
 {const draw=drawLibR5;drawLibR5=function(){draw();tidyCaptionsR5();fontPickersH(LEFT_R5);};}
 // A2: search lives in the editor's own top row.
 {const row=q('#vv-editor > .ed-header > .ed-row');if(row&&!q('#r5-find')){const b=document.createElement('button');b.type='button';b.id='r5-find';b.title='Search actions and tools (⌘K)';b.setAttribute('aria-label','Search actions and tools');b.innerHTML=icon('search');b.onclick=()=>globalThis.openPaletteR5?.('');row.prepend(b);icons();}}
-// 7 Dec 2026: Cut out person (Mac). Effects > Cut out person cuts the person out of the selected video layer, or out of
-// the clip under the playhead, with macOS Vision (src/engines/cutout.cjs). A layer is cut out where it is; a clip gets a
+// 7 Dec 2026: Cut out person (Mac and Windows). Effects > Cut out person cuts the person out of the selected video layer, or out of
+// the clip under the playhead, with macOS Vision or, on Windows, the MODNet model (src/engines/cutout.cjs). A layer is cut out where it is; a clip gets a
 // cut-out copy on a new video track, lined up with it. The cut-out is a WebM with transparency, played like any layer.
 let cutoutBusyM=null;
 async function cutOutM(){
- if(window.native?.platform!=='darwin')return notice('Cut out works on a Mac for now.');
+ if(!['darwin','win32'].includes(window.native?.platform))return notice('Cut out works on Mac and Windows.');
  if(cutoutBusyM)return notice('Still cutting out '+cutoutBusyM+'.');
  const sel=(timelineSelection?.type==='overlay'&&(state.overlays||[]).find(o=>o.id===timelineSelection.id))||(state.panel==='overlay'&&(state.overlays||[]).find(o=>o.id===state.active))||null;
  let src=null;

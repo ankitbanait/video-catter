@@ -69,5 +69,17 @@ const attempt = async (name, fn) => { try { await fn(); } catch (e) { failed++; 
     const err = Math.max(...t.frames.map(f => Math.max(Math.abs(f.x - (40 + f.t * 120) / 640) * 640, Math.abs(f.y - (120 + f.t * 20) / 360) * 360)));
     check('tracking follows a moving square', t.frames.length >= 30 && err <= 6 && t.lostAt == null, { frames: t.frames.length, maxErrorPx: Math.round(err) });
   });
+  // 7 Dec 2026: Cut out person on Windows: the MODNet model loads, every frame comes out, and the WebM keeps transparency.
+  // A generated clip has no person, so this checks the pipeline (allowEmpty), not how well a person is found.
+  await attempt('cutout', async () => {
+    const video = path.join(dir, 'person.mp4'), out = path.join(dir, 'person-cutout.webm');
+    const r = spawnSync(ffmpeg, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=640x360:d=2:r=30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', video]);
+    if (r.status) throw Error('test video: ' + r.stderr);
+    const model = path.join(process.env.VV_WIN_RESOURCES || path.join(process.resourcesPath, 'win'), 'models', 'modnet.onnx');
+    const { cutOutModel } = require(path.join(app, 'src/engines/cutout.cjs'));
+    const res = await cutOutModel({ model, ffmpeg, input: video, start: 0, end: 2, output: out, allowEmpty: true });
+    const info = spawnSync(ffmpeg, ['-hide_banner', '-i', out], { encoding: 'utf8' }).stderr;
+    check('cut out: every frame, WebM with transparency', res.frames >= 58 && res.frames <= 61 && res.width === 640 && res.height === 360 && /alpha_mode\s*:\s*1/i.test(info), { ...res, alpha: /alpha_mode\s*:\s*1/i.test(info) });
+  });
   console.log(failed ? failed + ' failed' : 'all passed'); process.exit(failed ? 1 : 0);
 })();
