@@ -299,6 +299,25 @@ event('storageClean',async(used,opts={})=>{
  event('setExportFolder',async folder=>{if(!folder){exportFolder=null;return null;}if(typeof folder!=='string'||!path.isAbsolute(folder)||!(await fs.stat(folder).then(s=>s.isDirectory()).catch(()=>false)))throw Error('That folder is not available.');exportFolder=folder;return folder;});
  event('revealWorkspace',async()=>{const problem=await shell.openPath(root);if(problem)throw Error(problem);return true;});
  event('tool',async(id,ids,opts)=>job(async()=>{const result=await require('./engines/tools.cjs').processTool({id,assets:ids.map(asset),opts,run,ffmpeg,root,saveDialog,progress,dialog,win,validateOutput,log:logDiagnostic,cancelled:()=>currentJob.cancelled,nativeBin:app.isPackaged?path.join(process.resourcesPath,'native-bin/visor-utilities'):path.join(__dirname,'../native-bin/visor-utilities')});if(result?.paths){result.assets=[];for(const p of result.paths){/* 0.15 (Phase 15): images and PDFs too, so the result shows a thumbnail */if(/\.(mp4|mov|webm|gif|mp3|wav|m4a|png|jpe?g|webp|tiff?|avif|pdf)$/i.test(p))result.assets.push(await register(p).catch(()=>null));}result.assets=result.assets.filter(Boolean);}return result;}));
+ /* 7 Dec 2026: Cut out person (Mac). Cuts the person out of one stretch of a video into a WebM with transparency,
+    registered as new media. Arguments: the media id and the start / end in that media's seconds. */
+ event('cutout',async(id,start,end)=>{
+  if(process.platform!=='darwin')throw Error('Cut out works on a Mac for now.');
+  if(typeof id!=='string'||!registry[id])throw Error('Media missing. Import the original again.');
+  const a=registry[id];if(a.kind!=='video')throw Error('Choose a video clip to cut out.');if(a.alpha)throw Error('This clip is already cut out.');
+  start=Number(start);end=Number(end);const D=Number(a.duration)||0;
+  if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>D+.5||end-start>3600)throw Error('Choose a part of the clip between 0 and '+Math.round(D)+' seconds.');
+  const bin=app.isPackaged?path.join(process.resourcesPath,'native-bin','cutout'):path.join(__dirname,'../native-bin/cutout');
+  await fs.access(bin).catch(()=>{throw Error('Cut out is not included in this build.');});
+  return job(async()=>{const out=path.join(root,'cutout-'+randomUUID()+'.webm'),label='Cutting out the person · '+a.name,t0=Date.now();
+   progress(0,label);
+   try{const r=await require('./engines/cutout.cjs').cutOut({bin,ffmpeg,input:a.path,start,end:Math.min(end,D),output:out,job:currentJob,report:p=>progress(p,label)});
+    logDiagnostic('cutout',{seconds:Math.round(end-start),frames:r.frames,people:r.people,size:r.width+'x'+r.height,ms:Date.now()-t0});}
+   catch(e){await fs.rm(out,{force:true}).catch(()=>{});progress(100,'');if(!/Cancelled/.test(e.message))logDiagnostic('cutout',{failed:e.message.slice(0,300)});throw e;}
+   progress(100,'');const item=await register(out),base=a.name.replace(/\.[^.]+$/,'');
+   if(registry[item.id]){registry[item.id].alpha=true;registry[item.id].name=base+' (cut out)';registry[item.id].cutoutOf={asset:id,start,end};await saveRegistryV15();}
+   return {...item,alpha:true,name:base+' (cut out)'};});
+ });
  /* 0.15 (Phase 15): the first page of a PDF, for its card on a tool page (Quick Look draws it). */
  event('fileThumb',async id=>{const a=asset(id);if(a.kind!=='pdf')return null;if(process.platform!=='darwin'){/* 0.15 (Phase 33): pdf.js on Windows */const png=await require('./engines/win-helper.cjs').pdfThumb(a.path);return png?'data:image/png;base64,'+png.toString('base64'):null;}const dir=await fs.mkdtemp(path.join(root,'thumb-'));try{await run('/usr/bin/qlmanage',['-t','-s','240','-o',dir,a.path]);const f=(await fs.readdir(dir)).find(x=>x.endsWith('.png'));return f?'data:image/png;base64,'+(await fs.readFile(path.join(dir,f))).toString('base64'):null;}catch{return null;}finally{await fs.rm(dir,{recursive:true,force:true});}});
  event('toolPreview',async(id,assetId,opts={})=>job(async()=>{if(!['gif','vcompress'].includes(id))throw Error('This tool has no processed preview.');const a=asset(assetId),start=Math.max(0,Math.min(a.duration-.05,+opts['v-start']||0)),duration=Math.min(5,a.duration-start,Math.max(.05,(+opts['v-end']||a.duration)-start));const dir=await fs.mkdtemp(path.join(root,'sample-')),input=path.join(dir,'input.mp4');await run(ffmpeg,['-y','-ss',String(start),'-i',a.path,'-t',String(duration),'-c:v','libx264','-preset','ultrafast','-crf','16','-c:a','aac',input]);const result=await require('./engines/tools.cjs').processTool({id,assets:[{...a,path:input,duration}],opts:{...opts,'v-start':0,'v-end':duration},run,ffmpeg,root,saveDialog:async name=>path.join(dir,path.basename(name)),progress,cancelled:()=>currentJob.cancelled});return register(result.paths[0]);}));

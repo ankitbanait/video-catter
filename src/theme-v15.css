@@ -207,8 +207,6 @@
 #visor-app #vv-editor .v17-ease button:hover{background:var(--v-soft)}
 #visor-app #vv-editor .v17-ease button[aria-checked=true]{font-weight:600;color:var(--vc-action-text)!important}
 #visor-app #vv-editor .v17-ease-title{padding:4px 10px;font-size:11.5px;color:var(--v-sub)}
-#visor-app #vv-editor .v17-presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 8px}
-#visor-app #vv-editor .v17-presets button{font-size:12px}
 #visor-app #vv-editor .v17-lane{position:absolute;left:0;right:0;bottom:2px;height:12px;pointer-events:none;z-index:5}
 #visor-app #vv-editor .v17-tlkey{position:absolute;bottom:0;width:11px;height:11px;margin-left:-5.5px;padding:0;border:0;background:none;pointer-events:auto;cursor:ew-resize;display:grid;place-items:center}
 #visor-app #vv-editor .v17-tlkey::before{content:'';width:7px;height:7px;transform:rotate(45deg);background:#fff;border:1.5px solid var(--v-purple);border-radius:1px}

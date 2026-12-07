@@ -127,10 +127,13 @@
     return mix(base, L.strength);
   };
   // Returns 'url(#…)' for an item's look and colour key, or '' when it has neither.
-  function filterFor(item, state) {
+  // 7 Dec 2026: `width` is the drawn width of the element in CSS pixels, so a cut-out's edge settings keep the same
+  // proportions in the small preview and in the export.
+  function filterFor(item, state, width) {
     const look = lookOf(item, state), key = item?.chroma && item.chroma.colour !== 'none' ? item.chroma : null;
-    if (!look && !key) return '';
-    const sig = JSON.stringify([look, key]), id = 'lookH-' + String(item.id || 'x').replace(/[^\w-]/g, '');
+    const edge = edgeOf(item, width);
+    if (!look && !key && !edge) return '';
+    const sig = JSON.stringify([look, key, edge]), id = 'lookH-' + String(item.id || 'x').replace(/[^\w-]/g, '');
     const root = host(); let f = root.querySelector('#' + id);
     if (f && f.dataset.sig === sig) return 'url(#' + id + ')';
     if (!f) { f = document.createElementNS('http://www.w3.org/2000/svg', 'filter'); f.id = id; root.append(f); }
@@ -151,15 +154,31 @@
       html += '<feColorMatrix type="matrix" values="' + rows.join(' ') + '"/>';
       html += '<feComponentTransfer><feFuncA type="linear" slope="1.6" intercept="-0.3"/></feComponentTransfer>';
     }
+    if (edge) {
+      // Cut-out edge: shrink and soften the transparency, then an optional outline drawn behind the person.
+      html += '<feOffset dx="0" dy="0" result="lk"/><feColorMatrix in="lk" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="al"/>';
+      if (edge.shrink) html += '<feMorphology in="al" operator="erode" radius="' + edge.shrink + '" result="al"/>';
+      if (edge.soften) html += '<feGaussianBlur in="al" stdDeviation="' + edge.soften + '" result="al"/>';
+      html += '<feComposite in="lk" in2="al" operator="in" result="cut"/>';
+      if (edge.outline) html += '<feMorphology in="cut" operator="dilate" radius="' + edge.outline + '" result="d"/><feFlood flood-color="' + edge.colour + '" result="fc"/><feComposite in="fc" in2="d" operator="in" result="ol"/><feMerge><feMergeNode in="ol"/><feMergeNode in="cut"/></feMerge>';
+    }
     f.innerHTML = html;
     return 'url(#' + id + ')';
+  }
+  // Edge settings of a cut-out layer (0 to 100 each) in pixels for an element `width` pixels wide; null when all are off.
+  function edgeOf(item, width) {
+    const e = item?.edge; if (!e || !(width > 0)) return null;
+    const v = x => Math.max(0, Math.min(100, Number(x) || 0)) / 100, px = x => +x.toFixed(2);
+    const out = { shrink: px(v(e.shrink) * 0.012 * width), soften: px(v(e.soften) * 0.006 * width), outline: px(v(e.outline) * 0.025 * width),
+      colour: /^#[0-9a-f]{6}$/i.test(e.colour || '') ? e.colour : '#ffffff' };
+    return out.shrink || out.soften || out.outline ? out : null;
   }
   // Adds the look to an element's existing CSS filter (keeps Adjustments), and sets the flip with the separate `scale`
   // property so it combines with position, zoom and rotation instead of replacing them.
   function apply(el, item, state) {
     if (!el) return;
     const base = (el.style.filter || '').replace(/\s*url\(["']?#lookH-[^)]*\)/g, '').trim();
-    const fx = filterFor(item, state);
+    const fx = filterFor(item, state, item?.edge ? Math.round(el.offsetWidth || 0) : 0);
     el.style.filter = [base && base !== 'none' ? base : '', fx].filter(Boolean).join(' ') || (base || '');
     const f = item?.flip || '';
     el.style.scale = f ? (f.includes('h') ? '-1' : '1') + ' ' + (f.includes('v') ? '-1' : '1') : '';

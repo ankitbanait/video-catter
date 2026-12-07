@@ -32,12 +32,14 @@ function plan(state, { fps, frames, speed, captions, overlay = false, camera = f
   for (const e of state.elements || []) add(graphicsOnly(e) ? gfx : hard, e.start ?? 0, e.end ?? Infinity);
   for (const z of state.zooms || []) add(hard, z.start, z.end);
   if (state.zoom) add(hard, state.focus?.start ?? 0, state.focus?.end ?? Infinity);
+  // 7 Dec 2026: a cut-out layer (WebM with transparency) or one with edge settings is drawn by the page, which keeps the
+  // transparency; FFmpeg's own VP9 decoder would drop it.
   // Round 4 (R1): a video layer that holds still (no keyframes, full opacity) is decoded by FFmpeg and cut to its shape
   // there; the export window draws only its border and shadow. Its fades and first / last frames stay in the window.
   const assets = new Map((state.assets || []).map(a => [a.id, a])), cams = [];
   const lookOf = v => (v.linkId && (state.cameraLinks || []).find(l => l.id === v.linkId)) || v;
   const moving = x => Object.values(x?.keyframes || {}).some(k => k?.length);
-  const still = v => camera && overlay && assets.get(v.asset)?.kind === 'video' && !v.look && !v.chroma && !v.flip && !moving(v) && !moving(lookOf(v)) && (lookOf(v).opacity ?? v.opacity ?? 100) >= 100;
+  const still = v => camera && overlay && assets.get(v.asset)?.kind === 'video' && !assets.get(v.asset)?.alpha && !v.edge && !v.look && !v.chroma && !v.flip && !moving(v) && !moving(lookOf(v)) && (lookOf(v).opacity ?? v.opacity ?? 100) >= 100;
   for (const v of state.overlays || []) {
     const a = v.start ?? 0, b = v.end ?? Infinity;
     if (!still(v)) { add(hard, a, b); continue; }

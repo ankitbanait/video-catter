@@ -121,7 +121,7 @@ async function run(ctx) {
     try { out('eval', { result: await win.webContents.executeJavaScript(await fs.readFile(process.env.VV_BENCH_EVAL, 'utf8')) }); } catch (e) { out('eval', { failed: String(e.message).slice(0, 400) }); }
   }
   const assets = {};
-  if (only.some(x => ['import', 'export', 'transitions', 'effects', 'queue', 'webm', 'fade', 'speed', 'captions', 'portrait', 'anim', 'keyframes', 'chapters'].includes(x))) {
+  if (only.some(x => ['import', 'export', 'transitions', 'effects', 'queue', 'webm', 'fade', 'speed', 'captions', 'portrait', 'anim', 'cutout', 'keyframes', 'chapters'].includes(x))) {
     for (const [key, file] of [['screen', exportSource || screen], ['phone', phone], ['cover', cover]]) {
       try {
         const [a, ms] = await timed(() => register(file));
@@ -191,6 +191,20 @@ async function run(ctx) {
     const luma = async t => { const b = await exec(ffmpeg, ['-v', 'error', '-ss', String(t), '-i', target, '-frames:v', '1', '-vf', 'scale=1:1,format=gray', '-f', 'rawvideo', '-']); return b[0]; };
     const edge = async () => { const b = await exec(ffmpeg, ['-v', 'error', '-ss', '5', '-i', target, '-frames:v', '1', '-vf', 'crop=iw*0.05:ih:0:0,scale=1:1,format=gray', '-f', 'rawvideo', '-']); return b[0]; };
     out('fade', { lumaAt0_1s: await luma(.1), lumaAt1s: await luma(1), lumaAt5s: await luma(5), leftEdgeAt5s_cropped: await edge() });
+  }
+  if (only.includes('cutout') && assets.screen && process.env.VV_BENCH_CUTOUT) {
+    // 7 Dec 2026: a Cut out person layer (WebM with transparency, VV_BENCH_CUTOUT) with an outline, over a clip. The export
+    // must show the clip through the transparent part of the layer: its top-left corner must match the plain export.
+    const a = assets.screen, c = { ...(await register(process.env.VV_BENCH_CUTOUT)), alpha: true };
+    const base = { clips: [{ id: 'c1', asset: a.id, name: a.name, kind: 'video', start: 0, end: 4, limit: a.duration }], assets: [a, c], elements: [], transcript: [], zooms: [], audioClips: [], time: 0, selected: 0, ratio: '16/9', speed: 1, audio: { voice: 100, music: 20 }, captions: false, timelineTracks: [{ id: 'video-main', group: 'video' }, { id: 'video-1', group: 'video' }] };
+    const layer = { id: 'cut1', asset: c.id, name: c.name, start: 0, end: 4, sourceIn: 0, x: 80, y: 57.5, scale: 23.9, trackId: 'video-1', ...(process.env.VV_BENCH_NOEDGE ? {} : { edge: { outline: 30, colour: '#ffffff' } }) };
+    const tC = path.join(dir, 'cutout.mp4'), tP = path.join(dir, 'cutout-plain.mp4');
+    await job(() => runExport({ ...base, overlays: [layer] }, { format: 'MP4', resolution: '720p', fps: 30 }, async () => tC));
+    await job(() => runExport({ ...base, overlays: [] }, { format: 'MP4', resolution: '720p', fps: 30 }, async () => tP));
+    const { spawnSync } = require('node:child_process');
+    const psnr = crop => { const r = spawnSync(ffmpeg, ['-hide_banner', '-ss', '2', '-i', tC, '-ss', '2', '-i', tP, '-frames:v', '1', '-filter_complex', '[0:v]' + crop + '[a];[1:v]' + crop + '[b];[a][b]psnr', '-f', 'null', '-'], { encoding: 'utf8' }); return (r.stderr.match(/average:([\d.inf]+)/) || [])[1]; };
+    await exec(ffmpeg, ['-v', 'error', '-y', '-ss', '2', '-i', tC, '-frames:v', '1', path.join(dir, 'cutout-2.png')]);
+    out('cutout', { layerTopLeft_vsPlain: psnr('crop=60:60:900:150'), layerFaceArea_vsPlain: psnr('crop=80:80:980:330'), frame: path.join(dir, 'cutout-2.png') });
   }
   if (only.includes('anim') && assets.screen) {
     // 0.15.2 (A-1): an animation layer on the Effects track. Export the clip with a 'Zoom in & out' layer (1 s to 3 s) and without;

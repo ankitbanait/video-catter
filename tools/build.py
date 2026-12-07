@@ -222,26 +222,27 @@ def rename_bundle(app, info, new):
             plistlib.dump(helper, f)
 
 
-def build_lift(target):
+def build_lift(target, swift=None, name="lift", macos="14"):
     """Security (Dec 2026): the Styles subject-lift tool is built here and signed with the app, instead of being a program
-    inside a downloaded Styles pack. Compiled once per source change (arm64 + x86_64) and cached in dist/.cache."""
-    swift = os.path.join(ROOT, "styles-src", "paper-collage", "tools", "lift.swift")
+    inside a downloaded Styles pack. Compiled once per source change (arm64 + x86_64) and cached in dist/.cache.
+    7 Dec 2026: also builds the editor's person cut-out tool (tools/cutout.swift)."""
+    swift = swift or os.path.join(ROOT, "styles-src", "paper-collage", "tools", "lift.swift")
     if not os.path.isfile(swift):
         return
     with open(swift, "rb") as f:
         key = hashlib.sha256(f.read()).hexdigest()[:16]
-    cache = os.path.join(ROOT, "dist", ".cache", "lift-" + key)
+    cache = os.path.join(ROOT, "dist", ".cache", name + "-" + key)
     if not os.path.isfile(cache):
         os.makedirs(os.path.dirname(cache), exist_ok=True)
         parts = []
         try:
             for arch in ("arm64", "x86_64"):
                 out = cache + "-" + arch
-                subprocess.run(["xcrun", "swiftc", "-O", "-target", arch + "-apple-macos14", swift, "-o", out], check=True)
+                subprocess.run(["xcrun", "swiftc", "-O", "-target", arch + "-apple-macos" + macos, swift, "-o", out], check=True)
                 parts.append(out)
             subprocess.run(["lipo", "-create", *parts, "-output", cache], check=True)
         except (OSError, subprocess.CalledProcessError) as e:
-            print("lift tool not built (" + str(e) + "); \"lift\" cut-outs will be unavailable in this build")
+            print(name + " tool not built (" + str(e) + "); \"" + name + "\" cut-outs will be unavailable in this build")
             return
         finally:
             for p in parts:
@@ -312,6 +313,7 @@ def main():
     for tool in ("native-bin", "speech"):
         subprocess.run(["ditto", os.path.join(vendor, "resources", tool), os.path.join(res, tool)], check=True)
     build_lift(os.path.join(res, "native-bin", "lift"))
+    build_lift(os.path.join(res, "native-bin", "cutout"), os.path.join(ROOT, "tools", "cutout.swift"), "cutout", "12")
 
     plist_path = os.path.join(app, "Contents", "Info.plist")
     with open(plist_path, "rb") as f:

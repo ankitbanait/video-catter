@@ -193,7 +193,7 @@ function panelV4(p){
  const selected=state.clips[state.selected];const a=selected?.adjustments||{};p.innerHTML='<h3>Adjustments</h3><p>Adjust your footage gently. Hold “see original” above the preview to compare.</p>'+[['exposure','Exposure',-50,50],['contrast','Contrast',-50,50],['saturation','Saturation',-100,100],['temperature','Warmth',-50,50]].map(([k,n,min,max])=>range('v5-'+k,n,a[k]||0,min,max)).join('')+'<button id="v5-reset" class="ed-wide">Reset adjustments</button>';for(const k of ['exposure','contrast','saturation','temperature'])bind('v5-'+k,v=>{if(selected)selected.adjustments={...selected.adjustments,[k]:+v};});q('#v5-reset').onclick=()=>transaction(()=>{if(selected)selected.adjustments={};state.colour=false;});return true;
  }
  if(state.panel==='effects'){
- p.innerHTML='<h3>Effects</h3><p>Bring attention to a detail or protect information.</p><div class="v5-effects">'+[['zoom','scan','Focus & zoom'],['blur','droplets','Blur region'],['tracking-blur','scan-eye','Tracking blur'],['cover','square','Solid cover']].map(([id,i,n])=>'<button data-v5-effect="'+id+'">'+icon(i)+'<span>'+n+'</span></button>').join('')+'</div>';p.querySelectorAll('[data-v5-effect]').forEach(b=>b.onclick=()=>{if(b.dataset.v5Effect!=='zoom')return addElement(b.dataset.v5Effect);/* Round 4, Phase L: an effect is stored with the zooms; the camera zoom panel must not reopen it */if((state.zooms||[]).some(z=>z.id===selectedZoom&&z.fx)){selectedZoom=null;if(timelineSelection?.type==='zoom')timelineSelection=null;}open('zoom');});fxLibraryL(p);return true;
+ p.innerHTML='<h3>Effects</h3>';fxLibraryL(p);p.querySelectorAll('[data-v5-effect]').forEach(b=>b.onclick=()=>{if(b.dataset.v5Effect==='cutout')return cutOutM();if(b.dataset.v5Effect!=='zoom')return addElement(b.dataset.v5Effect);/* Round 4, Phase L: an effect is stored with the zooms; the camera zoom panel must not reopen it */if((state.zooms||[]).some(z=>z.id===selectedZoom&&z.fx)){selectedZoom=null;if(timelineSelection?.type==='zoom')timelineSelection=null;}open('zoom');});return true;
  }
  if(state.panel==='transitions'||state.panel==='transition'){
  /* 0.15 (Phase 13): a boundary remembered from a project with more clips no longer leaves every tile disabled */if(state.clips.length>1&&!(selectedBoundary>=1&&selectedBoundary<state.clips.length))selectedBoundary=1;return transitionsPanelL(p);
@@ -303,7 +303,7 @@ controlsV6=function(p){baseControlsV6(p);
  p.querySelectorAll('[data-asset]').forEach(b=>{const a=state.assets.find(x=>x.id===b.dataset.asset);if(a?.kind!=='audio'){const overlay=document.createElement('button');overlay.textContent='Overlay';overlay.onclick=()=>transaction(()=>{state.overlays??=[];state.overlays.push({id:crypto.randomUUID(),asset:a.id,name:a.name,start:state.time,end:Math.min(total(),state.time+(a.duration||5)),sourceIn:0,x:65,y:65,scale:35});});b.after(overlay);}});
  }
  if(state.panel==='captions'){
- p.insertAdjacentHTML('beforeend',select('v6-cap-group','Words per caption',[[3,'3 words'],[4,'4 words']],state.captionGroup||3)+'<details><summary>Correct captions</summary><div id="v6-caption-list"></div></details>');bind('v6-cap-group',v=>state.captionGroup=+v);const list=q('#v6-caption-list');state.transcript.forEach((line,i)=>{const b=document.createElement('button');b.className='ed-wide';b.textContent=line.text;b.onclick=()=>selectCaption(i);list.append(b);});
+ p.insertAdjacentHTML('beforeend',select('v6-cap-group','Words per caption',[[3,'3 words'],[4,'4 words']],state.captionGroup||3)+(state.transcript.length?'<details><summary>Correct captions</summary><div id="v6-caption-list"></div></details>':''));bind('v6-cap-group',v=>state.captionGroup=+v);/* 7 Dec 2026: the caption list only when there are captions; empty it opened to nothing */const list=q('#v6-caption-list');if(list)state.transcript.forEach((line,i)=>{const b=document.createElement('button');b.className='ed-wide';b.textContent=line.text;b.onclick=()=>selectCaption(i);list.append(b);});
  }
  if(state.panel==='caption-edit'){
  const l=state.transcript[selectedCaption];if(l){p.insertAdjacentHTML('beforeend','<div class="r5-cap-actions"><button id="v6-caption-split" title="Split at the playhead">Split</button><button id="v6-caption-merge" title="Merge with the next caption">Merge</button></div>');q('#v6-caption-split').onclick=()=>{const src=source();if(src.clip.asset!==l.asset||src.t<=l.start||src.t>=l.end)return notice('Place playhead inside this caption.');transaction(()=>{const words=l.text.trim().split(/\s+/),cut=Math.max(1,Math.min(words.length-1,Math.round(words.length*(src.t-l.start)/(l.end-l.start))));if(words.length<2)return;state.transcript.splice(selectedCaption,1,{...l,end:src.t,text:words.slice(0,cut).join(' '),words:undefined},{...l,start:src.t,text:words.slice(cut).join(' '),words:undefined});});};q('#v6-caption-merge').onclick=()=>{const next=state.transcript[selectedCaption+1];if(!next||next.asset!==l.asset)return notice('No following caption from this source.');transaction(()=>state.transcript.splice(selectedCaption,2,{...l,end:next.end,text:l.text+' '+next.text,words:undefined}));};}
@@ -1295,7 +1295,7 @@ function clipOffsetV17(i){let o=0;for(let k=0;k<i;k++)o+=state.clips[k].end-stat
 function clipTimeV17(c){const i=state.clips.indexOf(c);return Math.max(c.start,Math.min(c.end,c.start+(state.time-clipOffsetV17(i))));}
 function setClipValueV17(c,k,v){if(KF17().animated(c,k)){c.keyframes=KF17().setKey(c,k,clipTimeV17(c),v);}else c.transform={...c.transform,[k]:+v};}
 function jumpToKeyV17(c,t){const i=state.clips.indexOf(c);stop();state.time=Math.min(total(),clipOffsetV17(i)+(t-c.start)+1e-4);paint();}
-function animationRowV17(c){const K=KF17(),pick=['a-zoom','a-punch','a-slowin','a-reveal','a-panl','a-tiltr'];return '<div class="v17-anim"><div class="v15-subhead">Animation</div><p class="v15-hint">Adds an animation layer over this clip on the Effects track. Drag its ends there to choose how long it holds. More in Effects.</p><div class="v17-presets">'+pick.map(id=>{const a=animItemL(id);return '<button type="button" data-anim-layer="'+id+'" title="'+esc(a.note)+'">'+esc(a.name)+'</button>';}).join('')+'</div>'+(K.animated(c)?'<button type="button" id="v17-remove-anim" class="ed-wide">Remove keyframes</button>':'')+'</div>';}
+function animationRowV17(c){/* 7 Dec 2026: only the way out of old keyframes; animations are added from Effects */return '<div class="v17-anim"><button type="button" id="v17-remove-anim" class="ed-wide">Remove keyframes</button></div>';}
 function keysPanelV17(p,c){
  const K=KF17();
  for(const k of K.PROPS){const input=q('#v15-'+k),label=input?.closest('label');if(!label||label.querySelector('.v17-keys'))continue;
@@ -1305,7 +1305,6 @@ function keysPanelV17(p,c){
   d.oncontextmenu=e=>{e.preventDefault();easeMenuV17(d,c,k);};
   box.querySelector('.v17-prev').onclick=e=>{e.preventDefault();const t=K.previous(c,clipTimeV17(c),k);if(t!=null)jumpToKeyV17(c,t);};
   box.querySelector('.v17-next').onclick=e=>{e.preventDefault();const t=K.next(c,clipTimeV17(c),k);if(t!=null)jumpToKeyV17(c,t);};}
- p.querySelectorAll('[data-anim-layer]').forEach(b=>b.onclick=()=>{const off=clipOffsetV15(c.id),z=addAnimL(b.dataset.animLayer,off,off+(c.end-c.start));if(z)notice(fxItemL(z.fx).name+' added over this clip on the Effects track. Drag its ends to change how long it holds.');});
  const rm=q('#v17-remove-anim');if(rm)rm.onclick=()=>{const t=clipTimeV17(c);transaction(()=>{c.transform={...c.transform,...K.transformAt(c,t)};delete c.keyframes;});notice('Keyframes removed. The clip keeps how it looks at the playhead.');};
  syncKeysV17();
 }
@@ -1348,7 +1347,7 @@ function clipPanelV15(p){
   +range('v15-fadein','Fade in (s)',f(c.fadeIn||0),0,maxFade)+range('v15-fadeout','Fade out (s)',f(c.fadeOut||0),0,maxFade)
   +'</details>'+sectionV22('look','Speed & colour','gauge',true)
   +(a?.kind==='video'||c.speed?'<div class="v15-speed-row"><span>Speed</span><strong>'+esc(window.speedModelV15?.label(c.speed?.preset||{kind:'constant',value:1})||'Normal')+'</strong><button id="v15-open-speed" type="button">Change</button></div>':'')+'<div class="v15-speed-row"><span>Colour</span><strong>'+(Object.values(c.adjustments||{}).some(v=>+v)?'Adjusted':'Original')+'</strong><button id="v16-open-colour" type="button">Change</button></div>'
-  +'</details>'+sectionV22('anim','Animation','sparkles',false)+animationRowV17(c)+'</details>'+'<button id="v15-reset-video" class="v22-reset" title="Reset video settings">Reset</button>'
+  +'</details>'+(KF17().animated(c)?sectionV22('anim','Keyframes','sparkles',false)+animationRowV17(c)+'</details>':'')+'<button id="v15-reset-video" class="v22-reset" title="Reset video settings">Reset</button>'
   +(hasAudio?sectionV22('audio','Audio','audio-lines',true)
    +(c.muted?'<p class="v15-hint">'+(detached?'The sound is detached: it is an audio clip on its own track.':'The sound of this clip is off.')+'</p>'+(detached?'<button id="v15-reattach" class="ed-wide">Re-attach audio</button>':'<button id="v15-restore" class="ed-wide">Restore audio</button>')
     :range('v15-volume','Volume %',c.volume??100,0,150)+range('v15-afadein','Fade in (s)',f(c.audioFadeIn||0),0,maxFade)+range('v15-afadeout','Fade out (s)',f(c.audioFadeOut||0),0,maxFade)+'<div class="ed-row v15-row2"><button id="v15-mute">Delete audio only</button><button id="v15-detach">Detach audio</button></div>')
@@ -2001,7 +2000,7 @@ function parseTimeR4(v){const parts=String(v).trim().split(':').map(x=>x.trim())
 const clipPanelBeforeR4=clipPanelV15;
 clipPanelV15=function(p){clipPanelBeforeR4(p);const c=state.clips[state.selected],a=c&&state.assets.find(x=>x.id===c.asset);if(!c||c.gap||a?.kind!=='video'||!Number.isFinite(c.limit)||p.querySelector('.r4-trim'))return;
  const fmt=fmtR4,box=document.createElement('div');box.className='r4-trim';
- box.innerHTML='<details class="r5-timing"><summary>Timing</summary><div class="r4-trim-grid"><label>Start<input id="r4-in" type="text" inputmode="decimal" value="'+fmt(c.start)+'"></label><label>End<input id="r4-out" type="text" inputmode="decimal" value="'+fmt(c.end)+'"></label><label>Length<input id="r4-len" type="text" inputmode="decimal" value="'+fmt(c.end-c.start)+'"></label></div><button id="r4-restore" type="button" title="The recording is '+fmt(c.limit)+' long"'+(restorableR4(c)?'':' disabled')+'>Restore full length</button></details>';
+ box.innerHTML='<details class="r5-timing"><summary>'+icon('clock').replace('<i ','<i class="v22-section-icon" ')+'<span>Timing</span></summary><div class="r4-trim-grid"><label>Start<input id="r4-in" type="text" inputmode="decimal" value="'+fmt(c.start)+'"></label><label>End<input id="r4-out" type="text" inputmode="decimal" value="'+fmt(c.end)+'"></label><label>Length<input id="r4-len" type="text" inputmode="decimal" value="'+fmt(c.end-c.start)+'"></label></div><button id="r4-restore" type="button" title="The recording is '+fmt(c.limit)+' long"'+(restorableR4(c)?'':' disabled')+'>Restore full length</button></details>';
  const name=p.querySelector('.v15-clip-name'),resetR5=p.querySelector('#v15-reset-video');/* Round 5 (B1): timing sits at the end, closed */if(resetR5)resetR5.before(box);else (name||p.firstElementChild)?.after(box);
  const set=(id,fn)=>{const el=box.querySelector('#'+id);el.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();el.blur();}if(ev.key==='Escape'){el.value=el.defaultValue;el.blur();}ev.stopPropagation();};el.onchange=()=>{const t=parseTimeR4(el.value);if(!Number.isFinite(t)||t<0){el.value=el.defaultValue;return notice('Type a time like 1:30 or 90.');}transaction(()=>fn(t));};};
  set('r4-in',t=>{c.start=Math.max(0,Math.min(c.end-MIN_CLIP_V15,t));});
@@ -2135,7 +2134,7 @@ panel=function(){panelBeforeR4b();if(state.panel!=='audio')return;const p=q('#ed
 /* Round 4 (PM-3): one Video inspector. A clip, a photo and a video layer share one tab strip; Speed, Colour and Audio are tabs of it, not separate pages. */
 let vtabR4='transform',ltabR4='transform';
 function realClipR4(){const c=state.clips[state.selected];return c&&!c.gap?c:null;}
-function clipTabsR4(c){const a=state.assets.find(x=>x.id===c.asset),t=[['transform','Basic']];if(a?.kind==='video'||c.speed)t.push(['speed','Speed']);t.push(['colour','Colour'],['animation','Animate']);if(audioItemR4({type:'video',id:c.id}))t.push(['audio','Audio']);return t;}
+function clipTabsR4(c){const a=state.assets.find(x=>x.id===c.asset),t=[['transform','Basic']];if(a?.kind==='video'||c.speed)t.push(['speed','Speed']);t.push(['colour','Colour']);/* 7 Dec 2026: no Animate tab; animations are added from Effects */if(audioItemR4({type:'video',id:c.id}))t.push(['audio','Audio']);return t;}
 function layerAudioR4(o){return (state.audioClips||[]).find(x=>x.linkOverlay&&(x.linkOverlay===o.id||(o.linkId&&x.linkOverlay===o.linkId)))||null;}
 function layerTabsR4(o){const t=[['transform','Basic'],['style','Style']];if(layerAudioR4(o))t.push(['audio','Audio']);return t;}
 function tabStripR4(tabs,active,pick){const nav=document.createElement('div');nav.className='r4a-tabs r4v-tabs';nav.setAttribute('role','tablist');nav.style.gridTemplateColumns='repeat('+tabs.length+',minmax(0,1fr))';nav.innerHTML=tabs.map(([k,n])=>'<button type="button" role="tab" data-r4v-tab="'+k+'" aria-selected="'+(active===k)+'" class="'+(active===k?'active':'')+'">'+n+'</button>').join('');nav.querySelectorAll('[data-r4v-tab]').forEach(b=>b.onclick=()=>pick(b.dataset.r4vTab));return nav;}
@@ -2149,7 +2148,7 @@ function videoInspectorR4(p,c){
  const head=p.querySelector('.v15-head'),h=head?.querySelector('h3');if(h)h.textContent=a?.kind==='image'?'Photo':'Clip';
  const strip=tabStripR4(tabs,active,goClipTabR4);(head||p.firstElementChild)?.after(strip);
  if(state.panel!=='clip')return;
- const sec=k=>p.querySelector('details[data-sec="'+k+'"]'),groups={transform:[p.querySelector('.r4-trim'),sec('transform'),sec('crop'),sec('fades'),q('#v15-reset-video')],animation:[sec('anim')]};
+ const sec=k=>p.querySelector('details[data-sec="'+k+'"]'),groups={transform:[p.querySelector('.r4-trim'),sec('transform'),sec('anim'),sec('crop'),sec('fades'),q('#v15-reset-video')]};
  for(const k of ['transform','anim']){const d=sec(k);if(d){d.open=true;d.classList.add('r4v-flat');}}
  sec('look')?.remove();sec('audio')?.remove();q('#r4a-more')?.remove();
  if(a?.kind==='image'){const box=document.createElement('div');box.className='r4-trim';box.innerHTML='<div class="r4-trim-grid"><label>Duration<input id="r4-dur" type="text" inputmode="decimal" value="'+fmtR4(c.end-c.start)+'"></label></div>';(p.querySelector('.v15-clip-name')||strip).after(box);groups.transform.push(box);const el=box.querySelector('#r4-dur');el.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();el.blur();}if(ev.key==='Escape'){el.value=el.defaultValue;el.blur();}ev.stopPropagation();};el.onchange=()=>{const d=parseTimeR4(el.value);if(!Number.isFinite(d)||d<.1){el.value=el.defaultValue;return notice('Type a length like 5 or 0:05.');}transaction(()=>{c.end=c.start+d;if(c.end>c.limit)c.limit=c.end;});};}
@@ -2247,7 +2246,7 @@ function boxR5(b){if(b.id==='ed-panel')return;const o=b===LEFT_R5?RIGHT_R5:LEFT_
 // Draw one box while the other's contents are out of the page, so ids in the two boxes never clash; keep focus where it was.
 function aloneR5(other,fn){const f=document.createDocumentFragment(),a=document.activeElement,keep=other.contains(a)?a:null,sel=keep&&'selectionStart' in keep?[keep.selectionStart,keep.selectionEnd]:null;while(other.firstChild)f.append(other.firstChild);try{fn();}finally{other.append(f);if(keep&&keep.isConnected){keep.focus({preventScroll:true});if(sel)try{keep.setSelectionRange(...sel);}catch{}}}}
 const libKeyR5=()=>[libTabR5(),state.assets.map(a=>a.id+(a.duration||'')).join(),!!state.music,!!state.voiceover,!!state.captions,state.captionStyle,(state.transcript||[]).length,(state.audioClips||[]).length,state.ratio].join('|');
-const inspKeyR5=()=>[state.panel,state.active,state.selected,selectionV7.map(s=>s.type+s.id).join()].join('|');
+const inspKeyR5=()=>[state.panel,state.active,state.selected,selectedZoom,timelineSelection?.type+':'+timelineSelection?.id,selectionV7.map(s=>s.type+s.id).join()].join('|');
 let libShownR5=null,inspShownR5=null,libEventR5=false;
 const panelBeforeR5=panel;
 function drawLibR5(){const keep=state.panel;boxR5(LEFT_R5);state.panel=libTabR5();try{aloneR5(RIGHT_R5,panelBeforeR5);}finally{if(isItemR5(keep))state.panel=keep;}libShownR5=libKeyR5();}
@@ -2264,8 +2263,9 @@ panel=function(){
 // One canvas chip in the player bar (P-4): the ratio, which opens the Canvas settings.
 const ctxBeforeR5=ctxR5;ctxR5=function(){ctxBeforeR5();const c=q('#v5-canvas');if(c){const t=ratioLabelV9(state.ratio);if(c.dataset.r5!==t){c.dataset.r5=t;c.innerHTML='<span>'+t+'</span>'+icon('chevron-down');c.title='Canvas size and background';icons();}}};
 ['pointerdown','click','input','change','keydown'].forEach(t=>LEFT_R5.addEventListener(t,()=>{if(LEFT_R5.id==='ed-panel')return;libEventR5=true;setTimeout(()=>libEventR5=false,0);},true));
-// The inspector's back arrow becomes Close (deselect); Speed and Colour keep their way back to the clip.
-function closeButtonR5(){const b=RIGHT_R5.querySelector('.v15-back');if(!b||['speed','adjustments'].includes(state.panel))return;b.innerHTML=icon('x');globalThis.lucide?.createIcons?.({root:b});b.title='Close';b.setAttribute('aria-label','Close');b.onclick=()=>{selectionV7=[];timelineSelection=null;markSelectionV7();open(libTabR5());};}
+// The inspector's back arrow becomes Close (deselect). Speed and Colour keep their way back to the clip only when shown
+// on their own; as Clip tabs they close like the other tabs (7 Dec 2026).
+function closeButtonR5(){const b=RIGHT_R5.querySelector('.v15-back');if(!b||(['speed','adjustments'].includes(state.panel)&&!RIGHT_R5.querySelector('.r4a-tabs')))return;b.innerHTML=icon('x');globalThis.lucide?.createIcons?.({root:b});b.title='Close';b.setAttribute('aria-label','Close');b.onclick=()=>{selectionV7=[];timelineSelection=null;markSelectionV7();open(libTabR5());};}
 function fmtR5(t){t=Math.max(0,t||0);const m=Math.floor(t/60),s=t-m*60;return String(m).padStart(2,'0')+':'+s.toFixed(1).padStart(4,'0');}
 function emptyInspR5(){if(RIGHT_R5.id==='ed-panel')return;const fit=state.fit==='cover'?'Fill':'Fit',n=state.clips.filter(c=>c.asset!=='blank').length;
  RIGHT_R5.innerHTML='<div class="r5-empty"><h3>Project</h3><div class="r5-kv"><span>Canvas</span><button type="button" id="r5-canvas">'+ratioLabelV9(state.ratio)+' · '+fit+icon('chevron-right')+'</button></div><div class="r5-kv"><span>Length</span><span class="r5-time">'+fmtR5(total())+'</span></div><div class="r5-kv"><span>Clips</span><span>'+n+'</span></div></div>';
@@ -2532,13 +2532,13 @@ const ANIM_L=[
  {id:'a-blur',name:'Zoom blur',group:'Zoom',icon:'aperture',ein:.25,eout:.25,style:'snappy',point:true,note:'Zooms in and out with motion blur on the moves.'},
  {id:'a-slowin',name:'Slow zoom in',group:'Zoom',icon:'scan',ein:0,eout:.5,style:'smooth',point:true,note:'Creeps in across the whole layer, then eases back out at its end.'},
  {id:'a-slowout',name:'Slow zoom out',group:'Zoom',icon:'scan-line',ein:.4,eout:0,style:'smooth',point:true,note:'Eases in close, then slowly pulls back to the full frame by the layer\'s end.'},
- {id:'a-reveal',name:'Zoom out reveal',group:'Zoom',icon:'expand',ein:1.2,eout:0,style:'smooth',point:true,note:'Starts close and pulls back to the full frame. Place it at the start of a shot.'},
+ {id:'a-reveal',name:'Zoom out reveal',group:'Zoom',hidden:true,icon:'expand',ein:1.2,eout:0,style:'smooth',point:true,note:'Starts close and pulls back to the full frame. Place it at the start of a shot.'},
  {id:'a-stepback',name:'Zoom out & back',group:'Zoom',icon:'minimize-2',ein:.5,eout:.5,style:'smooth',note:'Pulls back so the frame floats as a card, holds, then fills the screen again.'},
  {id:'a-panl',name:'Pan left',group:'Move',icon:'arrow-left',ein:.4,eout:.4,style:'smooth',note:'Zooms in a little and glides left across the layer, then settles.'},
  {id:'a-panr',name:'Pan right',group:'Move',icon:'arrow-right',ein:.4,eout:.4,style:'smooth',note:'Zooms in a little and glides right across the layer, then settles.'},
  {id:'a-panu',name:'Drift up',group:'Move',icon:'arrow-up',ein:.4,eout:.4,style:'smooth',note:'Zooms in a little and drifts upwards, then settles.'},
- {id:'a-tiltl',name:'Tilt left',group:'Tilt',icon:'rotate-ccw',ein:.4,eout:.4,style:'smooth',note:'Leans the frame to the left, holds, then straightens.'},
- {id:'a-tiltr',name:'Tilt right',group:'Tilt',icon:'rotate-cw',ein:.4,eout:.4,style:'smooth',note:'Leans the frame to the right, holds, then straightens.'}];
+ {id:'a-tiltl',name:'Tilt left',group:'Move',icon:'rotate-ccw',ein:.4,eout:.4,style:'smooth',note:'Leans the frame to the left, holds, then straightens.'},
+ {id:'a-tiltr',name:'Tilt right',group:'Move',icon:'rotate-cw',ein:.4,eout:.4,style:'smooth',note:'Leans the frame to the right, holds, then straightens.'}];
 const ANIM_STYLES_L=[['smooth','Smooth'],['snappy','Snappy'],['bouncy','Bouncy'],['linear','Even']];
 function animItemL(id){return ANIM_L.find(x=>x.id===id)||null;}
 const easeL={smooth:q=>q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2,snappy:q=>1-Math.pow(1-q,4),bouncy:q=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(q-1,3)+c1*Math.pow(q-1,2);},linear:q=>q};
@@ -2562,39 +2562,42 @@ function animFrameL(e){const it=animItemL(e.fx);if(!it)return null;const d=Math.
  if(it.point&&s>1){mx+=(px-50)*(1-s);my+=(py-50)*(1-s);}
  return {s,mx,my,rot,blur,radius};}
 const FX_L=[
- {id:'shake',name:'Shake',group:'Camera',icon:'vibrate'},{id:'pulse',name:'Zoom pulse',group:'Camera',icon:'activity',bpm:true},{id:'pushin',name:'Slow push-in',group:'Camera',icon:'zoom-in'},
+ {id:'shake',name:'Shake',group:'Camera',icon:'vibrate'},{id:'pulse',name:'Zoom pulse',group:'Camera',icon:'activity',bpm:true,hidden:true},{id:'pushin',name:'Slow push-in',group:'Camera',icon:'zoom-in',hidden:true},
  {id:'rgb',name:'RGB split',group:'Retro',icon:'layers'},{id:'vhs',name:'VHS',group:'Retro',icon:'cassette-tape'},{id:'grain',name:'Film grain',group:'Retro',icon:'film'},
  {id:'leak',name:'Light leak',group:'Light',icon:'sun'},{id:'strobe',name:'Strobe',group:'Light',icon:'zap',note:'Flashes quickly. Some people are sensitive to flashing light.'},
  {id:'bw',name:'Black & white',group:'Style',icon:'contrast'},{id:'bars',name:'Cinematic bars',group:'Style',icon:'rectangle-horizontal'}];
 function fxItemL(id){return FX_L.find(x=>x.id===id)||animItemL(id);}
 let previewFxL=null;
-function fxLibraryL(p){animLibraryL(p);const groups=[...new Set(FX_L.map(x=>x.group))];const box=document.createElement('div');box.className='l-fx-lib';
- box.innerHTML='<h4>Video effects</h4><p class="v15-hint">Added at the playhead on the Effects track. Point at one to see it on this frame.</p>'+groups.map(g=>'<div class="l-fx-group"><h5>'+g+'</h5><div class="l-fx-grid">'+FX_L.filter(x=>x.group===g).map(x=>'<button type="button" data-l-fx="'+x.id+'">'+icon(x.icon)+'<span>'+esc(x.name)+'</span></button>').join('')+'</div></div>').join('');
+// 7 Dec 2026: one library in four groups (Zoom, Move, Mask, Looks), no explanations. Zoom pulse, Slow push-in and Zoom out
+// reveal duplicated other tiles; they are no longer offered, and layers that use them keep working.
+function fxLibraryL(p){const mac=window.native?.platform==='darwin',v5=(id,ic,n)=>({v5:id,icon:ic,name:n}),anim=g=>ANIM_L.filter(x=>x.group===g&&!x.hidden);
+ const groups=[['Zoom',[v5('zoom','scan','Focus & zoom'),...anim('Zoom')]],['Move',anim('Move')],['Mask',[v5('blur','droplets','Blur region'),v5('tracking-blur','scan-eye','Tracking blur'),v5('cover','square','Solid cover'),...(mac?[v5('cutout','user-round','Cut out person')]:[])]],['Looks',FX_L.filter(x=>!x.hidden)]];
+ const tile=x=>'<button type="button" '+(x.v5?'data-v5-effect="'+x.v5+'"':ANIM_L.includes(x)?'data-l-anim="'+x.id+'"':'data-l-fx="'+x.id+'"')+'>'+icon(x.icon)+'<span>'+esc(x.name)+'</span></button>';
+ const box=document.createElement('div');box.className='l-fx-lib';
+ box.innerHTML=groups.map(([g,list])=>'<div class="l-fx-group"><h5>'+g+'</h5><div class="l-fx-grid">'+list.map(tile).join('')+'</div></div>').join('');
  p.append(box);globalThis.lucide?.createIcons?.({root:box});
- box.querySelectorAll('[data-l-fx]').forEach(b=>{const id=b.dataset.lFx;b.onmouseenter=b.onfocus=()=>{previewFxL=id;const tick=()=>{if(previewFxL!==id)return;if(!playing)paint();requestAnimationFrame(tick);};tick();};b.onmouseleave=b.onblur=()=>{if(previewFxL===id){previewFxL=null;paint();}};
-  b.onclick=()=>{previewFxL=null;const sp=state.speed||1,start=Math.min(state.time,Math.max(0,total()-.5*sp)),z={id:crypto.randomUUID(),mode:'fx',fx:id,intensity:60,bpm:120,x:50,y:50,strength:1,start,end:Math.min(total(),start+3*sp)};transaction(()=>{state.zooms??=[];state.zooms.push(z);selectedZoom=z.id;timelineSelection={type:'zoom',id:z.id};});open('zoom');};});}
-function addAnimL(id,start,end){const it=animItemL(id);if(!it)return null;const sp=state.speed||1;start=Math.max(0,Math.min(start??state.time,total()-.5*sp));end=Math.min(total(),end??start+3*sp);if(end-start<.3)end=Math.min(total(),start+.3);
+ const hover=(b,id)=>{b.onmouseenter=b.onfocus=()=>{previewFxL=id;const tick=()=>{if(previewFxL!==id)return;if(!playing)paint();requestAnimationFrame(tick);};tick();};b.onmouseleave=b.onblur=()=>{if(previewFxL===id){previewFxL=null;paint();}};};
+ box.querySelectorAll('[data-l-anim]').forEach(b=>{const id=b.dataset.lAnim;hover(b,id);b.onclick=()=>{previewFxL=null;addAnimL(id);};});
+ box.querySelectorAll('[data-l-fx]').forEach(b=>{const id=b.dataset.lFx;hover(b,id);
+  b.onclick=()=>{previewFxL=null;const sp=state.speed||1,start=Math.min(state.time,Math.max(0,total()-.5*sp)),z={id:crypto.randomUUID(),mode:'fx',fx:id,intensity:60,bpm:120,x:50,y:50,strength:1,start,end:Math.min(total(),start+5*sp)};transaction(()=>{state.zooms??=[];state.zooms.push(z);selectedZoom=z.id;timelineSelection={type:'zoom',id:z.id};});open('zoom');};});}
+function addAnimL(id,start,end){const it=animItemL(id);if(!it)return null;const sp=state.speed||1;start=Math.max(0,Math.min(start??state.time,total()-.5*sp));end=Math.min(total(),end??start+5*sp);if(end-start<.3)end=Math.min(total(),start+.3);
  const z={id:crypto.randomUUID(),mode:'fx',fx:id,intensity:60,x:50,y:50,strength:1,easeIn:it.ein,easeOut:it.eout,style:it.style,start,end};transaction(()=>{state.zooms??=[];state.zooms.push(z);selectedZoom=z.id;timelineSelection={type:'zoom',id:z.id};});open('zoom');return z;}
-function animLibraryL(p){const groups=[...new Set(ANIM_L.map(x=>x.group))];const box=document.createElement('div');box.className='l-fx-lib l-anim-lib';
- box.innerHTML='<h4>Animations</h4><p class="v15-hint">Added at the playhead as a layer on the Effects track. It eases in at the start, holds, and eases out at the end: drag its ends to choose how long. Point at one to preview it.</p>'+groups.map(g=>'<div class="l-fx-group"><h5>'+g+'</h5><div class="l-fx-grid">'+ANIM_L.filter(x=>x.group===g).map(x=>'<button type="button" data-l-anim="'+x.id+'" title="'+esc(x.note)+'">'+icon(x.icon)+'<span>'+esc(x.name)+'</span></button>').join('')+'</div></div>').join('');
- p.append(box);globalThis.lucide?.createIcons?.({root:box});
- box.querySelectorAll('[data-l-anim]').forEach(b=>{const id=b.dataset.lAnim;b.onmouseenter=b.onfocus=()=>{previewFxL=id;const tick=()=>{if(previewFxL!==id)return;if(!playing)paint();requestAnimationFrame(tick);};tick();};b.onmouseleave=b.onblur=()=>{if(previewFxL===id){previewFxL=null;paint();}};
-  b.onclick=()=>{previewFxL=null;addAnimL(id);};});}
-function animPanelL(p,z,it){const len=Math.max(0,z.end-z.start),num=v=>Math.round(v*100)/100;
- p.innerHTML='<h3>'+esc(it.name)+'</h3>'+select('l-anim-kind','Animation',ANIM_L.map(x=>[x.id,x.group+': '+x.name]),z.fx)+'<p class="v15-hint">'+esc(it.note)+'</p>'
-  +range('l-fx-intensity','Strength %',Math.round(z.intensity??60),0,100)+select('l-anim-style','Ease',ANIM_STYLES_L,z.style||it.style)
-  +range('l-anim-in','Ease in (seconds)',num(z.easeIn??it.ein),0,3,.05)+range('l-anim-out','Ease out (seconds)',num(z.easeOut??it.eout),0,3,.05)
-  +(it.point?range('l-anim-x','Zoom into: across %',Math.round(z.x??50),0,100)+range('l-anim-y','Zoom into: down %',Math.round(z.y??50),0,100):'')
-  +'<p class="v15-hint">'+len.toFixed(1)+' s on the Effects track. Drag its ends on the timeline to set how long it holds; drag the small handles at its top corners to change the ease in and out.</p><button type="button" class="ed-wide" id="l-fx-delete">Delete animation</button>';
- for(const [id,v] of [['l-anim-in',z.easeIn??it.ein],['l-anim-out',z.easeOut??it.eout]]){const el=q('#'+id);if(el){el.step='0.05';el.value=String(num(v));}}
+// 7 Dec 2026: the layer panel shows the name, a type menu limited to its own group, strength, ease and the zoom point.
+// Ease in and out lengths are set with the handles on the layer itself.
+function animPanelL(p,z,it){const types=ANIM_L.filter(x=>x.group===it.group&&(!x.hidden||x.id===z.fx)).map(x=>[x.id,x.name]),style=z.style||it.style;
+ p.innerHTML='<h3>'+esc(it.name)+'</h3>'+select('l-anim-kind','Type',types,z.fx)
+  +range('l-fx-intensity','Strength %',Math.round(z.intensity??60),0,100)
+  +'<div class="l-ease"><span>Ease</span><div class="l-ease-chips">'+ANIM_STYLES_L.map(([v,t])=>'<button type="button" data-l-ease="'+v+'" aria-pressed="'+(style===v)+'">'+t+'</button>').join('')+'</div></div>'
+  +(it.point?range('l-anim-x','Point across %',Math.round(z.x??50),0,100)+range('l-anim-y','Point down %',Math.round(z.y??50),0,100):'')
+  +'<button type="button" class="ed-wide" id="l-fx-delete">Delete</button>';
  numberBoxesV15(p);
  q('#l-anim-kind').onchange=e=>transaction(()=>{const n=animItemL(e.target.value);if(!n)return;z.fx=n.id;z.easeIn=n.ein;z.easeOut=n.eout;z.style=n.style;});
- q('#l-anim-style').onchange=e=>transaction(()=>{if(easeL[e.target.value])z.style=e.target.value;});
+ p.querySelectorAll('[data-l-ease]').forEach(b=>b.onclick=()=>transaction(()=>{if(easeL[b.dataset.lEase])z.style=b.dataset.lEase;}));
  const live=(id,key,lo,hi)=>{const el=q('#'+id);if(!el)return;el.oninput=e=>{const v=+e.target.value;if(Number.isFinite(v)){z[key]=Math.max(lo,Math.min(hi,v));paint();}};el.onchange=e=>transaction(()=>{const v=+e.target.value;z[key]=Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):z[key];});};
- live('l-fx-intensity','intensity',0,100);live('l-anim-in','easeIn',0,3);live('l-anim-out','easeOut',0,3);live('l-anim-x','x',0,100);live('l-anim-y','y',0,100);
+ live('l-fx-intensity','intensity',0,100);live('l-anim-x','x',0,100);live('l-anim-y','y',0,100);
  q('#l-fx-delete').onclick=()=>{transaction(()=>{state.zooms=(state.zooms||[]).filter(x=>x!==z);timelineSelection=null;});open('effects');};return true;}
-function fxPanelL(p,z){{const a=animItemL(z.fx);if(a)return animPanelL(p,z,a);}const it=fxItemL(z.fx)||{name:'Effect'};const len=Math.max(0,z.end-z.start);
- p.innerHTML='<h3>'+esc(it.name)+'</h3>'+select('l-fx-kind','Effect',FX_L.map(x=>[x.id,x.name]),z.fx)+range('l-fx-intensity','Strength %',Math.round(z.intensity??60),0,100)+(it.bpm?range('l-fx-bpm','Beats per minute',Math.round(z.bpm||120),40,200):'')+(it.note?'<p class="v15-hint">'+esc(it.note)+'</p>':'')+'<p class="v15-hint">'+len.toFixed(1)+' s on the Effects track. Drag its ends on the timeline to change when it runs.</p><button type="button" class="ed-wide" id="l-fx-delete">Delete effect</button>';
+function fxPanelL(p,z){{const a=animItemL(z.fx);if(a)return animPanelL(p,z,a);}const it=fxItemL(z.fx)||{name:'Effect'};
+ p.innerHTML='<h3>'+esc(it.name)+'</h3>'+select('l-fx-kind','Type',FX_L.filter(x=>!x.hidden||x.id===z.fx).map(x=>[x.id,x.name]),z.fx)+range('l-fx-intensity','Strength %',Math.round(z.intensity??60),0,100)+(it.bpm?range('l-fx-bpm','Beats per minute',Math.round(z.bpm||120),40,200):'')+(it.note?'<p class="v15-hint">'+esc(it.note)+'</p>':'')+'<button type="button" class="ed-wide" id="l-fx-delete">Delete</button>';
  numberBoxesV15(p);
  q('#l-fx-kind').onchange=e=>transaction(()=>{z.fx=e.target.value;});
  q('#l-fx-intensity').onchange=e=>transaction(()=>{z.intensity=Math.max(0,Math.min(100,+e.target.value||0));});q('#l-fx-intensity').oninput=e=>{z.intensity=+e.target.value;paint();};
@@ -2702,9 +2705,63 @@ function tidyCaptionsR5(){/* the Captions library can sit in either box (left wh
   more.onclick=ev=>{ev.stopPropagation();menu.hidden=!menu.hidden;};document.addEventListener('pointerdown',ev=>{if(!menu.hidden&&!menu.contains(ev.target)&&ev.target!==more&&!more.contains(ev.target))menu.hidden=true;});
   acts.append(more,menu);if(box)box.after(acts);icons();}
  const group=q('#v6-cap-group')?.closest('label');if(group){const t=[...group.childNodes].find(n=>n.nodeType===3);if(t)t.textContent='Words';}
- const fix=q('#v6-caption-list')?.closest('details')?.querySelector('summary');if(fix)fix.textContent='Edit text';}
+ const fix=q('#v6-caption-list')?.closest('details')?.querySelector('summary');if(fix)fix.textContent='Edit text ('+state.transcript.length+(state.transcript.length===1?' line)':' lines)');}
 {const before=panel;panel=function(){before();tidyCaptionsR5();};}
+// 7 Dec 2026: choosing a library tab while a clip is selected draws the library on its own (drawLibR5), without the
+// finishing steps above; run the ones that apply to library content there too.
+{const draw=drawLibR5;drawLibR5=function(){draw();tidyCaptionsR5();fontPickersH(LEFT_R5);};}
 // A2: search lives in the editor's own top row.
 {const row=q('#vv-editor > .ed-header > .ed-row');if(row&&!q('#r5-find')){const b=document.createElement('button');b.type='button';b.id='r5-find';b.title='Search actions and tools (⌘K)';b.setAttribute('aria-label','Search actions and tools');b.innerHTML=icon('search');b.onclick=()=>globalThis.openPaletteR5?.('');row.prepend(b);icons();}}
+// 7 Dec 2026: Cut out person (Mac). Effects > Cut out person cuts the person out of the selected video layer, or out of
+// the clip under the playhead, with macOS Vision (src/engines/cutout.cjs). A layer is cut out where it is; a clip gets a
+// cut-out copy on a new video track, lined up with it. The cut-out is a WebM with transparency, played like any layer.
+let cutoutBusyM=null;
+async function cutOutM(){
+ if(window.native?.platform!=='darwin')return notice('Cut out works on a Mac for now.');
+ if(cutoutBusyM)return notice('Still cutting out '+cutoutBusyM+'.');
+ const sel=(timelineSelection?.type==='overlay'&&(state.overlays||[]).find(o=>o.id===timelineSelection.id))||(state.panel==='overlay'&&(state.overlays||[]).find(o=>o.id===state.active))||null;
+ let src=null;
+ if(sel){const a=state.assets.find(x=>x.id===sel.asset);
+  if(a?.kind!=='video')return notice('Select a video layer or put the playhead on a video clip.');
+  if(a.alpha)return notice('This layer is already cut out.');
+  if(sel.linkId)return notice('Cut out the camera video before linking it, or add it as a plain video layer.');
+  src={a,from:sel.sourceIn||0,to:Math.min(a.duration||Infinity,(sel.sourceIn||0)+(sel.end-sel.start)),layer:sel.id};}
+ else{let off=0;for(const c of state.clips){const len=c.end-c.start;if(!c.gap&&state.time>=off&&state.time<off+len){const a=state.assets.find(x=>x.id===c.asset);if(a?.kind==='video')src={a,from:c.start,to:c.end,at:off};break;}off+=len;}
+  if(!src)return notice('Select a video layer or put the playhead on a video clip.');
+  if(src.a.alpha)return notice('This clip is already cut out.');}
+ cutoutBusyM=src.a.name||'the clip';notice('Cutting out the person…');
+ const closeProgress=()=>{if(document.querySelector('#native-job-label'))window.nativeShell?.closeModal();};
+ let item;try{item=await window.native.cutout(src.a.id,src.from,src.to);}
+ catch(e){cutoutBusyM=null;closeProgress();const m=String(e.message||e).replace(/^Error invoking remote method '[^']+': (Error: )?/,'');return notice(/Cancelled/.test(m)?'Cut out cancelled.':m);}
+ cutoutBusyM=null;closeProgress();if(!item)return;
+ let id=null;
+ transaction(()=>{if(!state.assets.some(a=>a.id===item.id))state.assets.push(item);
+  if(src.layer){const o=(state.overlays||[]).find(x=>x.id===src.layer);if(!o)return;o.asset=item.id;o.name=item.name;o.sourceIn=0;o.end=o.start+Math.min(o.end-o.start,item.duration||o.end-o.start);id=o.id;return;}
+  let n=1;while(state.timelineTracks.some(t=>t.id==='video-'+n))n++;const trackId='video-'+n;state.timelineTracks.push({id:trackId,group:'video',name:T8.labels.video+' '+n,manual:true});
+  id=uidV15();state.overlays??=[];state.overlays.push({id,asset:item.id,name:item.name,start:src.at,end:Math.min(total(),src.at+Math.min(src.to-src.from,item.duration||src.to-src.from)),sourceIn:0,x:50,y:50,scale:100,trackId});});
+ if(!id)return;selectOverlayV12(id);notice(src.layer?'Layer cut out.':'Cut out added on a new video track.');
+}
+// Where a cut-out layer sits: as it was framed, or standing at a bottom corner (the talking-head look).
+function placeCutoutM(o,where){const a=state.assets.find(x=>x.id===o.asset),R=X12.ratioOf(state.ratio),aspect=a?.width>0&&a?.height>0?a.width/a.height:R;
+ if(where==='full')return {x:50,y:50,scale:100};
+ const s=Math.min(R>=1?40:62,85*aspect/R),h=s*R/aspect,r=v=>Math.round(v*10)/10;return {x:r(where==='left'?s/2:100-s/2),y:r(100-h/2),scale:r(s)};}
+function cutoutSectionM(o){
+ const e=o.edge||{},sec=document.createElement('section');sec.className='m-cutout';
+ const chip=(v,t)=>'<button type="button" data-m-place="'+v+'">'+t+'</button>';
+ sec.innerHTML='<h4>Cut out</h4><div class="m-place">'+chip('full','Full')+chip('left','Bottom left')+chip('right','Bottom right')+'</div>'
+  +range('m-shrink','Tighten edge',Math.round(e.shrink||0))+range('m-soften','Soften edge',Math.round(e.soften||0))+range('m-outline','Outline',Math.round(e.outline||0))
+  +'<label class="m-colour">Outline colour<input type="color" id="m-outline-colour" value="'+(/^#[0-9a-f]{6}$/i.test(e.colour||'')?e.colour:'#ffffff')+'"></label>';
+ sec.querySelectorAll('[data-m-place]').forEach(b=>b.onclick=()=>transaction(()=>{const x=(state.overlays||[]).find(v=>v.id===o.id);if(x)Object.assign(x,placeCutoutM(x,b.dataset.mPlace),{corner:null});}));
+ const read=()=>({shrink:+sec.querySelector('#m-shrink').value,soften:+sec.querySelector('#m-soften').value,outline:+sec.querySelector('#m-outline').value,colour:sec.querySelector('#m-outline-colour').value});
+ const live=()=>{const n=document.querySelector('.v6-overlay[data-track="'+CSS.escape(o.id)+'"]');if(n)window.looksH?.apply(n,{...o,edge:read()},state);sec.querySelectorAll('label output').forEach(out=>{const i=out.nextElementSibling;if(i)out.textContent=i.value;});};
+ const save=()=>transaction(()=>{const x=(state.overlays||[]).find(v=>v.id===o.id);if(!x)return;const v=read();if(!v.shrink&&!v.soften&&!v.outline)delete x.edge;else x.edge=v;});
+ sec.querySelectorAll('input').forEach(i=>{i.oninput=live;i.onchange=save;});
+ return sec;
+}
+const panelBeforeCutoutM=panel;
+panel=function(){panelBeforeCutoutM();if(state.panel!=='overlay')return;const p=q('#ed-panel');if(!p||p.querySelector('.m-cutout'))return;
+ const o=(state.overlays||[]).find(x=>x.id===state.active),a=o&&state.assets.find(x=>x.id===o.asset);if(!a?.alpha)return;
+ const tabs=p.querySelector(':scope > .r4a-tabs'),head=p.querySelector('h3'),row=tabs||(head&&head.parentElement!==p?head.closest('#ed-panel > *'):head);if(row)row.after(cutoutSectionM(o));else p.prepend(cutoutSectionM(o));};
+
 globalThis.visorEditor={actions:term=>searchActionsL(term).map(({id,name,icon,desc})=>({id,name,icon,desc})),runAction:id=>{const a=editorActionsL().find(a=>a.id===id);if(!a)return false;a.run();return true;},/* 0.15: read-only look at one asset, without copying the project */peekAsset:id=>state.assets.find(a=>a.id===id),blank:()=>clone(initial),explainer:explainerV12,explainerDialog:explainerDialogV12,selectOverlay:selectOverlayV12,shortcuts:shortcutsV10,appendAsset,addElement,get:()=>clone(state),saveData:()=>withoutView(clone(state)),pause:stop,set:data=>{selectionV7=[];previewOriginal=false;previewEffect=null;stop();pendingUndoV15=null;lastTabV15='media';state={...clone(initial),...clone(data)};uniqueIdsV15(state);legacyZoomV15(state);captionLegacyV15(state);/* 0.15 (Phase 21): sped-up clips from before the fix get their cursor track, once when the project opens */if(state.clips.some(c=>c.speed))repairSpeedCursorsV21();settleTracksV15();history=[];future=[];render(true);},reset:()=>{selectionV7=[];previewOriginal=false;previewEffect=null;stop();pendingUndoV15=null;state=clone(initial);settleTracksV15();history=[];future=[];render(true);},patch:data=>transaction(()=>Object.assign(state,clone(data))),open,undo,redo,applyStyle,importAssets,previewBefore:on=>{previewOriginal=on;paint();},previewEffect:id=>{previewEffect=id;paint();},jump:t=>{state.time=Math.max(0,Math.min(total(),t));paint();},removeSource:(a,b)=>transaction(()=>removeSource(a,b)),play,/* 0.15 (Phase 24) */copySettings:copySettingsV24,pasteSettings:pasteSettingsV24,moveLayer:moveLayerV24};render(true);
 })();

@@ -26,7 +26,7 @@
     for (const g of R().groups) {
       const all = R().list.filter(t => R().inGroup(t, g.id) && t.group === g.id);
       if (g.section !== section) { section = g.section; html += '<h2 class="r5-toolsection">' + esc(section) + '</h2>'; }
-      html += '<section class="r5-toolgroup"><div class="v-sectionhead"><h2>' + ic(g.icon) + ' ' + esc(g.name) + ' <span class="v-muted">' + R().list.filter(t => R().inGroup(t, g.id)).length + '</span></h2><button class="v-button quiet" data-route-r5="' + g.id + '">Open ' + esc(g.name) + '</button></div>' + cards(all, true) + '</section>';
+      html += '<section class="r5-toolgroup"><div class="v-sectionhead"><h2>' + ic(g.icon) + ' ' + esc(g.name) + ' <span class="v-muted">' + R().list.filter(t => R().inGroup(t, g.id)).length + '</span></h2><button class="v-button quiet" data-route-r5="' + g.id + '" aria-label="See all ' + esc(g.name) + ' tools">See all</button></div>' + cards(all, true) + '</section>';
     }
     content.innerHTML = html + '</div>';
     icons();
