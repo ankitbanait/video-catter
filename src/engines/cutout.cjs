@@ -142,7 +142,9 @@ function cutOutModel({ model, ffmpeg, input, start, end, output, job, report, al
       const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', t, [1, 3, mh, mw]) });
       const pred = out[session.outputNames[0]].data, mask = Buffer.alloc(n);
       let cover = 0;
-      for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(255, Math.round(pred[i] * 255))); mask[i] = v; if (v > 127) cover++; }
+      // MODNet leaves a faint haze of the background around hair; a gentle curve clears the lowest values and firms up the rest
+      const LO = 0.2, HI = 0.85;   // chosen by comparing curly hair against the Mac result
+      for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(255, Math.round((pred[i] - LO) / (HI - LO) * 255))); mask[i] = v; if (v > 127) cover++; }
       if (cover * 200 > n) people++;   // a person covers more than 0.5% of the frame (as on the Mac)
       const alpha = await sharp(mask, { raw: { width: mw, height: mh, channels: 1 } }).resize(w, h, { fit: 'fill' }).extractChannel(0).raw().toBuffer();
       return sharp(frame, raw).joinChannel(alpha, { raw: { width: w, height: h, channels: 1 } }).raw().toBuffer();
