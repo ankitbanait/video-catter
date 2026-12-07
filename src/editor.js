@@ -2891,24 +2891,48 @@ function wavesV153(){if(wavesQueuedV153)return;wavesQueuedV153=requestAnimationF
 const TTS_MAX_V153=5000,TTS_SPEEDS_V153=[['150','Slow'],['180','Normal'],['215','Fast']];
 function scriptTextV153(raw,name){let t=String(raw).replace(/\r/g,'');if(/\.(srt|vtt)$/i.test(name||''))t=t.split('\n').filter(l=>!/^\s*\d+\s*$/.test(l)&&!/-->/.test(l)&&!/^WEBVTT/.test(l)).join('\n').replace(/<[^>]+>/g,'');return t.replace(/\n{3,}/g,'\n\n').trim();}
 function voiceLabelV153(v){let lang=v.lang;try{lang=new Intl.DisplayNames([navigator.language||'en'],{type:'language'}).of(v.lang)||v.lang;}catch{}return v.name.replace(/\s*\(.*$/,'')+' · '+lang;}
+const escV153=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function ttsDialogV153(){const shell=window.nativeShell;if(!shell?.modal||!window.native?.ttsSpeakV153)return notice('Voice generation is not available here.');
  shell.modal('Generate voiceover','<div class="v153-tts"><textarea id="v153-tts-text" maxlength="'+TTS_MAX_V153+'" placeholder="Paste or type the script" aria-label="Script"></textarea>'
   +'<div class="v153-tts-meta"><button type="button" class="v-button" id="v153-tts-attach">'+icon('paperclip')+'<span>Attach script</span></button><input type="file" id="v153-tts-file" accept=".txt,.md,.srt,.vtt,text/plain" hidden><span id="v153-tts-count">0 / '+TTS_MAX_V153+'</span></div>'
-  +'<div class="v153-tts-row"><label>Voice<select id="v153-tts-voice" disabled><option>Loading…</option></select></label><label>Speed<select id="v153-tts-speed">'+TTS_SPEEDS_V153.map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')+'</select></label></div>'
-  +'<p id="v153-tts-status" role="alert" hidden></p><div class="v153-tts-actions"><button type="button" class="v-button" id="v153-tts-cancel">Cancel</button><button type="button" class="v-button primary" id="v153-tts-go" disabled>Generate</button></div></div>');
- shell.icons?.();const f=s=>document.querySelector('#v-dialog-body '+s),text=f('#v153-tts-text'),voice=f('#v153-tts-voice'),speed=f('#v153-tts-speed'),go=f('#v153-tts-go'),status=f('#v153-tts-status'),file=f('#v153-tts-file'),count=f('#v153-tts-count');
- const say=m=>{status.textContent=m||'';status.hidden=!m;};let ready=false,busy=false;
+  +'<div class="v153-tts-voice"><div class="v153-tts-vhead"><span>Voice</span><b id="v153-tts-chosen"></b></div><div class="v153-tts-find"><label class="v153-tts-search">'+icon('search')+'<input id="v153-tts-q" type="search" placeholder="Search voices" aria-label="Search voices" autocomplete="off" disabled></label><select id="v153-tts-lang" aria-label="Language" disabled></select></div><div id="v153-tts-list" role="listbox" aria-label="Voice"></div></div>'
+  +'<p id="v153-tts-status" role="alert" hidden></p><div class="v153-tts-actions"><label class="v153-tts-speed">Speed<select id="v153-tts-speed">'+TTS_SPEEDS_V153.map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')+'</select></label><button type="button" class="v-button" id="v153-tts-cancel">Cancel</button><button type="button" class="v-button primary" id="v153-tts-go" disabled>Generate</button></div></div>');
+ shell.icons?.();const f=s=>document.querySelector('#v-dialog-body '+s),text=f('#v153-tts-text'),find=f('#v153-tts-q'),lang=f('#v153-tts-lang'),listEl=f('#v153-tts-list'),chosenEl=f('#v153-tts-chosen'),speed=f('#v153-tts-speed'),go=f('#v153-tts-go'),status=f('#v153-tts-status'),file=f('#v153-tts-file'),count=f('#v153-tts-count');
+ const say=m=>{status.textContent=m||'';status.hidden=!m;};let ready=false,busy=false,chosen=null,ctx=null,source=null,playing=null;const hush=()=>{try{source?.stop();}catch{}source=null;playing=null;};
  const sync=()=>{count.textContent=text.value.length+' / '+TTS_MAX_V153;go.disabled=busy||!ready||!text.value.trim();};
  speed.value=TTS_SPEEDS_V153.some(x=>x[0]===localStorage.getItem('vc-tts-speed'))?localStorage.getItem('vc-tts-speed'):'180';
- text.oninput=()=>{say('');sync();};text.focus();f('#v153-tts-cancel').onclick=()=>shell.closeModal();f('#v153-tts-attach').onclick=()=>file.click();
+ text.oninput=()=>{say('');sync();};text.focus();f('#v153-tts-cancel').onclick=()=>{hush();shell.closeModal();};f('#v153-tts-attach').onclick=()=>file.click();
  file.onchange=async()=>{const x=file.files[0];file.value='';if(!x)return;if(x.size>1024*1024)return say('That file is too large for a script.');const t=scriptTextV153(await x.text(),x.name);if(!t)return say('That file has no text.');text.value=t.slice(0,TTS_MAX_V153);say(t.length>TTS_MAX_V153?'The script was cut to '+TTS_MAX_V153+' characters.':'');sync();};
- try{const list=await window.native.ttsVoicesV153(),me=(navigator.language||'en').toLowerCase(),base=me.split('-')[0],rank=v=>{const l=v.lang.toLowerCase();return l===me?0:l.startsWith(base)?1:l.startsWith('en')?2:3;};
-  list.sort((a,b)=>rank(a)-rank(b)||a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name));if(!voice.isConnected)return;
-  voice.replaceChildren(...list.map(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=voiceLabelV153(v);return o;}));
-  const saved=localStorage.getItem('vc-tts-voice');voice.value=list.some(v=>v.name===saved)?saved:(list.find(v=>v.name==='Samantha')||list[0]).name;voice.disabled=false;ready=true;sync();}
+ /* The voice list: Indian English and Hindi first (the owner's most used), then the computer's own languages, then the
+    rest. A search box looks across every language; the language menu narrows the list when nothing is typed. */
+ try{const list=await window.native.ttsVoicesV153();if(!listEl.isConnected)return;
+  const dn=(()=>{try{return new Intl.DisplayNames([navigator.language||'en'],{type:'language'});}catch{return null;}})(),nm=c=>{try{return dn?.of(c)||c;}catch{return c;}};
+  const mine=(navigator.languages||[navigator.language||'en']).map(l=>l.toLowerCase()),bases=new Set(mine.map(l=>l.split('-')[0])),regions=new Set(mine.map(l=>l.split('-')[1]).filter(Boolean)),TOP=['en-in','hi-in'];
+  list.forEach((v,i)=>{const l=v.lang.toLowerCase();v.base=l.split('-')[0];v.short=v.name.replace(/\s*\(.*$/,'');v.langName=nm(v.lang);v.baseName=nm(v.base);v.key=(v.short+' '+v.langName+' '+v.baseName+' '+v.lang).toLowerCase();
+   v.rank=TOP.includes(l)?TOP.indexOf(l):mine.includes(l)?10+mine.indexOf(l):bases.has(v.base)?30:regions.has(l.split('-')[1])?40:50;});
+  list.sort((a,b)=>a.rank-b.rank||a.langName.localeCompare(b.langName)||a.short.localeCompare(b.short));list.forEach((v,i)=>v.i=i);
+  const top=list.filter(v=>v.rank<10),langs=[];for(const v of list)if(!langs.some(x=>x[0]===v.base))langs.push([v.base,v.baseName]);
+  langs.sort((a,b)=>a[1].localeCompare(b[1]));const hi=langs.findIndex(x=>x[0]==='hi');if(hi>0)langs.unshift(langs.splice(hi,1)[0]);const en=langs.findIndex(x=>x[0]==='en');if(en>0)langs.unshift(langs.splice(en,1)[0]);
+  lang.replaceChildren(...[...(top.length?[['*','Suggested']]:[]),['','All languages'],...langs].map(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;return o;}));
+  const saved=localStorage.getItem('vc-tts-voice');chosen=list.find(v=>v.name===saved)||list.find(v=>v.name==='Rishi')||list[0];lang.value=top.includes(chosen)?'*':chosen.base;
+  const draw=()=>{const words=find.value.trim().toLowerCase().split(/\s+/).filter(Boolean),lv=lang.value;
+   const xs=list.filter(v=>words.length?words.every(w=>v.key.includes(w)):lv==='*'?v.rank<10:!lv||v.base===lv);let h='',last='';
+   for(const v of xs){if(v.langName!==last){last=v.langName;h+='<div class="v153-tts-group">'+escV153(last)+'</div>';}const on=v===chosen;
+    h+='<div class="v153-tts-item'+(on?' on':'')+'" role="option" tabindex="0" aria-selected="'+on+'" data-i="'+v.i+'"><button type="button" class="v153-tts-play" data-play aria-label="Play a sample of '+escV153(v.short)+'" title="Play sample">'+icon('play')+'</button><span>'+escV153(v.short)+'</span>'+(on?icon('check'):'')+'</div>';}
+   listEl.innerHTML=h||'<p class="v153-tts-none">No voices match</p>';shell.icons?.();chosenEl.textContent=chosen.short+' · '+chosen.langName;};
+  const sample=async(v,btn)=>{const again=playing===v;hush();if(again)return;playing=v;say('');btn?.classList.add('busy');
+   try{const bytes=await window.native.ttsSampleV153(v.name);if(playing!==v||!listEl.isConnected)return;ctx??=new AudioContext();const buf=await ctx.decodeAudioData(new Uint8Array(bytes).buffer.slice(0));if(playing!==v)return;
+    const src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);src.onended=()=>{if(source===src){source=null;playing=null;}};source=src;src.start();}
+   catch(e){if(playing===v){playing=null;if(status.isConnected)say('The sample could not be played.');}}finally{btn?.classList.remove('busy');}};
+  const pick=row=>{const v=list[+row.dataset.i];if(!v)return;chosen=v;const top0=listEl.scrollTop;draw();listEl.scrollTop=top0;sync();};
+  listEl.onclick=e=>{const row=e.target.closest('.v153-tts-item');if(!row)return;const pb=e.target.closest('[data-play]');if(pb)return sample(list[+row.dataset.i],pb);pick(row);};
+  listEl.onkeydown=e=>{const row=e.target.closest?.('.v153-tts-item');if(!row||e.target!==row)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(row);listEl.querySelector('.v153-tts-item.on')?.focus();}
+   else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const rows=[...listEl.querySelectorAll('.v153-tts-item')],n=rows[rows.indexOf(row)+(e.key==='ArrowDown'?1:-1)];n?.focus();}};
+  find.oninput=draw;lang.onchange=()=>{find.value='';draw();listEl.scrollTop=0;};
+  find.disabled=lang.disabled=false;draw();listEl.querySelector('.v153-tts-item.on')?.scrollIntoView({block:'nearest'});ready=true;sync();}
  catch(e){if(status.isConnected)say(e.message||'No voices were found.');return;}
- go.onclick=async()=>{if(busy)return;busy=true;sync();go.textContent='Generating…';say('');
-  try{const a=await window.native.ttsSpeakV153({text:text.value,voice:voice.value,rate:+speed.value});localStorage.setItem('vc-tts-voice',voice.value);localStorage.setItem('vc-tts-speed',speed.value);
+ go.onclick=async()=>{if(busy||!chosen)return;hush();busy=true;sync();go.textContent='Generating…';say('');
+  try{const a=await window.native.ttsSpeakV153({text:text.value,voice:chosen.name,rate:+speed.value});localStorage.setItem('vc-tts-voice',chosen.name);localStorage.setItem('vc-tts-speed',speed.value);
    const dur=+a.duration||1,end=total()/(state.speed||1);let at=Math.max(0,+state.time||0);if(end>0&&at>=end-.25)at=0;
    transaction(()=>{if(!state.assets.some(x=>x.id===a.id))state.assets.push({...a});(state.audioClips??=[]).push({id:'a'+uidV15(),asset:a.id,name:'Voiceover',start:+at.toFixed(3),end:+(at+dur).toFixed(3),sourceIn:0,volume:100,role:'voice'});});
    shell.closeModal();notice('Voiceover added at '+at.toFixed(1)+' s.');}

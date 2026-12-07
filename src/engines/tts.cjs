@@ -18,7 +18,7 @@ function run(bin,args,env,timeoutMs=120000){return new Promise((resolve,reject)=
 const POWERSHELL=()=>path.join(process.env.SystemRoot||'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
 const PS_VOICES="Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.GetInstalledVoices() | Where-Object {$_.Enabled} | ForEach-Object { $_.VoiceInfo.Name + '|' + $_.VoiceInfo.Culture.Name }";
 const PS_SPEAK="Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.SelectVoice($env:VC_TTS_VOICE); $s.Rate=[int]$env:VC_TTS_RATE; $s.SetOutputToWaveFile($env:VC_TTS_OUT); $s.Speak([System.IO.File]::ReadAllText($env:VC_TTS_TEXT,[System.Text.Encoding]::UTF8)); $s.Dispose()";
-function parseSay(text){const out=[];for(const line of text.split('\n')){const m=/^(.+?)\s+([a-z]{2,3}_[A-Za-z0-9]{2,})\s+#/.exec(line);if(!m)continue;const name=m[1].trim();if(NOVELTY.has(name)||NOVELTY.has(name.replace(/\s*\(.*$/,'')))continue;out.push({name,lang:m[2].replace('_','-')});}return out;}
+function parseSay(text){const out=[];for(const line of text.split('\n')){const m=/^(.+?)\s+([a-z]{2,3}_[A-Za-z0-9]{2,})\s+#\s*(.*)$/.exec(line);if(!m)continue;const name=m[1].trim();if(NOVELTY.has(name)||NOVELTY.has(name.replace(/\s*\(.*$/,'')))continue;const lang=m[2].replace('_','-');if(out.some(v=>v.name===name&&v.lang===lang))continue;const v={name,lang},sample=m[3].trim().slice(0,200);if(sample)v.sample=sample;out.push(v);}return out;}
 function parseWin(text){return text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.lastIndexOf('|');return i>0?{name:l.slice(0,i),lang:l.slice(i+1)}:null;}).filter(Boolean);}
 function createTts(root,ffmpeg,platform=process.platform){let cache=null;
  async function voices(){if(cache)return cache;
@@ -40,5 +40,13 @@ function createTts(root,ffmpeg,platform=process.platform){let cache=null;
    await run(ffmpeg,['-y','-v','error','-i',raw,'-vn','-af','loudnorm=I=-16:TP=-1.5:LRA=11','-ar','48000','-ac','1','-c:a','aac','-b:a','128k','-movflags','+faststart',out]);
    return out;}
   finally{await fs.rm(txt,{force:true}).catch(()=>{});await fs.rm(raw,{force:true}).catch(()=>{});}}
- return {voices,speak};}
+ // a short spoken sample of one voice, for the voice list: WAV bytes, nothing kept on disk
+ async function sample(voice){if(typeof voice!=='string')throw Error('Choose a voice from the list.');const list=await voices(),v=list.find(x=>x.name===voice);if(!v)throw Error('Choose a voice from the list.');
+  const id=randomUUID(),txt=path.join(root,'tts-'+id+'.txt'),raw=path.join(root,'tts-'+id+(platform==='darwin'?'.aiff':'.wav')),out=path.join(root,'tts-'+id+'-s.wav');
+  try{await fs.writeFile(txt,v.sample||'Hello, this is '+v.name.replace(/\s*\(.*$/,'')+'.','utf8');
+   if(platform==='darwin')await run('/usr/bin/say',['-v',v.name,'-o',raw,'-f',txt],null,30000);
+   else await run(POWERSHELL(),['-NoProfile','-NonInteractive','-Command',PS_SPEAK],{VC_TTS_VOICE:v.name,VC_TTS_RATE:'0',VC_TTS_OUT:raw,VC_TTS_TEXT:txt},30000);
+   await run(ffmpeg,['-y','-v','error','-i',raw,'-vn','-t','8','-ar','24000','-ac','1','-c:a','pcm_s16le',out],null,30000);return await fs.readFile(out);}
+  finally{for(const f of [txt,raw,out])await fs.rm(f,{force:true}).catch(()=>{});}}
+ return {voices,speak,sample};}
 module.exports={createTts,parseSay,parseWin,MAX_TEXT,RATE_MIN,RATE_MAX};

@@ -706,16 +706,37 @@
 #visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-add{grid-template-columns:repeat(2,minmax(0,1fr))}
 #visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-tile{height:66px;gap:7px;font-size:12px;white-space:nowrap}
 .v153-tts{display:grid;gap:12px;width:100%;min-width:0;margin-top:12px;box-sizing:border-box}
-.v153-tts textarea{width:100%;height:220px;resize:vertical;padding:12px;border-radius:12px;font:400 14px/1.5 var(--vc-font-ui,inherit);box-sizing:border-box}
+.v153-tts textarea{width:100%;height:140px;resize:vertical;padding:12px;border-radius:12px;font:400 14px/1.5 var(--vc-font-ui,inherit);box-sizing:border-box}
 .v153-tts-meta{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .v153-tts-meta .v-button{display:inline-flex;align-items:center;gap:8px;height:34px}
 .v153-tts-meta .v-button svg{width:15px;height:15px}
 #v153-tts-count{font:500 12px var(--vc-font-mono,ui-monospace,monospace);color:var(--vc-sub,#A8A69E)}
-.v153-tts-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
-.v153-tts-row label{display:grid;gap:6px;font:600 12px var(--vc-font-ui,inherit);color:var(--vc-sub,#A8A69E);min-width:0}
-.v153-tts-row select{width:100%;min-width:0;height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--vc-line,rgb(241 233 210 / 16%));background:var(--vc-raised,#232325);color:var(--vc-text,#F3EFE4);font:500 13px var(--vc-font-ui,inherit)}
+.v153-tts-voice{display:grid;gap:8px;min-width:0}
+.v153-tts-vhead{display:flex;align-items:baseline;gap:8px;font:600 12px var(--vc-font-ui,inherit);color:var(--vc-sub,#A8A69E)}
+.v153-tts-vhead b{font-weight:600;color:var(--vc-text,#F3EFE4)}
+.v153-tts-find{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:8px}
+.v153-tts-search{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--vc-line,rgb(241 233 210 / 16%));background:var(--vc-raised,#232325);box-sizing:border-box;min-width:0}
+.v153-tts-search svg{width:15px;height:15px;flex:none;color:var(--vc-sub,#A8A69E)}
+.v153-tts-search input{flex:1;min-width:0;height:100%;padding:0!important;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:var(--vc-text,#F3EFE4);font:500 13px var(--vc-font-ui,inherit)}
+.v153-tts-search:focus-within{border-color:var(--vc-focus,#4562E3)}
+.v153-tts select{width:100%;min-width:0;height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--vc-line,rgb(241 233 210 / 16%));background:var(--vc-raised,#232325);color:var(--vc-text,#F3EFE4);font:500 13px var(--vc-font-ui,inherit)}
+#v153-tts-list{height:214px;overflow-y:auto;border-radius:12px;border:1px solid var(--vc-line,rgb(241 233 210 / 16%));padding:4px;box-sizing:border-box}
+.v153-tts-group{padding:8px 8px 4px;font:600 11px var(--vc-font-ui,inherit);letter-spacing:.02em;color:var(--vc-sub,#A8A69E)}
+.v153-tts-item{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px 0 4px;border-radius:8px;cursor:pointer;font:500 13px var(--vc-font-ui,inherit);color:var(--vc-text,#F3EFE4)}
+.v153-tts-item:hover{background:rgb(241 233 210 / 6%)}
+.v153-tts-item:focus-visible{outline:2px solid var(--vc-focus,#4562E3);outline-offset:-2px}
+.v153-tts-item.on{background:var(--vc-action-tint,rgb(69 98 227 / 18%))}
+.v153-tts-item>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v153-tts-item>svg{width:15px;height:15px;flex:none;color:var(--vc-action-text,#93A5F5)}
+.v153-tts-play{width:28px;height:28px;flex:none;padding:0!important;display:grid;place-items:center;border-radius:50%!important;border:0!important;background:rgb(241 233 210 / 8%)!important;color:inherit;cursor:pointer}
+.v153-tts-play:hover{background:rgb(241 233 210 / 16%)!important}
+.v153-tts-play svg{width:12px;height:12px}
+.v153-tts-play.busy{opacity:.5}
+.v153-tts-none{margin:0;padding:24px 8px;text-align:center;font:500 13px var(--vc-font-ui,inherit);color:var(--vc-sub,#A8A69E)}
+.v153-tts-speed{display:flex;align-items:center;gap:8px;margin-right:auto;font:600 12px var(--vc-font-ui,inherit);color:var(--vc-sub,#A8A69E)}
+.v153-tts-speed select{width:110px}
 #v153-tts-status{margin:0;font:500 13px var(--vc-font-ui,inherit);color:var(--vc-pink,#F72F8E)}
-.v153-tts-actions{display:flex;justify-content:flex-end;gap:8px}
+.v153-tts-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px}
 .v153-tts-actions .v-button{min-width:96px;height:36px}
 
 /* Captions title sits level with the other panel titles */
