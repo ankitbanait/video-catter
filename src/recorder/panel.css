@@ -9,4 +9,4 @@
 /* 0.15 Screen Recording access */
 .access{margin:0 0 12px;padding:12px 14px;border:1px solid #f0c36d;border-radius:10px;background:#fff8e6;color:#5c4300;font-size:12px}.access strong{display:block;font-size:13px;margin-bottom:3px}.access p{margin:0 0 8px;line-height:1.45}.access-actions{display:flex;gap:8px}.access button{padding:6px 11px;font-size:12px}body.voice #system-audio-option{display:none!important}
 @media (prefers-color-scheme: dark){.access{background:#2b2312;border-color:#6b5320;color:#f3d999}}
-.access-steps{margin:6px 0 10px;padding-left:18px;line-height:1.5}.access-steps li{margin:2px 0}
+.access-note{margin:10px 0 0!important;opacity:.85}.access-note button{margin-left:6px}.access-steps{margin:6px 0 10px;padding-left:18px;line-height:1.5}.access-steps li{margin:2px 0}

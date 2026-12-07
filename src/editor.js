@@ -124,7 +124,7 @@ function tracks(){
  for(const [key,label]of [['music','Music'],['voiceover','Voiceover']]){const track=state[key];if(!track&&state.panel!=='audio')continue;const lane=row(key==='voiceover'?'Narration':label,'vt-audio');if(track){const a=state.assets.find(a=>a.id===track.asset);block(lane,track.name,track.start||0,key==='music'?total():Math.min(total(),(track.start||0)+(a?.duration||0)*state.speed),key,track.asset,()=>open('audio'));}}
  const elements=state.elements;elements.forEach((e,i)=>{const lane=row(['cover','blur','tracking-blur'].includes(e.kind)?'Effects':i?'':'Graphics','vt-text');if(e){const ranges=e.tracking?M.occurrences(state,{asset:e.tracking.asset,start:e.tracking.start,end:e.tracking.end}):[{start:e.start,end:e.end}];for(const r of ranges)block(lane,e.kind.startsWith('icon-')?e.kind.slice(5):e.tracking?'Tracking blur':e.kind==='blur'?'Blur region':e.kind==='cover'?'Solid cover':e.text||e.kind,r.start,r.end,'element',e.id,()=>{state.active=e.id;open('element');});}});
  if(state.captions||state.transcript.length||['captions','caption-edit'].includes(state.panel)){const lane=row('Captions','vt-captions');state.transcript.forEach((l,i)=>{for(const r of M.occurrences(state,l)){const b=block(lane,l.text,r.start,r.end,'caption',i,()=>{selectedCaption=i;open('caption-edit');});b.ondblclick=()=>{selectCaption(i);q('#v4-caption-text')?.focus();};}});}
- const zoomLane=state.zooms?.length?row('Effects','vt-zoom'):null;for(const z of state.zooms||[])block(zoomLane,z.fx?(fxItemL(z.fx)?.name||'Effect'):z.mode==='cursor'?'Follow cursor':'Zoom in',z.start,z.end,'zoom',z.id,()=>{selectedZoom=z.id;open('zoom');});
+ const zoomLane=state.zooms?.length?row('Effects','vt-zoom'):null;for(const z of state.zooms||[]){const zb=block(zoomLane,z.fx?(fxItemL(z.fx)?.name||'Effect'):z.mode==='cursor'?'Follow cursor':'Zoom in',z.start,z.end,'zoom',z.id,()=>{selectedZoom=z.id;open('zoom');});if(zb){zb.dataset.zoomId=z.id;if(animItemL(z.fx))zb.classList.add('l-anim');}}
  host.scrollLeft=scroll;decorateTracksV5();q('#ed-delete').disabled=!state.clips.length&&!timelineSelection;q('#ed-delete').onclick=()=>deleteSelected();q('#ed-delete').title='Delete selected items';q('#ed-delete').textContent='Delete selection';
  if(!q('#vt-scale')){const controls=document.createElement('div');controls.className='vt-controls';controls.innerHTML='<span>Click or drag any track to scrub · ← → 1 frame · Shift 10 frames · Delete selection</span><label>Timeline zoom <input id="vt-scale" type="range" min="1" max="5" step=".5" value="1"></label>';timeline.append(controls);q('#vt-scale').oninput=e=>{zoomToR4(+e.target.value,null);};}
 }
@@ -698,14 +698,17 @@ function fadeHandlesV15(){
  host.querySelectorAll('.vt-video .vt-block[data-clip]').forEach(b=>{const c=state.clips[+b.dataset.clip];if(c&&!c.gap&&c.asset!=='blank')targets.push({b,item:c,keys:['fadeIn','fadeOut'],ref:{type:'video',id:c.id},len:c.end-c.start});});
  host.querySelectorAll('.vt-item-source[data-source-clip]').forEach(b=>{const c=state.clips.find(x=>x.id===b.dataset.sourceClip);if(c&&!c.muted)targets.push({b,item:c,keys:['audioFadeIn','audioFadeOut'],ref:{type:'video',id:c.id},len:c.end-c.start});});
  host.querySelectorAll('.vt-block[data-v7-type="overlay"],.vt-block[data-v7-type="audioClip"]').forEach(b=>{const ref={type:b.dataset.v7Type,id:b.dataset.v7Id},item=itemV7(ref);if(item&&!item.linkId)targets.push({b,item,keys:['fadeIn','fadeOut'],ref,len:item.end-item.start});});
- for(const {b,item,keys,ref,len} of targets){
+ /* 0.15.2 (T-1): video clips show their length in the name strip along their top */
+ host.querySelectorAll('.vt-video .vt-block[data-clip]').forEach(b=>{const c=state.clips[+b.dataset.clip];if(!c)return;const len=Math.max(0,c.end-c.start),m=Math.floor(len/60),sec=len-m*60;const dur=m+':'+(sec<10?'0':'')+sec.toFixed(2);let name=b.querySelector(':scope > .l-clipname');if(!name){const texts=[...b.childNodes].filter(x=>x.nodeType===3&&x.textContent.trim());if(!texts.length)return;name=document.createElement('span');name.className='l-clipname';texts[0].before(name);texts.forEach(x=>name.append(x));}name.dataset.dur=dur;});
+ host.querySelectorAll('.vt-block.l-anim[data-zoom-id]').forEach(b=>{const z=(state.zooms||[]).find(x=>x.id===b.dataset.zoomId),it=z&&animItemL(z.fx);if(!it)return;if(z.easeIn==null)z.easeIn=it.ein;if(z.easeOut==null)z.easeOut=it.eout;targets.push({b,item:z,keys:['easeIn','easeOut'],ref:{type:'zoom',id:z.id},len:z.end-z.start,anim:true});});
+ for(const {b,item,keys,ref,len,anim} of targets){
   b.querySelectorAll('.v15-fade,.v15-ramp').forEach(n=>n.remove());
   const max=Math.max(.1,Math.min(5,len/2));
   for(const [i,side] of [[0,'in'],[1,'out']]){
-   const key=keys[i],ramp=document.createElement('span'),knob=document.createElement('span');ramp.className='v15-ramp '+side;knob.className='v15-fade '+side;knob.title='Drag to fade '+side;knob.setAttribute('aria-label','Fade '+side);
+   const key=keys[i],ramp=document.createElement('span'),knob=document.createElement('span');ramp.className='v15-ramp '+side;knob.className='v15-fade '+side;knob.title=anim?'Drag to change the ease '+side:'Drag to fade '+side;knob.setAttribute('aria-label',anim?'Ease '+side:'Fade '+side);
    const draw=()=>{const w=Math.min(50,(item[key]||0)/len*100);ramp.style.width=w+'%';knob.style[side==='in'?'left':'right']='calc('+w+'% - 5px)';knob.classList.toggle('on',!!item[key]);};draw();
    knob.onpointerdown=ev=>{ev.stopPropagation();ev.preventDefault();if(lockedV7(ref))return notice('Unlock this track to edit it.');stop();snapshot();const x=ev.clientX,start=item[key]||0,secPerPx=(total()||1)/b.parentElement.getBoundingClientRect().width;try{knob.setPointerCapture(ev.pointerId);}catch{}
-    knob.onpointermove=e=>{const d=(e.clientX-x)*secPerPx*(side==='in'?1:-1);item[key]=Math.round(Math.max(0,Math.min(max,start+d))*10)/10;if(!item[key])delete item[key];draw();dragTipV15(e,item[key]||0);paint();};
+    knob.onpointermove=e=>{const d=(e.clientX-x)*secPerPx*(side==='in'?1:-1);item[key]=Math.round(Math.max(0,Math.min(max,start+d))*(anim?20:10))/(anim?20:10);if(!item[key]&&!anim)delete item[key];draw();dragTipV15(e,item[key]||0);paint();};
     knob.onpointerup=()=>{knob.onpointermove=knob.onpointerup=null;dragTipV15(null);panel();commit();};};
    b.append(ramp,knob);
   }
@@ -1292,7 +1295,7 @@ function clipOffsetV17(i){let o=0;for(let k=0;k<i;k++)o+=state.clips[k].end-stat
 function clipTimeV17(c){const i=state.clips.indexOf(c);return Math.max(c.start,Math.min(c.end,c.start+(state.time-clipOffsetV17(i))));}
 function setClipValueV17(c,k,v){if(KF17().animated(c,k)){c.keyframes=KF17().setKey(c,k,clipTimeV17(c),v);}else c.transform={...c.transform,[k]:+v};}
 function jumpToKeyV17(c,t){const i=state.clips.indexOf(c);stop();state.time=Math.min(total(),clipOffsetV17(i)+(t-c.start)+1e-4);paint();}
-function animationRowV17(c){const K=KF17();return '<div class="v17-anim"><div class="v15-subhead">Animation</div><div class="v17-presets">'+Object.entries(K.PRESETS).map(([k,p])=>'<button type="button" data-anim="'+k+'" title="'+esc(p.note)+'">'+esc(p.name)+'</button>').join('')+'</div>'+(K.animated(c)?'<button type="button" id="v17-remove-anim" class="ed-wide">Remove animation</button>':'')+'</div>';}
+function animationRowV17(c){const K=KF17(),pick=['a-zoom','a-punch','a-slowin','a-reveal','a-panl','a-tiltr'];return '<div class="v17-anim"><div class="v15-subhead">Animation</div><p class="v15-hint">Adds an animation layer over this clip on the Effects track. Drag its ends there to choose how long it holds. More in Effects.</p><div class="v17-presets">'+pick.map(id=>{const a=animItemL(id);return '<button type="button" data-anim-layer="'+id+'" title="'+esc(a.note)+'">'+esc(a.name)+'</button>';}).join('')+'</div>'+(K.animated(c)?'<button type="button" id="v17-remove-anim" class="ed-wide">Remove keyframes</button>':'')+'</div>';}
 function keysPanelV17(p,c){
  const K=KF17();
  for(const k of K.PROPS){const input=q('#v15-'+k),label=input?.closest('label');if(!label||label.querySelector('.v17-keys'))continue;
@@ -1302,8 +1305,8 @@ function keysPanelV17(p,c){
   d.oncontextmenu=e=>{e.preventDefault();easeMenuV17(d,c,k);};
   box.querySelector('.v17-prev').onclick=e=>{e.preventDefault();const t=K.previous(c,clipTimeV17(c),k);if(t!=null)jumpToKeyV17(c,t);};
   box.querySelector('.v17-next').onclick=e=>{e.preventDefault();const t=K.next(c,clipTimeV17(c),k);if(t!=null)jumpToKeyV17(c,t);};}
- p.querySelectorAll('[data-anim]').forEach(b=>b.onclick=()=>{transaction(()=>{c.keyframes=K.preset(c,b.dataset.anim,clipTimeV17(c));});notice(K.PRESETS[b.dataset.anim].name+' added. Its keyframes are on the clip; change any of them like your own.');});
- const rm=q('#v17-remove-anim');if(rm)rm.onclick=()=>{const t=clipTimeV17(c);transaction(()=>{c.transform={...c.transform,...K.transformAt(c,t)};delete c.keyframes;});notice('Animation removed. The clip keeps how it looks at the playhead.');};
+ p.querySelectorAll('[data-anim-layer]').forEach(b=>b.onclick=()=>{const off=clipOffsetV15(c.id),z=addAnimL(b.dataset.animLayer,off,off+(c.end-c.start));if(z)notice(fxItemL(z.fx).name+' added over this clip on the Effects track. Drag its ends to change how long it holds.');});
+ const rm=q('#v17-remove-anim');if(rm)rm.onclick=()=>{const t=clipTimeV17(c);transaction(()=>{c.transform={...c.transform,...K.transformAt(c,t)};delete c.keyframes;});notice('Keyframes removed. The clip keeps how it looks at the playhead.');};
  syncKeysV17();
 }
 function easeMenuV17(d,c,k){const K=KF17(),t=clipTimeV17(c),key=K.keyAt(c,k,t);document.querySelector('.v17-ease')?.remove();if(!K.animated(c,k))return;
@@ -2219,9 +2222,10 @@ onKeyV9(ev=>{if(typingV10(ev)||ev.altKey)return;const k=ev.key.toLowerCase();
 
 // ---------- Round 4 (Phase D): skimming. A line follows the pointer over the timeline; with Skim on, the preview shows
 // the frame under it, and leaving the timeline puts the playhead's frame back (a click moves the playhead as usual). ----------
-let skimOnR4=(()=>{try{return localStorage.getItem('vv-skim')==='on';}catch{return false;}})(),skimSavedR4=null,skimRafR4=0;
-function skimButtonR4(){let b=q('#r4-skim');if(!b){b=document.createElement('button');b.id='r4-skim';b.type='button';b.onclick=()=>{skimOnR4=!skimOnR4;try{localStorage.setItem('vv-skim',skimOnR4?'on':'off');}catch{}if(!skimOnR4)skimEndR4(true);skimButtonR4();notice(skimOnR4?'Skimming on: point at the timeline to preview that moment.':'Skimming off.');};}
- b.innerHTML=icon('mouse-pointer-2')+'<span>Skim</span>';b.classList.toggle('active',skimOnR4);b.setAttribute('aria-pressed',skimOnR4);b.title=skimOnR4?'Skimming on: the preview follows the pointer over the timeline':'Skimming off';b.setAttribute('aria-label',b.title);icons();return b;}
+/* 0.15.2 (S-1): skimming starts off for everyone once (a new key), and with it off no line follows the pointer, so only the playhead shows */
+let skimOnR4=(()=>{try{return localStorage.getItem('vv-skim-2')==='on';}catch{return false;}})(),skimSavedR4=null,skimRafR4=0;
+function skimButtonR4(){let b=q('#r4-skim');if(!b){b=document.createElement('button');b.id='r4-skim';b.type='button';b.onclick=()=>{skimOnR4=!skimOnR4;try{localStorage.setItem('vv-skim-2',skimOnR4?'on':'off');}catch{}if(!skimOnR4)skimEndR4(true);skimButtonR4();notice(skimOnR4?'Skimming on: point at the timeline to preview that moment.':'Skimming off.');};}
+ b.innerHTML=icon('mouse-pointer-2')+'<span>'+(skimOnR4?'Skim on':'Skim')+'</span>';b.classList.toggle('active',skimOnR4);b.setAttribute('aria-pressed',skimOnR4);b.title=skimOnR4?'Skimming on: the preview follows the pointer over the timeline':'Skimming off';b.setAttribute('aria-label',b.title);icons();return b;}
 {const before=snapButtonV15;snapButtonV15=function(){const b=before.apply(this,arguments);queueMicrotask(()=>{if(b.parentElement&&b.nextElementSibling?.id!=='r4-skim')b.after(skimButtonR4());});return b;};}
 function skimLineR4(t){const surface=q('#vt-tracks .vt-surface'),lane=q('#vt-tracks .vt-video');let l=q('#r4-skimline');if(t==null||!surface||!lane){if(l)l.hidden=true;return;}if(!l){l=document.createElement('div');l.id='r4-skimline';}if(l.parentElement!==surface)surface.append(l);const r=lane.getBoundingClientRect(),sr=surface.getBoundingClientRect();l.style.left=(r.left-sr.left+t/(total()||1)*r.width)+'px';l.hidden=false;}
 function skimEndR4(restore){skimLineR4(null);if(skimSavedR4==null)return;const t=skimSavedR4;skimSavedR4=null;if(restore){state.time=t;paint();}}
@@ -2229,7 +2233,7 @@ document.addEventListener('pointermove',ev=>{if(skimRafR4)return;skimRafR4=reque
  const host=q('#vt-tracks'),lane=q('#vt-tracks .vt-video');const over=host&&ev.target instanceof Element&&host.contains(ev.target)&&!ev.target.closest('.vt-label');
  if(!over||ev.buttons||playing||!lane){skimEndR4(!ev.buttons);return;}
  const r=lane.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right){skimEndR4(true);return;}
- const t=Math.max(0,Math.min(total(),(ev.clientX-r.left)/r.width*total()));skimLineR4(t);
+ const t=Math.max(0,Math.min(total(),(ev.clientX-r.left)/r.width*total()));if(!skimOnR4){skimEndR4(true);return;}skimLineR4(t);
  if(skimOnR4){if(skimSavedR4==null)skimSavedR4=state.time;state.time=Math.round(t*30)/30;paint();}});},true);
 document.addEventListener('pointerdown',ev=>{if(skimSavedR4!=null&&q('#vt-tracks')?.contains(ev.target)){skimSavedR4=null;}},true);
 /* Round 4, Phase E (section 5, T-10, 10.2): library on the left stays open, the inspector on the right shows what is selected,
@@ -2516,19 +2520,80 @@ function transitionFxL(tr,screen){const w=screen?.clientWidth||1280,fx=V5.screen
    zooms, so it moves, trims, splits and deletes like one) with fx set. While it runs it changes everything on the video
    layer: camera moves and colour on the layer itself, grain, scanlines, light and bars on a layer just above the video
    and under titles. The export draws the same page, and an effect's time is always rendered by the page, not copied. */
+/* 0.15.2 (A-1): animations are layers on the Effects track, not keyframes. Each one eases in at the layer's start, holds
+   while the layer lasts and eases back out at its end, so stretching the layer on the timeline sets how long it holds.
+   easeIn/easeOut are seconds (also dragged with the handles on the layer); style is the feel of the ease; x/y is the
+   point a zoom goes into (% of the frame). The preview and the export draw the same frame from the same numbers. */
+const ANIM_L=[
+ {id:'a-zoom',name:'Zoom in & out',group:'Zoom',icon:'zoom-in',ein:.6,eout:.6,style:'smooth',point:true,note:'Zooms in, holds while the layer lasts, then zooms back out.'},
+ {id:'a-punch',name:'Punch in',group:'Zoom',icon:'maximize-2',ein:.12,eout:.15,style:'snappy',point:true,note:'A fast cut-in for emphasis, then a quick return.'},
+ {id:'a-bounce',name:'Bounce zoom',group:'Zoom',icon:'activity',ein:.45,eout:.4,style:'bouncy',point:true,note:'Zooms in with a little overshoot, then settles back.'},
+ {id:'a-steps',name:'Two-step zoom',group:'Zoom',icon:'chevrons-up',ein:.15,eout:.25,style:'snappy',point:true,note:'Punches in, punches in again halfway, then returns.'},
+ {id:'a-blur',name:'Zoom blur',group:'Zoom',icon:'aperture',ein:.25,eout:.25,style:'snappy',point:true,note:'Zooms in and out with motion blur on the moves.'},
+ {id:'a-slowin',name:'Slow zoom in',group:'Zoom',icon:'scan',ein:0,eout:.5,style:'smooth',point:true,note:'Creeps in across the whole layer, then eases back out at its end.'},
+ {id:'a-slowout',name:'Slow zoom out',group:'Zoom',icon:'scan-line',ein:.4,eout:0,style:'smooth',point:true,note:'Eases in close, then slowly pulls back to the full frame by the layer\'s end.'},
+ {id:'a-reveal',name:'Zoom out reveal',group:'Zoom',icon:'expand',ein:1.2,eout:0,style:'smooth',point:true,note:'Starts close and pulls back to the full frame. Place it at the start of a shot.'},
+ {id:'a-stepback',name:'Zoom out & back',group:'Zoom',icon:'minimize-2',ein:.5,eout:.5,style:'smooth',note:'Pulls back so the frame floats as a card, holds, then fills the screen again.'},
+ {id:'a-panl',name:'Pan left',group:'Move',icon:'arrow-left',ein:.4,eout:.4,style:'smooth',note:'Zooms in a little and glides left across the layer, then settles.'},
+ {id:'a-panr',name:'Pan right',group:'Move',icon:'arrow-right',ein:.4,eout:.4,style:'smooth',note:'Zooms in a little and glides right across the layer, then settles.'},
+ {id:'a-panu',name:'Drift up',group:'Move',icon:'arrow-up',ein:.4,eout:.4,style:'smooth',note:'Zooms in a little and drifts upwards, then settles.'},
+ {id:'a-tiltl',name:'Tilt left',group:'Tilt',icon:'rotate-ccw',ein:.4,eout:.4,style:'smooth',note:'Leans the frame to the left, holds, then straightens.'},
+ {id:'a-tiltr',name:'Tilt right',group:'Tilt',icon:'rotate-cw',ein:.4,eout:.4,style:'smooth',note:'Leans the frame to the right, holds, then straightens.'}];
+const ANIM_STYLES_L=[['smooth','Smooth'],['snappy','Snappy'],['bouncy','Bouncy'],['linear','Even']];
+function animItemL(id){return ANIM_L.find(x=>x.id===id)||null;}
+const easeL={smooth:q=>q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2,snappy:q=>1-Math.pow(1-q,4),bouncy:q=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(q-1,3)+c1*Math.pow(q-1,2);},linear:q=>q};
+// the numbers of one animation layer at time t (seconds into the layer): scale, move (% of the frame), turn (degrees), blur (px at 1280 wide), corner radius
+function animFrameL(e){const it=animItemL(e.fx);if(!it)return null;const d=Math.max(.01,e.d),t=Math.max(0,Math.min(d,e.t)),k=e.k;
+ const a=Math.min(Math.max(0,e.easeIn??it.ein),d/2),b=Math.min(Math.max(0,e.easeOut??it.eout),d/2),E=easeL[e.style||it.style]||easeL.smooth,S=easeL.smooth;
+ const inP=a>0?Math.min(1,t/a):1,outP=b>0?Math.min(1,(d-t)/b):1,envIn=E(inP),envOut=(e.style||it.style)==='bouncy'?S(outP):E(outP),env=t<a?envIn:t>d-b?envOut:1;
+ const sm=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q);};let s=1,mx=0,my=0,rot=0,blur=0,radius=0,px=e.x??50,py=e.y??50;
+ switch(e.fx){
+  case 'a-zoom':case 'a-bounce':s=1+.5*k*env;break;
+  case 'a-punch':s=1+.6*k*env;break;
+  case 'a-steps':{const half=d/2,second=t>=half?S(Math.min(1,(t-half)/Math.max(.01,a))):0;s=1+k*(.3+.3*second)*(t>d-b?envOut:t<a?envIn:1);break;}
+  case 'a-blur':{s=1+.5*k*env;const moving=t<a?Math.sin(Math.PI*inP):t>d-b?Math.sin(Math.PI*outP):0;blur=10*k*moving;break;}
+  case 'a-slowin':s=1+.35*k*sm(t/Math.max(.01,d-b))*(t>d-b?envOut:1);break;
+  case 'a-slowout':s=1+.35*k*(t<a?envIn:1)*(1-sm(t/d));break;
+  case 'a-reveal':s=1+.8*k*(1-(t<a?envIn:1));break;
+  case 'a-stepback':s=1-.25*k*env;radius=18*env;break;
+  case 'a-panl':case 'a-panr':case 'a-panu':{s=1+.18*k*env;const room=(s-1)*50*.9,g=1-2*sm(t/d),dir=e.fx==='a-panr'?-1:1;if(e.fx==='a-panu')my=room*g;else mx=dir*room*g;break;}
+  case 'a-tiltl':case 'a-tiltr':{rot=(e.fx==='a-tiltl'?-1:1)*5*k*env;s=1+.07*Math.abs(rot)*Math.PI/180*20;break;}}
+ // a zoom goes into the chosen point: move by (point - centre) * (1 - scale), which never shows an edge while scale >= 1
+ if(it.point&&s>1){mx+=(px-50)*(1-s);my+=(py-50)*(1-s);}
+ return {s,mx,my,rot,blur,radius};}
 const FX_L=[
  {id:'shake',name:'Shake',group:'Camera',icon:'vibrate'},{id:'pulse',name:'Zoom pulse',group:'Camera',icon:'activity',bpm:true},{id:'pushin',name:'Slow push-in',group:'Camera',icon:'zoom-in'},
  {id:'rgb',name:'RGB split',group:'Retro',icon:'layers'},{id:'vhs',name:'VHS',group:'Retro',icon:'cassette-tape'},{id:'grain',name:'Film grain',group:'Retro',icon:'film'},
  {id:'leak',name:'Light leak',group:'Light',icon:'sun'},{id:'strobe',name:'Strobe',group:'Light',icon:'zap',note:'Flashes quickly. Some people are sensitive to flashing light.'},
  {id:'bw',name:'Black & white',group:'Style',icon:'contrast'},{id:'bars',name:'Cinematic bars',group:'Style',icon:'rectangle-horizontal'}];
-function fxItemL(id){return FX_L.find(x=>x.id===id)||null;}
+function fxItemL(id){return FX_L.find(x=>x.id===id)||animItemL(id);}
 let previewFxL=null;
-function fxLibraryL(p){const groups=[...new Set(FX_L.map(x=>x.group))];const box=document.createElement('div');box.className='l-fx-lib';
+function fxLibraryL(p){animLibraryL(p);const groups=[...new Set(FX_L.map(x=>x.group))];const box=document.createElement('div');box.className='l-fx-lib';
  box.innerHTML='<h4>Video effects</h4><p class="v15-hint">Added at the playhead on the Effects track. Point at one to see it on this frame.</p>'+groups.map(g=>'<div class="l-fx-group"><h5>'+g+'</h5><div class="l-fx-grid">'+FX_L.filter(x=>x.group===g).map(x=>'<button type="button" data-l-fx="'+x.id+'">'+icon(x.icon)+'<span>'+esc(x.name)+'</span></button>').join('')+'</div></div>').join('');
  p.append(box);globalThis.lucide?.createIcons?.({root:box});
  box.querySelectorAll('[data-l-fx]').forEach(b=>{const id=b.dataset.lFx;b.onmouseenter=b.onfocus=()=>{previewFxL=id;const tick=()=>{if(previewFxL!==id)return;if(!playing)paint();requestAnimationFrame(tick);};tick();};b.onmouseleave=b.onblur=()=>{if(previewFxL===id){previewFxL=null;paint();}};
   b.onclick=()=>{previewFxL=null;const sp=state.speed||1,start=Math.min(state.time,Math.max(0,total()-.5*sp)),z={id:crypto.randomUUID(),mode:'fx',fx:id,intensity:60,bpm:120,x:50,y:50,strength:1,start,end:Math.min(total(),start+3*sp)};transaction(()=>{state.zooms??=[];state.zooms.push(z);selectedZoom=z.id;timelineSelection={type:'zoom',id:z.id};});open('zoom');};});}
-function fxPanelL(p,z){const it=fxItemL(z.fx)||{name:'Effect'};const len=Math.max(0,z.end-z.start);
+function addAnimL(id,start,end){const it=animItemL(id);if(!it)return null;const sp=state.speed||1;start=Math.max(0,Math.min(start??state.time,total()-.5*sp));end=Math.min(total(),end??start+3*sp);if(end-start<.3)end=Math.min(total(),start+.3);
+ const z={id:crypto.randomUUID(),mode:'fx',fx:id,intensity:60,x:50,y:50,strength:1,easeIn:it.ein,easeOut:it.eout,style:it.style,start,end};transaction(()=>{state.zooms??=[];state.zooms.push(z);selectedZoom=z.id;timelineSelection={type:'zoom',id:z.id};});open('zoom');return z;}
+function animLibraryL(p){const groups=[...new Set(ANIM_L.map(x=>x.group))];const box=document.createElement('div');box.className='l-fx-lib l-anim-lib';
+ box.innerHTML='<h4>Animations</h4><p class="v15-hint">Added at the playhead as a layer on the Effects track. It eases in at the start, holds, and eases out at the end: drag its ends to choose how long. Point at one to preview it.</p>'+groups.map(g=>'<div class="l-fx-group"><h5>'+g+'</h5><div class="l-fx-grid">'+ANIM_L.filter(x=>x.group===g).map(x=>'<button type="button" data-l-anim="'+x.id+'" title="'+esc(x.note)+'">'+icon(x.icon)+'<span>'+esc(x.name)+'</span></button>').join('')+'</div></div>').join('');
+ p.append(box);globalThis.lucide?.createIcons?.({root:box});
+ box.querySelectorAll('[data-l-anim]').forEach(b=>{const id=b.dataset.lAnim;b.onmouseenter=b.onfocus=()=>{previewFxL=id;const tick=()=>{if(previewFxL!==id)return;if(!playing)paint();requestAnimationFrame(tick);};tick();};b.onmouseleave=b.onblur=()=>{if(previewFxL===id){previewFxL=null;paint();}};
+  b.onclick=()=>{previewFxL=null;addAnimL(id);};});}
+function animPanelL(p,z,it){const len=Math.max(0,z.end-z.start),num=v=>Math.round(v*100)/100;
+ p.innerHTML='<h3>'+esc(it.name)+'</h3>'+select('l-anim-kind','Animation',ANIM_L.map(x=>[x.id,x.group+': '+x.name]),z.fx)+'<p class="v15-hint">'+esc(it.note)+'</p>'
+  +range('l-fx-intensity','Strength %',Math.round(z.intensity??60),0,100)+select('l-anim-style','Ease',ANIM_STYLES_L,z.style||it.style)
+  +range('l-anim-in','Ease in (seconds)',num(z.easeIn??it.ein),0,3,.05)+range('l-anim-out','Ease out (seconds)',num(z.easeOut??it.eout),0,3,.05)
+  +(it.point?range('l-anim-x','Zoom into: across %',Math.round(z.x??50),0,100)+range('l-anim-y','Zoom into: down %',Math.round(z.y??50),0,100):'')
+  +'<p class="v15-hint">'+len.toFixed(1)+' s on the Effects track. Drag its ends on the timeline to set how long it holds; drag the small handles at its top corners to change the ease in and out.</p><button type="button" class="ed-wide" id="l-fx-delete">Delete animation</button>';
+ for(const [id,v] of [['l-anim-in',z.easeIn??it.ein],['l-anim-out',z.easeOut??it.eout]]){const el=q('#'+id);if(el){el.step='0.05';el.value=String(num(v));}}
+ numberBoxesV15(p);
+ q('#l-anim-kind').onchange=e=>transaction(()=>{const n=animItemL(e.target.value);if(!n)return;z.fx=n.id;z.easeIn=n.ein;z.easeOut=n.eout;z.style=n.style;});
+ q('#l-anim-style').onchange=e=>transaction(()=>{if(easeL[e.target.value])z.style=e.target.value;});
+ const live=(id,key,lo,hi)=>{const el=q('#'+id);if(!el)return;el.oninput=e=>{const v=+e.target.value;if(Number.isFinite(v)){z[key]=Math.max(lo,Math.min(hi,v));paint();}};el.onchange=e=>transaction(()=>{const v=+e.target.value;z[key]=Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):z[key];});};
+ live('l-fx-intensity','intensity',0,100);live('l-anim-in','easeIn',0,3);live('l-anim-out','easeOut',0,3);live('l-anim-x','x',0,100);live('l-anim-y','y',0,100);
+ q('#l-fx-delete').onclick=()=>{transaction(()=>{state.zooms=(state.zooms||[]).filter(x=>x!==z);timelineSelection=null;});open('effects');};return true;}
+function fxPanelL(p,z){{const a=animItemL(z.fx);if(a)return animPanelL(p,z,a);}const it=fxItemL(z.fx)||{name:'Effect'};const len=Math.max(0,z.end-z.start);
  p.innerHTML='<h3>'+esc(it.name)+'</h3>'+select('l-fx-kind','Effect',FX_L.map(x=>[x.id,x.name]),z.fx)+range('l-fx-intensity','Strength %',Math.round(z.intensity??60),0,100)+(it.bpm?range('l-fx-bpm','Beats per minute',Math.round(z.bpm||120),40,200):'')+(it.note?'<p class="v15-hint">'+esc(it.note)+'</p>':'')+'<p class="v15-hint">'+len.toFixed(1)+' s on the Effects track. Drag its ends on the timeline to change when it runs.</p><button type="button" class="ed-wide" id="l-fx-delete">Delete effect</button>';
  numberBoxesV15(p);
  q('#l-fx-kind').onchange=e=>transaction(()=>{z.fx=e.target.value;});
@@ -2540,11 +2605,12 @@ const randL=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>
 function fxLayerL(){let el=document.getElementById('l-fx-layer');if(el)return el;el=document.createElement('div');el.id='l-fx-layer';el.className='l-fx-layer';el.innerHTML='<canvas class="l-fx-grain"></canvas><div class="l-fx-scan"></div><div class="l-fx-leak"></div><div class="l-fx-flash"></div><div class="l-fx-bar top"></div><div class="l-fx-bar bottom"></div>';q('#ed-screen').after(el);return el;}
 function fxRgbDefL(){const svg=fxDefsL();let f=svg.querySelector('#l-rgbfx');if(!f){svg.querySelector('defs').insertAdjacentHTML('beforeend','<filter id="l-rgbfx" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/><feOffset in="r" dx="0" dy="0" result="ro"/><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/><feOffset in="b" dx="0" dy="0" result="bo"/><feBlend in="ro" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="bo" mode="screen"/></filter>');f=svg.querySelector('#l-rgbfx');}return f;}
 function applyFxL(){const screen=q('#ed-screen');if(!screen)return;const hidden=state.hiddenTracks?.effects||previewOriginal;
- const list=hidden?[]:(state.zooms||[]).filter(z=>z.fx&&state.time>=z.start&&state.time<z.end).map(z=>({fx:z.fx,k:(z.intensity??60)/100,t:state.time-z.start,d:Math.max(.01,z.end-z.start),bpm:z.bpm||120}));
+ const list=hidden?[]:(state.zooms||[]).filter(z=>z.fx&&state.time>=z.start&&state.time<z.end).map(z=>({fx:z.fx,k:(z.intensity??60)/100,t:state.time-z.start,d:Math.max(.01,z.end-z.start),bpm:z.bpm||120,easeIn:z.easeIn,easeOut:z.easeOut,style:z.style,x:z.x,y:z.y}));
  if(previewFxL&&!hidden&&!window.exporting)list.push({fx:previewFxL,k:.6,t:(performance.now()/1000)%3,d:3,bpm:120});
  const layer=document.getElementById('l-fx-layer')||(list.length?fxLayerL():null);if(!layer)return;
- const w=screen.clientWidth||1280,h=screen.clientHeight||720,frame=Math.round(state.time*30);let tf='',filt=[],grain=0,scan=0,leak=null,flash=0,bars=0,rgb=0;
+ const w=screen.clientWidth||1280,h=screen.clientHeight||720,frame=Math.round(state.time*30);let tf='',filt=[],grain=0,scan=0,leak=null,flash=0,bars=0,rgb=0,radius=0;
  for(const e of list){const k=e.k,t=e.t;
+  const an=animFrameL(e);if(an){tf+=' translate('+an.mx.toFixed(3)+'%,'+an.my.toFixed(3)+'%) rotate('+an.rot.toFixed(3)+'deg) scale('+an.s.toFixed(4)+')';if(an.blur>.05)filt.push('blur('+(an.blur*w/1280).toFixed(2)+'px)');radius=Math.max(radius,an.radius);continue;}
   if(e.fx==='shake'){const a=k*1.4;tf+=' translate('+((Math.sin(t*23.1)+.6*Math.sin(t*37.7))*a).toFixed(3)+'%,'+((Math.cos(t*19.3)+.6*Math.sin(t*29.1))*a).toFixed(3)+'%) scale('+(1+a/30).toFixed(4)+')';}
   else if(e.fx==='pulse'){const beat=60/e.bpm,q2=(t%beat)/beat;tf+=' scale('+(1+k*.12*Math.exp(-q2*7)).toFixed(4)+')';}
   else if(e.fx==='pushin'){const q2=Math.min(1,t/e.d),s2=q2*q2*(3-2*q2);tf+=' scale('+(1+k*.15*s2).toFixed(4)+')';}
@@ -2556,6 +2622,7 @@ function applyFxL(){const screen=q('#ed-screen');if(!screen)return;const hidden=
   else if(e.fx==='bw'){filt.push('grayscale('+Math.min(1,k*1.25).toFixed(2)+') contrast('+(1+.18*k).toFixed(2)+')');}
   else if(e.fx==='bars'){bars=Math.max(bars,k*.125*Math.min(1,t/.3,(e.d-t)/.3));}}
  if(tf)screen.style.transform=(screen.style.transform==='none'?'':screen.style.transform)+tf;
+ screen.style.borderRadius=radius>.05?(radius*w/1280).toFixed(1)+'px':'';
  if(rgb>.3){const f=fxRgbDefL(),o=f.querySelectorAll('feOffset');o[0].setAttribute('dx',rgb.toFixed(2));o[1].setAttribute('dx',(-rgb).toFixed(2));filt.unshift('url(#l-rgbfx)');}
  if(filt.length){const cur=screen.style.filter;screen.style.filter=((cur&&cur!=='none'?cur+' ':'')+filt.join(' ')).trim();}
  const g=layer.querySelector('.l-fx-grain');g.style.opacity=grain?(.18+.3*grain).toFixed(2):0;if(grain){const gw=Math.max(64,Math.round(w/3)),gh=Math.max(36,Math.round(h/3));if(g.width!==gw||g.height!==gh){g.width=gw;g.height=gh;}const x=g.getContext('2d'),img=x.createImageData(gw,gh),r=randL(frame*7919+13);for(let i=0;i<img.data.length;i+=4){const v=r()*255;img.data[i]=img.data[i+1]=img.data[i+2]=v;img.data[i+3]=255;}x.putImageData(img,0,0);}

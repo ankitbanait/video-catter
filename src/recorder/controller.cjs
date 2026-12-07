@@ -2,6 +2,10 @@ const {app,BrowserWindow,ipcMain,desktopCapturer,screen,globalShortcut,Tray,Menu
 const SETUP_HEIGHT=process.platform==='win32'?648:604/* 0.15 (Win-fix 13): Windows text and scrollbars need ~40 px more, or the panel scrolls */; // setup panel height; 0.12 added the camera row
 const fs=require('node:fs/promises'),path=require('node:path');
 const {normalizeArea,cursorPoint,RecordingClock}=require('./geometry.js');
+// 0.15.2 (R6): helpers for a stale Screen Recording permission (see 'fix-screen').
+const markerR6=()=>path.join(app.getPath('userData'),'screen-access.json');
+async function bundleIdR6(){try{const plist=await fs.readFile(path.join(process.resourcesPath,'..','Info.plist'),'utf8'),m=/<key>CFBundleIdentifier<\/key>\s*<string>([A-Za-z0-9.-]{3,200})<\/string>/.exec(plist);return m?m[1]:null;}catch{return null;}}
+function resetScreenR6(id){return new Promise(done=>{if(!app.isPackaged||!/^[A-Za-z0-9.-]{3,200}$/.test(id))return done(false);require('node:child_process').execFile('/usr/bin/tccutil',['reset','ScreenCapture',id],{timeout:10000},error=>done(!error));});}
 class RecorderController {
   constructor(ctx){
     this.ctx=ctx;this.panel=null;this.overlay=null;this.sources=[];this.phase='idle';this.clock=new RecordingClock();this.cursor=[];this.write=Promise.resolve();this.writeError=null;this.config={kind:'video'};this.area=null;this.tray=null;this.hotkeys=[];
@@ -29,7 +33,13 @@ class RecorderController {
     /* Round 4 (I-2): ask macOS for the screen first, so Video Catter is listed in System Settings, then open that pane. Quit & Reopen restarts the app, which macOS needs before a new grant works. */
     route('open-privacy',async()=>{if(process.platform==='darwin'&&systemPreferences.getMediaAccessStatus('screen')!=='granted'){try{await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:1,height:1}});}catch{}}return shell.openExternal(process.platform==='win32'?'ms-settings:privacy':'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture');});
     route('fit-height',h=>{if(this.busy()||!this.panel||this.panel.isDestroyed())return false;const work=screen.getDisplayMatching(this.panel.getBounds()).workArea,want=Math.min(work.height-40,Math.max(SETUP_HEIGHT,Math.ceil(+h||0)));const [w,cur]=this.panel.getSize();if(want!==cur)this.panel.setSize(w,want);return true;});
-    route('relaunch',()=>{if(this.busy())return false;app.relaunch();app.quit();return true;});
+    route('relaunch',async()=>{if(this.busy())return false;if(process.platform==='darwin'&&systemPreferences.getMediaAccessStatus('screen')!=='granted')await fs.writeFile(markerR6(),JSON.stringify({reopenedAt:Date.now()})).catch(()=>{});app.relaunch();app.quit();return true;});
+    /* 0.15.2 (R6): the app is ad-hoc signed, so macOS ties Screen Recording to one exact build. A permission given to an older or
+       different copy stays switched on in System Settings but is refused, even after a restart. 'screen-stale' says the app was
+       reopened for the permission and is still refused; 'fix-screen' clears the app's own entry (tccutil, own bundle id only),
+       asks macOS again so the current copy is listed, and opens the right pane. */
+    route('screen-stale',async()=>{if(process.platform!=='darwin')return false;const granted=systemPreferences.getMediaAccessStatus('screen')==='granted';if(granted){await fs.rm(markerR6(),{force:true}).catch(()=>{});return false;}try{return Date.now()-JSON.parse(await fs.readFile(markerR6(),'utf8')).reopenedAt<7*864e5;}catch{return false;}});
+    route('fix-screen',async()=>{if(process.platform!=='darwin')return false;const id=await bundleIdR6(),reset=id?await resetScreenR6(id):false;this.ctx.log?.('screen-permission-reset',{bundle:id,reset});await fs.rm(markerR6(),{force:true}).catch(()=>{});try{await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:1,height:1}});}catch{}await shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture');return reset;});
     route('abort',()=>this.abort());
     route('show-controls',()=>this.show());
     route('close',()=>{if(this.busy())return false;this.panel?.close();return true;});

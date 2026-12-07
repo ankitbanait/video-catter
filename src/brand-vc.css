@@ -341,7 +341,8 @@
 #visor-app#visor-app #v-dialog-close:hover, #v-overlay #v-dialog-close:hover { color: var(--vc-text) !important; background: var(--vc-raised) !important; }
 /* Title previews: a taller box and a scaled-down title so the whole title shows; flat brand backdrop instead of a gradient */
 #visor-app#visor-app #vv-editor .v11-thumb { aspect-ratio: 4 / 3 !important; background: var(--vc-cobalt-deep) !important; border-radius: var(--vc-r-sm); }
-#visor-app#visor-app #vv-editor .v11-thumb .v11 { scale: .74; }
+/* the shrink goes in the same transform as the centring; the separate `scale` property shrank around the uncentred box and pushed every preview right and down */
+#visor-app#visor-app #vv-editor .v11-thumb .v11 { scale: none; transform: translate(-50%, -50%) scale(.74); }
 /* Selected options in panels: cobalt tint in both themes (some older rules used a fixed pale blue, also in the dark theme) */
 #visor-app#visor-app #vv-editor :is(.v11-row button[aria-pressed=true], .v12-corners button[aria-pressed=true], .v8-categories button.active),
 #visor-app#visor-app :is(#ed-panel, #r5-lib, #r5-insp) .v12-corners button[aria-pressed=true] {
@@ -381,3 +382,27 @@
   #visor-app#visor-app #vv-editor .ed-main > .ed-canvas { --v10-chrome: calc(var(--vc-chrome-base, 52px) + 38px); }
   #visor-app#visor-app #vv-editor.v10-large .ed-main > .ed-canvas { --vc-chrome-base: 96px; }
 }
+
+/* Transition tiles at rest: A and B side by side, each letter centred in its half. The old rest pose froze B 65% of the
+   way in, which hid its letter and pushed A off centre. Hover or focus still plays the transition full size. */
+#visor-app#visor-app #vv-editor .l-tr-pick:not(:hover):not(:focus) .v5-transition-demo i { right: 50%; }
+#visor-app#visor-app #vv-editor .l-tr-pick:not(:hover):not(:focus) .v5-transition-demo b { left: 50%; transform: none; }
+
+/* 0.15.2 (A-1): animation layers on the Effects track are pink, so they read apart from effects and zooms */
+#visor-app#visor-app #vv-editor #vt-tracks .vt-block.l-anim { background: #F72F8E !important; border-color: #ff6fb0 !important; color: #fff !important; }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-block.l-anim.selected { box-shadow: 0 0 0 2px #fff inset !important; }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-block.l-anim .v15-ramp { background: rgb(255 255 255 / 22%); }
+
+/* 0.15.2 (S-1): the Skim button is clearly lit while skimming is on */
+#visor-app#visor-app #vv-editor #r4-skim.active { background: var(--vc-cobalt) !important; color: #fff !important; border-color: var(--vc-cobalt) !important; }
+
+/* 0.15.2 (T-1): video clips get a grey name strip along their top (length, then name, cut with "…"); the thumbnails fill
+   the rest of the clip below it, so the name never sits on the pictures */
+#visor-app#visor-app #vv-editor #vt-tracks .vt-video .vt-block.vt-item-video { background-color: #3A3C46 !important; overflow: hidden; }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-video .vt-block.vt-item-video > .l-clipname { position: absolute; top: 0; left: 0; right: 0; height: 16px; padding: 0 8px; line-height: 16px; font-size: 11px; font-weight: 600; color: #E8E6DF; text-shadow: none; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-video .vt-block.vt-item-video > .l-clipname::before { content: attr(data-dur); margin-right: 6px; font-variant-numeric: tabular-nums; opacity: .7; }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-video .vt-block.vt-item-video > .v5-filmstrip { top: 16px !important; bottom: 0 !important; left: 0 !important; right: 0 !important; height: auto !important; }
+#visor-app#visor-app[data-theme=light] #vv-editor #vt-tracks .vt-video .vt-block.vt-item-video { background-color: #D9DCE6 !important; }
+#visor-app#visor-app[data-theme=light] #vv-editor #vt-tracks .vt-video .vt-block.vt-item-video > .l-clipname { color: #23252E; }
+/* 0.15.2: the Save star sits in the name row at the bottom right, not over the B half of the preview */
+#visor-app#visor-app #vv-editor .l-tr-tile .l-tr-star { top: auto !important; bottom: 4px !important; right: 4px !important; width: 20px !important; height: 20px !important; background: transparent !important; border: 0 !important; }

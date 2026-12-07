@@ -121,7 +121,7 @@ async function run(ctx) {
     try { out('eval', { result: await win.webContents.executeJavaScript(await fs.readFile(process.env.VV_BENCH_EVAL, 'utf8')) }); } catch (e) { out('eval', { failed: String(e.message).slice(0, 400) }); }
   }
   const assets = {};
-  if (only.some(x => ['import', 'export', 'transitions', 'effects', 'queue', 'webm', 'fade', 'speed', 'captions', 'portrait', 'keyframes', 'chapters'].includes(x))) {
+  if (only.some(x => ['import', 'export', 'transitions', 'effects', 'queue', 'webm', 'fade', 'speed', 'captions', 'portrait', 'anim', 'keyframes', 'chapters'].includes(x))) {
     for (const [key, file] of [['screen', exportSource || screen], ['phone', phone], ['cover', cover]]) {
       try {
         const [a, ms] = await timed(() => register(file));
@@ -191,6 +191,18 @@ async function run(ctx) {
     const luma = async t => { const b = await exec(ffmpeg, ['-v', 'error', '-ss', String(t), '-i', target, '-frames:v', '1', '-vf', 'scale=1:1,format=gray', '-f', 'rawvideo', '-']); return b[0]; };
     const edge = async () => { const b = await exec(ffmpeg, ['-v', 'error', '-ss', '5', '-i', target, '-frames:v', '1', '-vf', 'crop=iw*0.05:ih:0:0,scale=1:1,format=gray', '-f', 'rawvideo', '-']); return b[0]; };
     out('fade', { lumaAt0_1s: await luma(.1), lumaAt1s: await luma(1), lumaAt5s: await luma(5), leftEdgeAt5s_cropped: await edge() });
+  }
+  if (only.includes('anim') && assets.screen) {
+    // 0.15.2 (A-1): an animation layer on the Effects track. Export the clip with a 'Zoom in & out' layer (1 s to 3 s) and without;
+    // in the hold the frame must be the plain frame zoomed 1.3x into the centre, and outside the layer the two must match.
+    const a = assets.screen, base = { clips: [{ id: 'a1', asset: a.id, name: a.name, kind: 'video', start: 0, end: 4, limit: a.duration }], assets: [a], elements: [], transcript: [], overlays: [], audioClips: [], time: 0, selected: 0, ratio: '16/9', speed: 1, audio: { voice: 100, music: 20 }, captions: false };
+    const withAnim = { ...base, zooms: [{ id: 'z1', mode: 'fx', fx: 'a-zoom', intensity: 60, x: 50, y: 50, easeIn: .6, easeOut: .6, style: 'smooth', start: 1, end: 3 }] }, plain = { ...base, zooms: [] };
+    const tA = path.join(dir, 'anim.mp4'), tP = path.join(dir, 'anim-plain.mp4');
+    await job(() => runExport(withAnim, { format: 'MP4', resolution: '720p', fps: 30 }, async () => tA));
+    await job(() => runExport(plain, { format: 'MP4', resolution: '720p', fps: 30 }, async () => tP));
+    const frame = async (t, name) => { await exec(ffmpeg, ['-v', 'error', '-y', '-ss', String(t), '-i', tA, '-frames:v', '1', path.join(dir, name)]); return path.join(dir, name); };
+    const db = async (t, zoom) => { const { spawnSync } = require('node:child_process'); const vf = zoom ? '[1:v]crop=iw/' + zoom + ':ih/' + zoom + ',scale=1280:720:flags=bicubic[b];[0:v][b]psnr' : '[0:v][1:v]psnr'; const r = spawnSync(ffmpeg, ['-hide_banner', '-ss', String(t), '-i', tA, '-ss', String(t), '-i', tP, '-frames:v', '1', '-filter_complex', vf, '-f', 'null', '-'], { encoding: 'utf8' }); const m = /average:([\d.inf]+)/.exec(r.stderr || ''); return m ? m[1] : null; };
+    out('anim', { before_vsPlain: await db(.5), hold_vsPlainZoomed: await db(2, 1.3), hold_vsPlain: await db(2), after_vsPlain: await db(3.5), frames: [await frame(.5, 'anim-0.5.png'), await frame(1.3, 'anim-1.3.png'), await frame(2, 'anim-2.png'), await frame(3.5, 'anim-3.5.png')] });
   }
   if (only.includes('portrait') && assets.screen) {
     // 0.15.1: a 9:16 export taller than the screen (Windows shrinks such a window to the screen). One frame is saved as PNG.
