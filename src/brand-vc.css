@@ -746,3 +746,7 @@
 #visor-app#visor-app #vv-editor .ed-row > .v16-history { display: inline-flex; gap: 2px; align-items: center; margin-right: 6px; padding-right: 8px; border-right: 1px solid var(--v-border, rgb(255 255 255 / 12%)); }
 #visor-app#visor-app #vv-editor .ed-row > .v16-history button { width: 32px; height: 30px; padding: 0; display: inline-grid; place-items: center; }
 #visor-app#visor-app #vv-editor .ed-row > .v16-history button:disabled { opacity: .4; cursor: default; }
+
+/* 0.15.4: exported frames have square corners. The preview's 6 px rounding was drawn into every export, which shows as
+   rounded corners on Windows, where frames are drawn at 2-3x density. */
+html.export-view #visor-app#visor-app #vv-editor .ed-canvas, html.export-view #visor-app#visor-app #vv-editor #ed-screen { border-radius: 0 !important; }

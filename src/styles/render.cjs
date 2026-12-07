@@ -75,7 +75,9 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
     win.webContents.enableDeviceEmulation({ screenPosition: 'desktop', screenSize: { width: vw, height: vh }, viewSize: { width: vw, height: vh }, deviceScaleFactor: k, scale: 1 });
     win.webContents.setFrameRate(60);
     const info = await win.webContents.executeJavaScript(`VVStyle.load(${JSON.stringify(filmData)})`);
-    return { win, info, W, H };
+    // 0.15.4 (Windows): captures are cut to the page's view (render-scale.cjs frameArea)
+    const area = await RS.frameArea(win.webContents);
+    return { win, info, W, H, area };
   }
 
   // Renders the shots that changed and joins the film. progress({stage, shot, index, total, frame, frames, thumb})
@@ -98,7 +100,7 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
                 if (cancelled()) { p.kill('SIGKILL'); return; }
                 await page.win.webContents.executeJavaScript(`VVStyle.seek(${(f0 + k) / fps})`);
                 page.win.webContents.invalidate();
-                let img = await require('../engines/render-scale.cjs').capture(page.win.webContents, page.W, page.H);
+                let img = await require('../engines/render-scale.cjs').capture(page.win.webContents, page.W, page.H, page.area);
                 if (f0 + k === thumbAt) thumb = img.resize({ width: 320 }).toJPEG(72);
                 if (failed) throw failed;
                 if (!p.stdin.write(img.toBitmap())) await new Promise(r => p.stdin.once('drain', r));

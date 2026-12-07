@@ -20,9 +20,29 @@ function renderScale(width, height, override) {
 function windowSize(width, height, k) { return { vw: Math.round(width / k), vh: Math.round(height / k) }; }
 function offscreen(k) { return k === 1 ? true : { deviceScaleFactor: k }; }
 
-// The whole window as a frame of exactly width x height.
-async function capture(webContents, width, height) {
+// 0.15.4 (Windows): the part of a capture that is the drawn frame. On Windows a capture can come back a few pixels larger
+// than the page's view, which showed as a light strip along the right and bottom of exported videos. The page reports its
+// view (or the element given by selector) and pixel density once; captures of that size are then cut to that area.
+// Returns null when the frame already fills the capture (always on a Mac) or the sizes make no sense, so nothing changes.
+async function frameArea(webContents, selector) {
+  const m = await webContents.executeJavaScript(`(()=>{const e=${selector ? 'document.querySelector(' + JSON.stringify(selector) + ')' : 'null'};const r=e&&e.getClientRects().length?e.getBoundingClientRect():{left:0,top:0,width:innerWidth,height:innerHeight};return {w:innerWidth,h:innerHeight,dpr:devicePixelRatio,x:r.left,y:r.top,rw:r.width,rh:r.height}})()`).catch(() => null);
+  const img = await webContents.capturePage().catch(() => null);
+  if (!m || !img || !(m.w > 0) || !(m.h > 0)) return null;
+  const s = img.getSize(), fits = d => {
+    const x = Math.max(0, Math.round(m.x * d)), y = Math.max(0, Math.round(m.y * d));
+    const width = Math.min(s.width - x, Math.round(m.rw * d)), height = Math.min(s.height - y, Math.round(m.rh * d));
+    // a strip of a few pixels is cut; a much smaller area means the capture uses another density, so try the next guess
+    return width >= s.width * 0.97 && height >= s.height * 0.97 ? { x, y, width, height } : null;
+  };
+  const area = fits(m.dpr > 0 ? m.dpr : 1) || fits(Math.min(s.width / m.w, s.height / m.h));
+  if (!area || (area.x === 0 && area.y === 0 && area.width === s.width && area.height === s.height)) return null;
+  return { ...area, from: { width: s.width, height: s.height } };
+}
+
+// The whole window (or its frame area, see frameArea) as a frame of exactly width x height.
+async function capture(webContents, width, height, area) {
   let img = await webContents.capturePage();
+  if (area) { const s = img.getSize(); if (s.width === area.from.width && s.height === area.from.height) img = img.crop({ x: area.x, y: area.y, width: area.width, height: area.height }); }
   const s = img.getSize(); if (s.width !== width || s.height !== height) img = img.resize({ width, height, quality: 'best' });
   return img;
 }
@@ -34,4 +54,4 @@ async function probe(webContents) {
   return { page, capture: img ? img.getSize() : null };
 }
 
-module.exports = { renderScale, windowSize, offscreen, capture, probe };
+module.exports = { renderScale, windowSize, offscreen, capture, probe, frameArea };
