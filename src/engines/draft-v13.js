@@ -68,7 +68,7 @@ function transcript(s){
 function blank(template){
  const s=clone(template||{});
  return{...s,formatVersion:FORMAT,clips:[],assets:[],elements:[],transcript:[],zooms:[],overlays:[],audioClips:[],cameraLinks:[],music:null,voiceover:null,time:0,selected:0,panel:'media',active:null,
-  zoom:false,camera:false,captions:false,colour:false,captionFont:'DM Sans',style:{...(s.style||{}),font:'DM Sans'},adjustments:{},hiddenTracks:{},fit:'contain',speed:1,transition:'cut',ratio:'16/9',audio:{voice:100,system:70,music:20,noise:false,level:false,...(s.audio||{})}};
+  zoom:false,camera:false,captions:false,colour:false,captionFont:'DM Sans',style:{...(s.style||{}),font:'DM Sans'},adjustments:{},hiddenTracks:{},fit:'contain',speed:1,transition:'cut',ratio:'16/9',audio:{voice:100,system:70,music:100,noise:false,level:false,...(s.audio||{})}};
 }
 const clipFor=a=>({id:uuid(),asset:a.id,name:a.name,kind:a.kind,start:0,end:a.duration||5,limit:a.duration||5});
 function addMedia(s,assets,toTimeline=true){
@@ -168,9 +168,15 @@ function setCaptions(s,a){
 function setMusic(s,asset,volume){
  if(!asset){s.music=null;return{music:null};}
  needFootage(s);if(!s.assets.some(a=>a.id===asset.id))s.assets.push(clone(asset));
- s.music={asset:asset.id,name:asset.name,duck:true,start:0};s.audio={...(s.audio||{}),music:volume??s.audio?.music??20};
- return{music:{track:asset.name,volume:s.audio.music}};
+ foldMix(s);s.music={asset:asset.id,name:asset.name,duck:true,start:0,volume:volume??20};
+ return{music:{track:asset.name,volume:s.music.volume}};
 }
+// 0.15.3: one volume per sound, as in the editor (foldMixV153): project-wide voice and music levels go into each item.
+function foldMix(s){const au=s.audio||(s.audio={}),v=+(au.voice??100),m=+(au.music??20);if(v===100&&m===100)return;
+ const sc=(x,f)=>{if(x&&f!==100)x.volume=Math.round((x.volume??100)*f)/100;};
+ for(const c of s.clips||[])if(!c.gap)sc(c,v);
+ for(const x of s.audioClips||[])sc(x,x.role==='music'?m:x.role==='voice'?v:100);
+ sc(s.music,m);sc(s.voiceover,v);au.voice=100;au.music=100;}
 function setCanvas(s,shape,fit){
  if(!SHAPES[shape])fail('Frame shape must be one of: '+Object.keys(SHAPES).join(', ')+'.');
  s.ratio=SHAPES[shape];if(fit)s.fit=fit==='fill'?'cover':'contain';return{canvas:shape,fit:s.fit==='cover'?'fill':'fit'};

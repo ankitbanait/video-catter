@@ -1,1 +1,356 @@
-[{"file": "1.m4a", "name": "Clear morning", "mood": "Warm", "bpm": 80, "duration": 24.0}, {"file": "2.m4a", "name": "Quiet focus", "mood": "Calm", "bpm": 72, "duration": 26.666666666666668}, {"file": "3.m4a", "name": "Open sky", "mood": "Bright", "bpm": 90, "duration": 21.333333333333332}, {"file": "4.m4a", "name": "Soft steps", "mood": "Upbeat", "bpm": 100, "duration": 19.2}, {"file": "5.m4a", "name": "Team rhythm", "mood": "Warm", "bpm": 104, "duration": 18.46153846153846}, {"file": "6.m4a", "name": "New chapter", "mood": "Calm", "bpm": 76, "duration": 25.263157894736842}, {"file": "7.m4a", "name": "Blue horizon", "mood": "Bright", "bpm": 84, "duration": 22.857142857142858}, {"file": "8.m4a", "name": "Steady progress", "mood": "Upbeat", "bpm": 96, "duration": 20.0}, {"file": "9.m4a", "name": "Light motion", "mood": "Warm", "bpm": 110, "duration": 17.454545454545453}, {"file": "10.m4a", "name": "Afterglow", "mood": "Calm", "bpm": 68, "duration": 28.235294117647058}, {"file": "11.m4a", "name": "Fresh start", "mood": "Bright", "bpm": 92, "duration": 20.869565217391305}, {"file": "12.m4a", "name": "Simple story", "mood": "Upbeat", "bpm": 88, "duration": 21.818181818181817}]
+[
+ {
+  "file": "13.m4a",
+  "name": "Go to the Picnic",
+  "mood": "Corporate",
+  "artist": "Loyalty Freak Music",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/POSITIVE_ATTITUDE_/",
+  "duration": 187.0
+ },
+ {
+  "file": "14.m4a",
+  "name": "Hug Convoy",
+  "mood": "Corporate",
+  "artist": "Loyalty Freak Music",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/POSITIVE_ATTITUDE_/",
+  "duration": 200.5
+ },
+ {
+  "file": "15.m4a",
+  "name": "Sweet Sun",
+  "mood": "Corporate",
+  "artist": "Loyalty Freak Music",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/POSITIVE_ATTITUDE_/",
+  "duration": 119.48
+ },
+ {
+  "file": "16.m4a",
+  "name": "Ice Cream with You",
+  "mood": "Corporate",
+  "artist": "Loyalty Freak Music",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/POSITIVE_ATTITUDE_/",
+  "duration": 167.4
+ },
+ {
+  "file": "17.m4a",
+  "name": "Street of Love",
+  "mood": "Corporate",
+  "artist": "Loyalty Freak Music",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/POSITIVE_ATTITUDE_/",
+  "duration": 165.25
+ },
+ {
+  "file": "18.m4a",
+  "name": "Yippee!",
+  "mood": "Corporate",
+  "artist": "Loyalty Freak Music",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/POSITIVE_ATTITUDE_/",
+  "duration": 130.2
+ },
+ {
+  "file": "19.m4a",
+  "name": "Happy Dance",
+  "mood": "Corporate",
+  "artist": "HoliznaCC0",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/happy-dance-2/",
+  "duration": 156.0
+ },
+ {
+  "file": "20.m4a",
+  "name": "Love Love Love",
+  "mood": "Corporate",
+  "artist": "HoliznaCC0",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/love-love-love/",
+  "duration": 175.25
+ },
+ {
+  "file": "21.m4a",
+  "name": "Day Dreams",
+  "mood": "Corporate",
+  "artist": "HoliznaCC0",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/day-dreams/",
+  "duration": 197.5
+ },
+ {
+  "file": "22.m4a",
+  "name": "Moving Forward",
+  "mood": "Corporate",
+  "artist": "HoliznaCC0",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/holiznacc0/city-slacker/moving-forward/",
+  "duration": 128.93
+ },
+ {
+  "file": "23.m4a",
+  "name": "Sunglasses",
+  "mood": "Sassy",
+  "artist": "Loyalty Freak Music",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/INSTRUMENTAL_RB_BEATS_TO_SING_OR_RAP_ON/",
+  "duration": 169.7
+ },
+ {
+  "file": "24.m4a",
+  "name": "Walking Shoes",
+  "mood": "Sassy",
+  "artist": "Loyalty Freak Music",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/INSTRUMENTAL_RB_BEATS_TO_SING_OR_RAP_ON/",
+  "duration": 167.2
+ },
+ {
+  "file": "25.m4a",
+  "name": "Dancing Fool",
+  "mood": "Sassy",
+  "artist": "Loyalty Freak Music",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/INSTRUMENTAL_RB_BEATS_TO_SING_OR_RAP_ON/",
+  "duration": 256.0
+ },
+ {
+  "file": "26.m4a",
+  "name": "Summer Pride",
+  "mood": "Sassy",
+  "artist": "Loyalty Freak Music",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/INSTRUMENTAL_RB_BEATS_TO_SING_OR_RAP_ON/",
+  "duration": 173.24
+ },
+ {
+  "file": "27.m4a",
+  "name": "Talk to Me",
+  "mood": "Sassy",
+  "artist": "Loyalty Freak Music",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/INSTRUMENTAL_RB_BEATS_TO_SING_OR_RAP_ON/",
+  "duration": 204.23
+ },
+ {
+  "file": "28.m4a",
+  "name": "Harsh Love",
+  "mood": "Sassy",
+  "artist": "Loyalty Freak Music",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/INSTRUMENTAL_RB_BEATS_TO_SING_OR_RAP_ON/",
+  "duration": 207.8
+ },
+ {
+  "file": "29.m4a",
+  "name": "Enby",
+  "mood": "Sassy",
+  "artist": "Loyalty Freak Music",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/INSTRUMENTAL_RB_BEATS_TO_SING_OR_RAP_ON/",
+  "duration": 189.6
+ },
+ {
+  "file": "30.m4a",
+  "name": "Fresh Fit",
+  "mood": "Sassy",
+  "artist": "HoliznaCC0",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/holiznacc0/city-slacker/fresh-fit/",
+  "duration": 163.46
+ },
+ {
+  "file": "31.m4a",
+  "name": "Windows Down",
+  "mood": "Sassy",
+  "artist": "HoliznaCC0",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/holiznacc0/city-slacker/hooptie-with-the-windows-down/",
+  "duration": 234.0
+ },
+ {
+  "file": "32.m4a",
+  "name": "Drama",
+  "mood": "Sassy",
+  "artist": "HoliznaCC0",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/drama/",
+  "duration": 210.8
+ },
+ {
+  "file": "33.m4a",
+  "name": "Eat",
+  "mood": "Funk",
+  "artist": "HoliznaCC0",
+  "licence": "CC0 1.0",
+  "source": "https://opengameart.org/content/funk-collection",
+  "duration": 179.54
+ },
+ {
+  "file": "34.m4a",
+  "name": "Sleep",
+  "mood": "Funk",
+  "artist": "HoliznaCC0",
+  "licence": "CC0 1.0",
+  "source": "https://opengameart.org/content/funk-collection",
+  "duration": 198.02
+ },
+ {
+  "file": "35.m4a",
+  "name": "Breath",
+  "mood": "Funk",
+  "artist": "HoliznaCC0",
+  "licence": "CC0 1.0",
+  "source": "https://opengameart.org/content/funk-collection",
+  "duration": 151.18
+ },
+ {
+  "file": "36.m4a",
+  "name": "Make Money",
+  "mood": "Funk",
+  "artist": "HoliznaCC0",
+  "licence": "CC0 1.0",
+  "source": "https://opengameart.org/content/funk-collection",
+  "duration": 223.94
+ },
+ {
+  "file": "37.m4a",
+  "name": "Make Love",
+  "mood": "Funk",
+  "artist": "HoliznaCC0",
+  "licence": "CC0 1.0",
+  "source": "https://opengameart.org/content/funk-collection",
+  "duration": 226.37
+ },
+ {
+  "file": "38.m4a",
+  "name": "Make Funk",
+  "mood": "Funk",
+  "artist": "HoliznaCC0",
+  "licence": "CC0 1.0",
+  "source": "https://opengameart.org/content/funk-collection",
+  "duration": 163.01
+ },
+ {
+  "file": "39.m4a",
+  "name": "Funky Pop",
+  "mood": "Funk",
+  "artist": "HoliznaCC0",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/funky-pop/",
+  "duration": 142.75
+ },
+ {
+  "file": "40.m4a",
+  "name": "Funky House",
+  "mood": "Funk",
+  "artist": "Of Far Different Nature",
+  "licence": "CC0 1.0",
+  "source": "https://opengameart.org/content/funky-house",
+  "duration": 68.72
+ },
+ {
+  "file": "41.m4a",
+  "name": "Roller Fever",
+  "mood": "Funk",
+  "artist": "Loyalty Freak Music",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/ROLLER_DISCO_DANCE_DANCE/",
+  "duration": 145.7
+ },
+ {
+  "file": "42.m4a",
+  "name": "Can't Stop My Feet",
+  "mood": "Funk",
+  "artist": "Loyalty Freak Music",
+  "licence": "CC0 1.0",
+  "source": "https://freemusicarchive.org/music/Loyalty_Freak_Music/ROLLER_DISCO_DANCE_DANCE/",
+  "duration": 185.61
+ },
+ {
+  "file": "1.m4a",
+  "name": "Clear morning",
+  "mood": "Warm",
+  "bpm": 80,
+  "duration": 24.0
+ },
+ {
+  "file": "2.m4a",
+  "name": "Quiet focus",
+  "mood": "Calm",
+  "bpm": 72,
+  "duration": 26.666666666666668
+ },
+ {
+  "file": "3.m4a",
+  "name": "Open sky",
+  "mood": "Bright",
+  "bpm": 90,
+  "duration": 21.333333333333332
+ },
+ {
+  "file": "4.m4a",
+  "name": "Soft steps",
+  "mood": "Upbeat",
+  "bpm": 100,
+  "duration": 19.2
+ },
+ {
+  "file": "5.m4a",
+  "name": "Team rhythm",
+  "mood": "Warm",
+  "bpm": 104,
+  "duration": 18.46153846153846
+ },
+ {
+  "file": "6.m4a",
+  "name": "New chapter",
+  "mood": "Calm",
+  "bpm": 76,
+  "duration": 25.263157894736842
+ },
+ {
+  "file": "7.m4a",
+  "name": "Blue horizon",
+  "mood": "Bright",
+  "bpm": 84,
+  "duration": 22.857142857142858
+ },
+ {
+  "file": "8.m4a",
+  "name": "Steady progress",
+  "mood": "Upbeat",
+  "bpm": 96,
+  "duration": 20.0
+ },
+ {
+  "file": "9.m4a",
+  "name": "Light motion",
+  "mood": "Warm",
+  "bpm": 110,
+  "duration": 17.454545454545453
+ },
+ {
+  "file": "10.m4a",
+  "name": "Afterglow",
+  "mood": "Calm",
+  "bpm": 68,
+  "duration": 28.235294117647058
+ },
+ {
+  "file": "11.m4a",
+  "name": "Fresh start",
+  "mood": "Bright",
+  "bpm": 92,
+  "duration": 20.869565217391305
+ },
+ {
+  "file": "12.m4a",
+  "name": "Simple story",
+  "mood": "Upbeat",
+  "bpm": 88,
+  "duration": 21.818181818181817
+ }
+]

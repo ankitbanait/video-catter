@@ -93,7 +93,7 @@ function runTool(){try{prepareToolV15(selectedTool);}catch(e){notify(e.message);
 function pdfEditor(){window.nativePDF();}
 
 function clock(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
-function modal(title,html){E()?.pause();returnFocus=document.activeElement;q('#v-dialog-title').textContent=title;q('#v-dialog-body').innerHTML=html;q('#v-overlay').hidden=false;q('#v-dialog-close').focus();icons();}function closeModal(){if(window.nativeRecording){notify('Stop the recording to return to editing.');return;}if(voiceTimer){clearInterval(voiceTimer);voiceTimer=null;}if(recordCountdown){clearInterval(recordCountdown);recordCountdown=null;}q('#v-dialog-body').querySelectorAll('video,audio').forEach(n=>n.pause());q('#v-dialog-body').replaceChildren();q('#v-overlay').hidden=true;returnFocus?.focus();}
+function modal(title,html){E()?.pause();returnFocus=document.activeElement;q('#v-dialog-title').textContent=title;q('#v-dialog-body').innerHTML=html;q('#v-overlay').hidden=false;q('#v-dialog-close').focus();icons();}function closeModal(){if(window.nativeRecording){notify('Stop the recording to return to editing.');return;}/* 0.15.3 (Phase 6): during an export, closing asks: keep exporting or stop */if(window.exportAskV16?.())return;if(voiceTimer){clearInterval(voiceTimer);voiceTimer=null;}if(recordCountdown){clearInterval(recordCountdown);recordCountdown=null;}q('#v-dialog-body').querySelectorAll('video,audio').forEach(n=>n.pause());q('#v-dialog-body').replaceChildren();q('#v-overlay').hidden=true;returnFocus?.focus();}
 
 function music(){window.nativeMusic();}
 
@@ -175,37 +175,61 @@ function magic(){window.nativeMagic();}
 // you will get and how big it is, and the rest (format, frame rate, captions, GIF width, audio format) is under
 // More settings. The ids are the ones nativeExport reads.
 function exportFlow(){const e=E().get(),d=e.clips.reduce((n,c)=>n+c.end-c.start,0)/e.speed;
- const qualities=[['720p','720p','Smaller file'],['1080p','1080p','Recommended'],['4K UHD','4K','Sharpest, largest file']];
- modal('Export','<div class="v30-export">'
-  +'<div class="v30-label" id="v30-quality-label">Quality</div><div class="v30-quality" role="radiogroup" aria-labelledby="v30-quality-label">'+qualities.map(([v,t,d])=>'<button type="button" role="radio" class="v30-q'+(v==='1080p'?' selected':'')+'" aria-checked="'+(v==='1080p')+'" data-quality="'+v+'"'+(v==='4K UHD'?' title="4K is sharper on large screens. It does not add detail your footage does not have."':'')+'><strong>'+t+'</strong><span>'+d+'</span></button>').join('')+'</div>'
-  +'<div class="v30-summary flow-export-estimate"><span id="v30-what"></span><strong id="flow-estimate">~'+(d*.75).toFixed(1)+' MB</strong></div>'
-  +'<details class="v-more v30-more"><summary>More settings</summary><div class="v30-grid">'
-   +field('Format',select('v-export-format',['MP4','MOV','WebM','GIF','Audio only']))+field('Frame rate',select('v-export-fps',['Automatic','Match source','24 fps','30 fps','60 fps']))
-   +field('Captions',select('v-export-captions',['Burn into video','Separate SRT','None']))
-   +'<label id="v30-gif">GIF width<select class="v-select" id="flow-gif-width"><option>640 px</option><option>480 px</option><option>320 px</option></select></label>'
-   +'<label id="v30-audio">Audio format<select class="v-select" id="flow-audio-format"><option>MP3</option><option>WAV</option><option>M4A</option></select></label>'
-   +'<label hidden>Resolution'+select('v-export-resolution',['1080p','720p','4K UHD'])+'</label>'
-  +'</div></details>'
-  +'<button class="v-button primary v-full v30-go" data-flow="export-start" id="v30-export">Export video</button><p class="v30-hint">Next, choose where to save it.</p></div>');
- const res=q('#v-export-resolution'),fmt=q('#v-export-format');
+ /* 0.15.3 (Phase 6): one screen with the file name and the folder it goes to (no second step), a picture of the video in
+    its shape, short button rows instead of drop-downs, and the size beside the Export button. The last choices are kept. */
+ let last={};try{last=JSON.parse(localStorage.getItem('vv-export-last')||'{}')||{};}catch{}
+ const pick=(v,list,dflt)=>list.includes(v)?v:dflt,hasCaps=!!(e.transcript||[]).length;
+ const P={quality:pick(last.quality,['720p','1080p','4K UHD'],'1080p'),format:pick(last.format,['MP4','MOV','WebM','GIF','Audio only'],'MP4'),fps:pick(last.fps,['Automatic','24 fps','30 fps','60 fps'],'Automatic'),captions:pick(last.captions,['Burn into video','Separate SRT','None'],'Burn into video'),gif:pick(last.gif,['640 px','480 px','320 px'],'640 px'),audio:pick(last.audio,['MP3','WAV','M4A'],'MP3')};
+ const seg=(id,label,opts,cur)=>'<div class="x16-row" id="'+id+'-row"><span class="x16-label" id="'+id+'-label">'+label+'</span><div class="x16-seg" role="radiogroup" aria-labelledby="'+id+'-label">'+opts.map(([v,t])=>'<button type="button" role="radio" data-x16="'+id+'" data-val="'+esc(v)+'" aria-checked="'+(v===cur)+'">'+t+'</button>').join('')+'</div></div>';
+ const opt=(list,cur)=>list.map(v=>'<option'+(v===cur?' selected':'')+'>'+v+'</option>').join('');
+ const name=(()=>{try{return window.nativeShell?.workspace?.name?.()||''}catch{return ''}})()||'Video Catter export';
+ const [ra,rb]=String(e.ratio||'16/9').split('/').map(Number);
+ const qualities=[['720p','720p','Smaller file'],['1080p','1080p','Recommended'],['4K UHD','4K','Sharpest']];
+ modal('Export','<div class="v30-export x16-export">'
+  +'<div class="x16-top"><div class="x16-thumb" style="aspect-ratio:'+(ra||16)+'/'+(rb||9)+'"></div><div class="x16-file">'
+   +'<label class="x16-name"><span class="v-sr">File name</span><input class="v-input" id="x16-name" maxlength="80" spellcheck="false" value="'+esc(name)+'"><span id="x16-ext">.mp4</span></label>'
+   +'<div class="x16-folder"><i data-lucide="folder"></i><span id="x16-folder" title="">Export folder</span><button type="button" class="v-button quiet" id="x16-change">Change</button></div></div></div>'
+  +'<div class="v30-quality" role="radiogroup" aria-label="Quality">'+qualities.map(([v,t,dsc])=>'<button type="button" role="radio" class="v30-q'+(v===P.quality?' selected':'')+'" aria-checked="'+(v===P.quality)+'" data-quality="'+v+'"'+(v==='4K UHD'?' title="Sharper on large screens. It does not add detail your footage does not have."':'')+'><strong>'+t+'</strong><span>'+dsc+'</span></button>').join('')+'</div>'
+  +seg('x16-format','Format',[['MP4','MP4'],['MOV','MOV'],['WebM','WebM'],['GIF','GIF'],['Audio only','Audio']],P.format)
+  +seg('x16-fps','Frame rate',[['Automatic','Auto'],['24 fps','24'],['30 fps','30'],['60 fps','60']],P.fps)
+  +(hasCaps?seg('x16-captions','Captions',[['Burn into video','In video'],['Separate SRT','SRT file'],['None','None']],P.captions):'')
+  +seg('x16-gif','GIF width',[['640 px','640'],['480 px','480'],['320 px','320']],P.gif)
+  +seg('x16-audio','Audio',[['MP3','MP3'],['WAV','WAV'],['M4A','M4A']],P.audio)
+  +'<div hidden>'+select('v-export-format',['MP4','MOV','WebM','GIF','Audio only'])+select('v-export-fps',['Automatic','Match source','24 fps','30 fps','60 fps'])+select('v-export-captions',['Burn into video','Separate SRT','None'])+select('v-export-resolution',['1080p','720p','4K UHD'])
+   +'<label id="v30-gif"><select class="v-select" id="flow-gif-width">'+opt(['640 px','480 px','320 px'],P.gif)+'</select></label><label id="v30-audio"><select class="v-select" id="flow-audio-format">'+opt(['MP3','WAV','M4A'],P.audio)+'</select></label></div>'
+  +'<div class="x16-foot flow-export-estimate"><div class="x16-sum"><span id="v30-what"></span><strong id="flow-estimate">~'+(d*.75).toFixed(1)+' MB</strong></div><div class="x16-actions" id="x16-actions"><button class="v-button primary v30-go" data-flow="export-start" id="v30-export">Export</button></div></div></div>');
+ const res=q('#v-export-resolution'),fmt=q('#v-export-format'),fpsSel=q('#v-export-fps'),capSel=q('#v-export-captions');
+ res.value=P.quality;fmt.value=P.format;fpsSel.value=P.fps;capSel.value=hasCaps?P.captions:'None';
+ const target={'x16-format':fmt,'x16-fps':fpsSel,'x16-captions':capSel,'x16-gif':q('#flow-gif-width'),'x16-audio':q('#flow-audio-format')};
+ root.querySelectorAll('[data-x16]').forEach(b=>b.onclick=()=>{const k=b.dataset.x16;root.querySelectorAll('[data-x16="'+k+'"]').forEach(x=>x.setAttribute('aria-checked',String(x===b)));target[k].value=b.dataset.val;updateEstimate();});
  root.querySelectorAll('[data-quality]').forEach(b=>b.onclick=()=>{if(b.disabled)return;root.querySelectorAll('[data-quality]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-checked',String(x===b));});res.value=b.dataset.quality;updateEstimate();});
- function updateEstimate(){const f=fmt.value,r=res.value,still=['GIF','Audio only'].includes(f);res.disabled=still;
- root.querySelectorAll('[data-quality]').forEach(x=>{x.disabled=still;});q('#v30-gif').hidden=f!=='GIF';q('#v30-audio').hidden=f!=='Audio only';q('#v-export-captions').closest('label').hidden=f==='Audio only';
+ window.exportPrefsV16={save:()=>{try{localStorage.setItem('vv-export-last',JSON.stringify({quality:res.value,format:fmt.value,fps:fpsSel.value,captions:hasCaps?capSel.value:P.captions,gif:q('#flow-gif-width').value,audio:q('#flow-audio-format').value}));}catch{}}};
+ // A picture of the first frame, from the timeline's filmstrip.
+ {const f=document.querySelector('#vt-tracks .vt-video .v5-filmstrip i'),bg=f&&getComputedStyle(f).backgroundImage;if(bg&&bg!=='none')q('.x16-thumb').style.backgroundImage=bg;}
+ // Where it is saved: the export folder (Settings), changed here as well.
+ const showFolder=f=>{const el=q('#x16-folder');if(!el)return;const parts=String(f||'').split(/[\\/]/).filter(Boolean);el.textContent=parts.slice(-2).join(' › ')||'Export folder';el.title=f||'';};
+ native.connectorState?.().then(st=>showFolder(st?.exportFolder)).catch(()=>{});
+ q('#x16-change').onclick=()=>native.chooseFolder().then(folder=>{if(!folder)return;const st=s.settings||(s.settings={});st.exportFolder=folder;persist();showFolder(folder);}).catch(err=>notify(String(err?.message||err).replace(/^Error invoking remote method '[^']+': (?:Error: )?/,'')));
+ q('#x16-name').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();q('#v30-export').click();}};
+ // The vertical / square / portrait versions button (added by the render queue) sits beside Export as a small button.
+ setTimeout(()=>{const b=q('#v13-export-queue'),row=q('#x16-actions');if(b&&row){b.className='v-button quiet x16-shapes';b.innerHTML='<i data-lucide="copy-plus"></i><span>Other shapes</span>';b.title='Also make vertical, square or portrait versions';row.prepend(b);icons();}},0);
+ function updateEstimate(){const f=fmt.value,r=res.value,still=['GIF','Audio only'].includes(f);
+ root.querySelectorAll('[data-quality]').forEach(x=>{x.disabled=still;});q('#x16-gif-row').hidden=f!=='GIF';q('#x16-audio-row').hidden=f!=='Audio only';q('#x16-fps-row').hidden=f==='Audio only';if(q('#x16-captions-row'))q('#x16-captions-row').hidden=f==='Audio only'||f==='GIF';
+ const af=q('#flow-audio-format')?.value||'MP3',ext=f==='Audio only'?af.toLowerCase():f==='GIF'?'gif':f.toLowerCase();q('#x16-ext').textContent='.'+ext;
  /* 0.15 (AU-06): the same sizes and bitrates the export uses. AU-07: GIFs are capped at 15 fps and warned about when long. */
- const [ra,rb]=String(e.ratio||'16/9').split('/').map(Number),ht=r.startsWith('4K')?2160:r.startsWith('720')?720:1080;let w=ra>=rb?ht*ra/rb:ht,h=ra>=rb?ht:ht*rb/ra;const big=Math.max(w,h);if(big>4096){w*=4096/big;h*=4096/big;}
- const fpsSel=window.exportFpsV15?window.exportFpsV15(e,q('#v-export-fps')?.value):(parseInt(q('#v-export-fps')?.value)||30),fps=f==='GIF'?Math.min(15,fpsSel):fpsSel;let mb;
- const af=q('#flow-audio-format')?.value||'MP3',gw=parseInt(q('#flow-gif-width')?.value)||640;
+ const ht=r.startsWith('4K')?2160:r.startsWith('720')?720:1080;let w=ra>=rb?ht*ra/rb:ht,h=ra>=rb?ht:ht*rb/ra;const big=Math.max(w,h);if(big>4096){w*=4096/big;h*=4096/big;}
+ const fpsN=window.exportFpsV15?window.exportFpsV15(e,fpsSel.value):(parseInt(fpsSel.value)||30),fps=f==='GIF'?Math.min(15,fpsN):fpsN;let mb;
+ const gw=parseInt(q('#flow-gif-width')?.value)||640;
  if(f==='Audio only')mb=d*(af==='WAV'?1536e3:256e3)/8/1e6;
  else if(f==='GIF'){const gh=gw*h/w;mb=d*gw*gh*fps*.08/1e6;}
  else if(f==='WebM')mb=d*(w*h*fps*.05+128e3)/8/1e6;
  else mb=d*(Math.min(80e6,Math.max(4e6,w*h*fps*.2))+192e3)/8/1e6;
  q('#flow-estimate').textContent='~'+(mb<10?mb.toFixed(1):Math.round(mb))+' MB';
  const len=d<60?d.toFixed(1)+' s':Math.floor(d/60)+' min '+Math.round(d%60)+' s';
- q('#v30-what').textContent=(f==='Audio only'?af+' audio':f==='GIF'?'GIF · '+gw+' px wide':f+' · '+Math.round(w/2)*2+' × '+Math.round(h/2)*2)+' · '+len;
- q('#v30-export').textContent=f==='Audio only'?'Export audio':f==='GIF'?'Export GIF':'Export video';
- let warn=q('#v15-export-warn');if(!warn){warn=document.createElement('p');warn.id='v15-export-warn';warn.className='v-small v15-warn';q('.flow-export-estimate').after(warn);}
- warn.textContent=f==='GIF'&&d>15?'GIFs longer than 15 seconds get large and choppy (they play at up to 15 fps). MP4 is smaller and smoother for anything longer.':big>4096?'This canvas shape is too wide for full 4K, so it exports at '+Math.round(w/2)*2+' × '+Math.round(h/2)*2+'.':'';warn.hidden=!warn.textContent;}
- res.value='1080p';fmt.onchange=res.onchange=updateEstimate;['v-export-fps','flow-gif-width','flow-audio-format'].forEach(id=>{const x=q('#'+id);if(x)x.addEventListener('change',updateEstimate);});updateEstimate();}
+ q('#v30-what').textContent=(f==='Audio only'?af:f==='GIF'?'GIF · '+gw+' px':Math.round(w/2)*2+' × '+Math.round(h/2)*2+' · '+fps+' fps')+' · '+len;
+ let warn=q('#v15-export-warn');if(!warn){warn=document.createElement('p');warn.id='v15-export-warn';warn.className='v-small v15-warn';q('.x16-foot').before(warn);}
+ warn.textContent=f==='GIF'&&d>15?'GIFs longer than 15 seconds get large and choppy. MP4 is smaller and smoother.':big>4096?'This shape is too wide for full 4K, so it exports at '+Math.round(w/2)*2+' × '+Math.round(h/2)*2+'.':'';warn.hidden=!warn.textContent;}
+ updateEstimate();icons();q('#v30-export').focus();}
 function startExport(){window.nativeExport();}
 function recorder(){window.nativeRecorder();}
 
@@ -223,8 +247,8 @@ function settings(){queueMicrotask(settingsTabsV20);
  content.innerHTML=header('Settings','How Video Catter behaves on this Mac.')+'<div class="v10-settings">'
   +v10Section('Appearance','<div class="v15-theme-tiles" role="radiogroup" aria-label="Appearance">'+[['light','Light'],['dark','Dark'],['system','Match system']].map(([k,n])=>'<button type="button" role="radio" class="v15-theme-tile'+((st.theme||'system')===k?' on':'')+'" aria-checked="'+((st.theme||'system')===k)+'" data-theme-choice="'+k+'"><span class="v15-theme-art '+k+'"><i></i><b></b></span>'+n+'</button>').join('')+'</div>')
   +v10Section('AI features','<label class="v-check">Show “Draft with AI” on Home and Projects<input type="checkbox" id="v15-show-ai" '+(st.showAI?'checked':'')+'></label><p class="v-small v-muted">Draft with AI needs an API key: your own from Anthropic, OpenAI or Google (below), or one your organisation provides. It is shown automatically once a key is set.</p>')
-  +v10Section('Exports','<p class="v-muted">The save dialog opens in this folder. You can still pick another place each time.</p><div class="v-row v10-folder"><code>'+esc(folder||'No folder set · the save dialog opens where you last saved')+'</code>'+v10Button('Choose folder…','settings-folder')+(folder?v10Button('Clear','settings-folder-clear','quiet'):'')+'</div>')
-  +v10Section('New videos','<label>Canvas shape'+v10Options('v10-set-canvas',[['original','Same as the first clip'],['16/9','16:9 · Presentation'],['9/16','9:16 · Vertical'],['1/1','1:1 · Square'],['4/5','4:5 · Portrait']],st.canvas||'original')+'</label><label>Spoken language for captions'+v10Options('v10-set-language',[['auto','Automatic'],['en','English'],['hi','Hindi / Hindi + English']],st.captionLanguage||'auto')+'</label><p class="v-small v-muted">Applies to videos you start from now on. Existing projects keep their own settings.</p>')
+  +v10Section('Exports','<div class="v-row v10-folder"><code>'+esc(folder||((window.native?.platform==='win32'?'Videos':'Movies')+' › Video Catter'))+'</code>'+v10Button('Choose folder…','settings-folder')+(folder?v10Button('Clear','settings-folder-clear','quiet'):'')+'</div>')
+  +v10Section('New videos','<label>Canvas shape'+v10Options('v10-set-canvas',[['original','Same as the first clip'],['16/9','16:9 · Presentation'],['9/16','9:16 · Vertical'],['1/1','1:1 · Square'],['4/5','4:5 · Portrait']],st.canvas||'original')+'</label><label>Spoken language for captions'+v10Options('v10-set-language',[['auto','Automatic'],['en','English'],['hi','Hindi / Hindi + English']],st.captionLanguage||'auto')+'</label>')
   +v10Section('Editor','<div class="v-row">'+v10Button('Keyboard shortcuts','settings-shortcuts')+v10Button('Reset panel sizes','settings-layout')+'</div>')
   +v10Section('Storage','<p class="v-muted">Projects, previews and the diagnostics log are kept on this Mac. Your original media files are never changed.</p><div id="v15-storage" class="v15-storage"><p class="v-small v-muted">Measuring…</p></div><div class="v-row">'+v10Button('Show workspace folder','settings-workspace')+'</div>')
   +'<section class="v-card v10-setting" id="v14-ai"><h2>Draft with AI</h2><p class="v-muted">Loading…</p></section>'
@@ -287,7 +311,7 @@ function workflowClick(ev){if(window.nativeClick?.(ev))return true;const b=ev.ta
 
 
 if(!f)return false;
-if(f==='start-record')route('record');if(f==='start-edit')newProject();if(f==='start-fix'){modal('Fix or convert a file','<p class="v-muted">Choose a workspace, or drop a file on Home for relevant actions.</p><div class="flow-purpose">'+[['video','Video'],['image','Images'],['audio','Audio'],['pdf','PDF documents']].map(([k,t])=>'<button class="v-card" data-flow="fix-'+k+'"><strong>'+t+'</strong></button>').join('')+'</div>');}if(f.startsWith('fix-')){closeModal();route(f.slice(4));}if(f==='collapse-nav'){root.classList.toggle('nav-collapsed');b.setAttribute('aria-label',root.classList.contains('nav-collapsed')?'Expand navigation':'Collapse navigation');}if(f==='pick-file')window.nativeImport(true);
+if(f==='start-record')route('record');if(f==='start-edit')newProject();if(f==='start-fix'){modal('Fix or convert a file','<div class="flow-purpose">'+[['video','Video'],['image','Images'],['audio','Audio'],['pdf','PDF documents']].map(([k,t])=>'<button class="v-card" data-flow="fix-'+k+'"><strong>'+t+'</strong></button>').join('')+'</div>');}if(f.startsWith('fix-')){closeModal();route(f.slice(4));}if(f==='collapse-nav'){root.classList.toggle('nav-collapsed');b.setAttribute('aria-label',root.classList.contains('nav-collapsed')?'Expand navigation':'Collapse navigation');}if(f==='pick-file')window.nativeImport(true);
 
 
 if(f==='export-start')startExport();

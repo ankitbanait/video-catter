@@ -548,3 +548,172 @@
 #visor-app#visor-app .nm-empty { margin: 0 0 18px; padding: 14px; border-radius: 14px; background: rgba(241,233,210,.04); color: var(--v-sub); font-size: 13px; }
 #visor-app#visor-app[data-theme=light] :is(.nm-tag, .nm-play) { background: #EFE8D6; }
 #visor-app#visor-app[data-theme=light] .nm-tag svg { color: var(--vc-pink-deep); }
+
+/* 0.15.3 (P1-3): the transition + is narrower and no longer covers the trim edges beside a cut; it hides next to the selected clip */
+#visor-app #vv-editor #vt-tracks .vt-transition{width:18px;height:18px;top:12px;line-height:16px;font-size:12px}
+#visor-app #vv-editor #vt-tracks .vt-transition::after{inset:-6px 0}
+#visor-app #vv-editor #vt-tracks .vt-transition.v153-near-selected{opacity:0;pointer-events:none}
+
+/* 0.15.3 (P2-1): the selection's tools (Flip, Speed, Colour, Duplicate...) show as icons after Split, Delete, Snap and Skim */
+#visor-app#visor-app #vv-editor #v8-timeline-actions #r5-ctx.v153-on { display: inline-flex !important; order: 1; align-items: center; gap: 2px; margin: 0 0 0 6px; padding: 0 0 0 8px; border: 0; border-left: 1px solid var(--line); }
+/* 0.15.3 (Phase 3): the Sound switch under a transition or effect, showing which sound goes with it */
+#visor-app#visor-app #vv-editor #ed-panel #v153-sound { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+#visor-app#visor-app #vv-editor #ed-panel #v153-sound svg { width: 16px; height: 16px; flex: none; }
+#visor-app#visor-app #vv-editor #ed-panel #v153-sound[aria-pressed=false] { color: var(--v-sub); }
+#visor-app#visor-app #vv-editor #ed-panel #v153-sound[aria-pressed=false] span { text-decoration: line-through; opacity: .7; }
+/* 0.15.3 (Phase 6): the Export window. File name and folder at the top, a picture of the video in its shape, short
+   button rows, and the size on the same line as Export. */
+#visor-app .x16-export { gap: 14px; min-width: min(440px, 80vw); max-width: 100%; }
+#visor-app .x16-export > * { min-width: 0; max-width: 100%; }
+#visor-app .x16-top { display: flex; gap: 14px; align-items: center; }
+#visor-app .x16-thumb { width: 88px; max-height: 120px; flex: none; border-radius: var(--r-md, 10px); background: var(--vc-raised) center / cover no-repeat; border: 1px solid var(--vc-line); }
+#visor-app .x16-file { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+#visor-app .x16-name { display: flex; align-items: center; gap: 0; border: 1px solid var(--vc-line); border-radius: var(--r-md, 10px); background: var(--vc-panel); padding-right: 12px; }
+#visor-app .x16-name:focus-within { border-color: var(--vc-focus, var(--primary)); }
+#visor-app .x16-name input { flex: 1; min-width: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 15px; font-weight: 600; }
+#visor-app .x16-name #x16-ext { color: var(--vc-sub); font-variant-numeric: tabular-nums; }
+#visor-app .x16-folder { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--vc-sub); font-size: 13px; }
+#visor-app .x16-folder svg { width: 16px; height: 16px; flex: none; }
+#visor-app .x16-folder #x16-folder { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#visor-app .x16-folder .v-button { margin-left: auto; height: 28px; min-height: 0; padding: 0 10px; }
+#visor-app .x16-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#visor-app .x16-row[hidden] { display: none; }
+#visor-app .x16-label { color: var(--vc-sub); font-size: 13px; }
+#visor-app .x16-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--r-md, 10px); background: var(--vc-raised); }
+#visor-app .x16-seg button { height: 30px; min-height: 0; min-width: 54px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--vc-sub); font: 600 13px var(--vc-font-ui); box-shadow: none; }
+#visor-app .x16-seg button:hover { color: var(--vc-text); }
+#visor-app .x16-seg button[aria-checked=true] { background: var(--vc-panel); color: var(--vc-text); box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+#visor-app .x16-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#visor-app .x16-sum { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; color: var(--vc-sub); }
+#visor-app .x16-sum strong { color: var(--vc-text); font-size: 15px; font-variant-numeric: tabular-nums; }
+#visor-app .x16-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+#visor-app .x16-actions .v30-go { min-width: 120px; }
+#visor-app .x16-actions .x16-shapes { display: inline-flex; align-items: center; gap: 6px; }
+#visor-app .x16-actions .x16-shapes svg { width: 16px; height: 16px; }
+#visor-app .x16-ask { gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+#visor-app .x16-ask .v-button { display: inline-flex; align-items: center; gap: 8px; }
+#visor-app .x16-ask svg { width: 16px; height: 16px; }
+/* Background export: a chip in the corner with the progress; click to open, square to stop. */
+#x16-chip { position: fixed; right: 18px; bottom: 40px; z-index: 61; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--vc-panel); border: 1px solid var(--vc-line); box-shadow: 0 6px 20px rgba(0,0,0,.35); font: 600 12px var(--vc-font-ui); }
+#x16-chip button { display: inline-flex; align-items: center; gap: 8px; height: 30px; min-height: 0; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--vc-text); box-shadow: none; cursor: pointer; font: inherit; font-variant-numeric: tabular-nums; }
+#x16-chip button:hover { background: var(--vc-raised); }
+#x16-chip #x16-chip-stop { width: 30px; padding: 0; justify-content: center; color: var(--vc-sub); }
+#x16-chip #x16-chip-stop svg { width: 12px; height: 12px; fill: currentColor; }
+#x16-chip .x16-ring { width: 14px; height: 14px; border-radius: 50%; background: conic-gradient(var(--vc-action) var(--x16-p, 0%), var(--vc-raised) 0); -webkit-mask: radial-gradient(circle, transparent 4px, #000 4.5px); mask: radial-gradient(circle, transparent 4px, #000 4.5px); }
+
+/* 0.15.3 Phase 4: helper lines are blanked, so an empty one takes no space. Status lines (with an id) keep theirs. */
+#visor-app :is(p,small,.v15-hint,.v10-hint,.v12-small):empty:not([id]){display:none}
+
+/* 0.15.3: Flip lives in the timeline toolbar; the copy in the selection row stays only for the right-click menu. */
+#visor-app#visor-app #vv-editor #r5-ctx :is([data-h="flip"],[data-h="flip-layer"]){display:none!important}
+#visor-app #vv-editor #v153-flip{display:inline-flex;align-items:center;justify-content:center}
+#visor-app #vv-editor #v153-flip:disabled{opacity:.4;cursor:default}
+#visor-app #vv-editor #v153-flip.active{color:var(--vc-pink,#F72F8E);border-color:currentColor}
+/* 0.15.3: the sticky track labels cover the playhead when it scrolls off the left edge */
+#visor-app #vv-editor #vt-tracks .vt-row > .vt-label{z-index:13}
+/* 0.15.3: the menu on the + between clips */
+#visor-app #vv-editor #v153-plus-menu{position:fixed;z-index:60;width:232px;padding:8px;display:grid;gap:8px;background:var(--vc-raised,#232325);border:1px solid var(--vc-line,#2c2c2f);border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0 / 45%)}
+#visor-app#visor-app #vv-editor #v153-plus-menu .v153-plus-tr{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--vc-text,#F3EFE4);font:600 13px var(--vc-font-ui);cursor:pointer}
+#visor-app#visor-app #vv-editor #v153-plus-menu .v153-plus-tr:is(:hover,:focus-visible){background:var(--hover,#2a2a2d)}
+#visor-app #vv-editor #v153-plus-menu .v153-plus-tr svg{width:16px;height:16px}
+#visor-app #vv-editor #v153-plus-menu h4{margin:0 2px 6px;font:600 11px var(--vc-font-ui);color:var(--vc-sub,#9a9aa0);text-transform:none}
+#visor-app #vv-editor #v153-plus-menu .v153-plus-group{padding:2px 2px 0;border-top:1px solid var(--vc-line,#2c2c2f);padding-top:8px}
+#visor-app #vv-editor #v153-plus-menu .v153-sw-row{display:grid;grid-template-columns:repeat(7,24px);gap:6px}
+#visor-app#visor-app #vv-editor #v153-plus-menu .v153-sw{width:24px;height:24px;padding:0;border-radius:6px;border:1px solid rgb(255 255 255 / 18%);cursor:pointer;position:relative;display:grid;place-items:center;box-shadow:none}
+#visor-app #vv-editor #v153-plus-menu .v153-sw:is(:hover,:focus-visible){outline:2px solid var(--vc-pink,#F72F8E);outline-offset:1px}
+#visor-app#visor-app #vv-editor #v153-plus-menu .v153-sw-custom{background:conic-gradient(#f72f8e,#ff9a3c,#ffe14d,#10b981,#22d3ee,#2b4bd3,#6d28d9,#f72f8e);color:#fff}
+#visor-app #vv-editor #v153-plus-menu .v153-sw-custom svg{width:14px;height:14px;filter:drop-shadow(0 0 2px rgb(0 0 0 / 70%))}
+#visor-app #vv-editor #v153-plus-menu .v153-sw-custom input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+/* 0.15.3: reordering clips the Edits way: the dragged clip lifts, a slot opens, neighbours slide */
+#visor-app #vv-editor #vt-tracks .v153-shift{transition:translate .14s ease}
+#visor-app #vv-editor #vt-tracks .vt-block.v153-lifted{z-index:9;box-shadow:0 8px 22px rgb(0 0 0 / 55%);opacity:.94;cursor:grabbing}
+#visor-app #vv-editor #vt-tracks #v153-drop-slot{position:absolute;top:4px;bottom:4px;border-radius:6px;background:rgb(241 233 210 / 9%);outline:1px dashed rgb(241 233 210 / 22%);outline-offset:-1px;pointer-events:none;transition:left .14s ease}
+#visor-app #vv-editor #vt-tracks .v153-reordering :is(.vt-transition,#v7-insert-marker){display:none}
+/* 0.15.3: true-level waveform drawn as one filled shape */
+#visor-app #vv-editor #vt-tracks .v5-wave.v153-wave{display:block!important;position:absolute;inset:3px 0 2px;opacity:1!important;height:auto!important;width:auto!important;padding:0!important;gap:0!important}
+#visor-app #vv-editor #vt-tracks .v5-wave.v153-wave canvas{display:block;width:100%;height:100%}
+/* 0.15.3: timeline items never shrink while pressed (it opened a small gap at the cut during trims and drags) */
+#visor-app#visor-app #vv-editor #vt-tracks :is(.vt-block,.vt-transition):active{transform:none!important}
+/* 0.15.3: Audio tab layout */
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-h{margin:16px 0 8px;font:600 11px var(--vc-font-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--vc-sub)}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left h3 + .v153-au-h{margin-top:4px}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-add{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:72px;margin:0;padding:8px 4px;border-radius:12px;border:1px solid var(--vc-line);background:var(--vc-raised);color:var(--vc-text);font:600 12px/1.2 var(--vc-font-ui);text-align:center;cursor:pointer;width:auto;min-width:0}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-tile:is(:hover,:focus-visible){border-color:var(--vc-cobalt-soft);background:rgb(147 165 245 / 10%)}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-tile svg{width:20px;height:20px;color:var(--vc-cobalt-soft)}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-card{border:1px solid var(--vc-line);border-radius:12px;background:var(--vc-raised);overflow:hidden}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-row{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:0 12px;font:500 13px var(--vc-font-ui);color:var(--vc-text);cursor:pointer}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-row + .v153-au-row{border-top:1px solid var(--vc-line)}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-row svg{flex:none;width:16px;height:16px;color:var(--vc-sub)}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-row span{flex:1;min-width:0}
+#visor-app#visor-app #vv-editor .v153-switch{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:34px;height:20px;margin:0;border-radius:999px;border:0;background:rgb(241 233 210 / 16%);cursor:pointer;transition:background .15s ease}
+#visor-app#visor-app #vv-editor .v153-switch::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(0 0 0 / 35%);transition:translate .15s ease}
+#visor-app#visor-app #vv-editor .v153-switch:checked{background:var(--vc-cobalt,#2B4BD3)}
+#visor-app#visor-app #vv-editor .v153-switch:checked::after{translate:14px 0}
+#visor-app#visor-app #vv-editor .v153-switch:focus-visible{outline:2px solid var(--vc-cobalt-soft);outline-offset:2px}
+#visor-app#visor-app[data-theme=light] #vv-editor .v153-switch{background:rgb(11 11 12 / 18%)}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-remove{display:grid;gap:8px;margin-top:8px}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left :is(.v153-au-remove button,#v8-audio-preview [data-audio-prepare]){display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:36px;margin:0}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left :is(.v153-au-remove button,#v8-audio-preview button) svg{width:15px;height:15px}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left #v8-audio-preview{margin-top:16px;padding-top:16px;border-top:1px solid var(--vc-line)}
+/* 0.15.3: tooltip with the tool's name and shortcut */
+#visor-app #vv-editor #v153-tip{position:fixed;z-index:200;display:flex;align-items:center;gap:8px;max-width:320px;padding:6px 8px 6px 10px;border-radius:8px;background:#0B0B0C;border:1px solid rgb(241 233 210 / 14%);color:#F3EFE4;font:500 12px/1.3 var(--vc-font-ui);box-shadow:0 6px 18px rgb(0 0 0 / 45%);pointer-events:none;white-space:nowrap}
+#visor-app #vv-editor #v153-tip kbd{min-width:20px;height:20px;padding:0 5px;display:inline-grid;place-items:center;border-radius:5px;background:rgb(241 233 210 / 12%);border:1px solid rgb(241 233 210 / 16%);color:#F3EFE4;font:600 11px var(--vc-font-ui)}
+#visor-app #vv-editor #v153-tip span:only-child{padding-right:2px}
+
+/* 0.15.3 audit: even tile heights, one heading style, no wrapped rows */
+#visor-app#visor-app #vv-editor .l-fx-grid{grid-auto-rows:52px;gap:8px}
+#visor-app#visor-app #vv-editor .l-fx-grid button{min-height:0;height:52px;padding:4px 10px!important;gap:8px;font-size:12.5px;line-height:1.2;overflow:hidden}
+#visor-app#visor-app #vv-editor .l-fx-grid button span{text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#visor-app#visor-app #vv-editor .v15-speed-grid{grid-auto-rows:62px;gap:8px}
+#visor-app#visor-app #vv-editor .v15-speed-tile{justify-content:center;height:62px;padding:4px 2px;font-size:11px;white-space:nowrap;overflow:hidden}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-h{margin:14px 0 6px;font:600 12px var(--vc-font-ui);letter-spacing:0;text-transform:none;color:var(--vc-sub)}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left h3 + .v153-au-h{margin-top:4px}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-row{font-size:12.5px;gap:8px;padding:0 10px;white-space:nowrap}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-row span{overflow:hidden;text-overflow:ellipsis}
+#visor-app#visor-app #vv-editor .l-fx-grid button[data-v153-green].on{border-color:var(--vc-cobalt-soft);background:rgb(147 165 245 / 14%);color:var(--vc-text)}
+#visor-app#visor-app #vv-editor .l-fx-grid button[data-v153-green].on svg{color:var(--vc-cobalt-soft)}
+
+/* 0.15.3: Captions > Look as even rows */
+#visor-app#visor-app #vv-editor .v153-cap-look > :is(label,div){margin:0 0 12px!important}
+#visor-app#visor-app #vv-editor .v153-cap-look > summary{margin-bottom:10px}
+#visor-app#visor-app #vv-editor .v153-cap-look > label{font:500 13px var(--vc-font-ui);color:var(--vc-text)}
+#visor-app#visor-app #vv-editor .v153-cap-look > label.v153-cap-row{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;min-height:34px}
+#visor-app#visor-app #vv-editor .v153-cap-look > label.v153-cap-row :is(select,.r5-fontpick){margin:0;width:100%;min-width:0}
+#visor-app#visor-app #vv-editor .v153-cap-look > label.v15-has-num{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;min-height:34px}
+#visor-app#visor-app #vv-editor .v153-cap-look > label.v15-has-num .v15-slider{width:100%;display:flex;align-items:center;gap:8px}
+#visor-app#visor-app #vv-editor .v153-cap-look > label.v15-has-num .v15-slider input[type=range]{flex:1;min-width:0}
+#visor-app#visor-app #vv-editor .v153-cap-look .v15-choice-tiles.place{margin-top:6px;gap:8px}
+#visor-app#visor-app #vv-editor .v153-cap-look .v15-choice-tiles.place .v15-choice{height:56px}
+#visor-app#visor-app #vv-editor .v153-cap-look #v15-cap-colours .v15-label{display:block;font:500 13px var(--vc-font-ui);color:var(--vc-text)}
+#visor-app#visor-app #vv-editor .v153-cap-look #v15-cap-colours .v15-swatches{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:0;margin:8px 0 12px}
+#visor-app#visor-app #vv-editor .v153-cap-look #v15-cap-colours .v15-swatch{width:22px;height:22px;min-width:22px;min-height:0;padding:0;border-radius:50%;border:1px solid rgb(241 233 210 / 22%)}
+#visor-app#visor-app #vv-editor .v153-cap-look #v15-cap-colours .v15-swatch.active{outline:2px solid var(--vc-cobalt-soft);outline-offset:2px}
+#visor-app#visor-app #vv-editor .v153-cap-look #v15-cap-colours input[type=color]{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;padding:3px;border:0;border-radius:50%;background:conic-gradient(#f72f8e,#ffb23c,#f5e04a,#4ccf7a,#3aa0ff,#8a5cf6,#f72f8e);cursor:pointer}
+#visor-app#visor-app #vv-editor .v153-cap-look #v15-cap-colours input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+#visor-app#visor-app #vv-editor .v153-cap-look #v15-cap-colours input[type=color]::-webkit-color-swatch{border:1px solid rgb(11 11 12 / 55%);border-radius:50%}
+#visor-app#visor-app #vv-editor .v153-cap-look #v15-cap-colours .v15-inline{display:flex;align-items:center;justify-content:space-between;min-height:34px;margin:0;font:500 13px var(--vc-font-ui);color:var(--vc-text)}
+#visor-app#visor-app #vv-editor .v153-cap-look #v15-cap-colours{margin-bottom:0!important}
+#visor-app#visor-app #vv-editor .v153-cap-look #v15-cap-colours input[type=color]{width:22px!important;height:22px!important;min-width:0!important;min-height:0!important;padding:3px!important;border:0!important;border-radius:50%!important;box-shadow:none!important}
+#visor-app#visor-app #vv-editor .v153-cap-look #v15-cap-colours #v15-cap-text{padding:0!important;background:none;border:1px solid rgb(241 233 210 / 30%)!important}
+#visor-app#visor-app #vv-editor .v153-cap-look .r5-fontbtn{justify-content:space-between;text-align:left}
+#visor-app#visor-app #vv-editor .v153-cap-look .r5-fontbtn span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#visor-app#visor-app #vv-editor .v153-cap-look #v15-cap-colours #v15-cap-accent{background:conic-gradient(#f72f8e,#ffb23c,#f5e04a,#4ccf7a,#3aa0ff,#8a5cf6,#f72f8e)!important}
+#visor-app#visor-app #vv-editor .v153-cap-look #v15-cap-colours .v15-swatches{padding:0 3px}
+#visor-app#visor-app #vv-editor .v153-cap-look #v15-cap-colours .v15-inline{padding-right:3px}
+
+/* 0.15.3: Audio > Add is two by two (Music, Sounds, Record voice, Generate voice); the Generate voiceover dialog */
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-add{grid-template-columns:repeat(2,minmax(0,1fr))}
+#visor-app#visor-app #vv-editor .ed-panel.r5-left .v153-au-tile{height:66px;gap:7px;font-size:12px;white-space:nowrap}
+.v153-tts{display:grid;gap:12px;width:100%;min-width:0;margin-top:12px;box-sizing:border-box}
+.v153-tts textarea{width:100%;height:220px;resize:vertical;padding:12px;border-radius:12px;font:400 14px/1.5 var(--vc-font-ui,inherit);box-sizing:border-box}
+.v153-tts-meta{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.v153-tts-meta .v-button{display:inline-flex;align-items:center;gap:8px;height:34px}
+.v153-tts-meta .v-button svg{width:15px;height:15px}
+#v153-tts-count{font:500 12px var(--vc-font-mono,ui-monospace,monospace);color:var(--vc-sub,#A8A69E)}
+.v153-tts-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+.v153-tts-row label{display:grid;gap:6px;font:600 12px var(--vc-font-ui,inherit);color:var(--vc-sub,#A8A69E);min-width:0}
+.v153-tts-row select{width:100%;min-width:0;height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--vc-line,rgb(241 233 210 / 16%));background:var(--vc-raised,#232325);color:var(--vc-text,#F3EFE4);font:500 13px var(--vc-font-ui,inherit)}
+#v153-tts-status{margin:0;font:500 13px var(--vc-font-ui,inherit);color:var(--vc-pink,#F72F8E)}
+.v153-tts-actions{display:flex;justify-content:flex-end;gap:8px}
+.v153-tts-actions .v-button{min-width:96px;height:36px}

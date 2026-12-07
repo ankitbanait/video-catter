@@ -1,0 +1,20 @@
+// Checks for the local voiceover engine (src/engines/tts.cjs): voice list parsing and argument checks.
+// Usage: node tools/tts_test.cjs   (exit code 0 when all pass; speaks nothing)
+const assert = require('node:assert'), { parseSay, parseWin, createTts } = require('../src/engines/tts.cjs');
+const say = ['Albert              en_US    # Hello! My name is Albert.', 'Samantha            en_US    # Hello! My name is Samantha.',
+  'Eddy (English (UK)) en_GB    # Hello! My name is Eddy.', 'Bells               en_US    # Hello! My name is Bells.', 'Tingting            zh_CN    # hi', 'not a voice line'].join('\n');
+assert.deepStrictEqual(parseSay(say), [{ name: 'Samantha', lang: 'en-US' }, { name: 'Eddy (English (UK))', lang: 'en-GB' }, { name: 'Tingting', lang: 'zh-CN' }]);
+assert.deepStrictEqual(parseWin('Microsoft David Desktop|en-US\r\nMicrosoft Zira Desktop|en-US\r\n\r\nbad'), [{ name: 'Microsoft David Desktop', lang: 'en-US' }, { name: 'Microsoft Zira Desktop', lang: 'en-US' }]);
+(async () => {
+  const t = createTts('/nonexistent', 'ffmpeg', 'linux');
+  await assert.rejects(t.speak({ text: 'hi', voice: 'x', rate: 180 }), /macOS and Windows/);
+  if (process.platform === 'darwin') {
+    const m = createTts('/nonexistent', 'ffmpeg');
+    await assert.rejects(m.speak({ text: '', voice: 'Samantha', rate: 180 }), /Type what/);
+    await assert.rejects(m.speak({ text: 5, voice: 'Samantha', rate: 180 }), /Type what/);
+    await assert.rejects(m.speak({ text: 'x'.repeat(5001), voice: 'Samantha', rate: 180 }), /under 5000/);
+    await assert.rejects(m.speak({ text: 'hi', voice: '-o /tmp/x', rate: 180 }), /Choose a voice/);
+    await assert.rejects(m.speak({ text: 'hi', voice: (await m.voices())[0].name, rate: 5000 }), /Speed/);
+  }
+  console.log('tts: all passed');
+})().catch(e => { console.error(e); process.exit(1); });
