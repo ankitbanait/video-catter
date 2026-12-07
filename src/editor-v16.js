@@ -90,12 +90,18 @@
     const b = document.createElement('button'); b.type = 'button'; b.className = 'v22-undo'; b.textContent = 'Undo'; b.onclick = () => { window.visorEditor?.undo?.(); t.classList.remove('show'); }; t.append(b); };
   // Tabs keep their name as a tooltip (in narrow windows only the icon shows).
   function tabTitles() { document.querySelectorAll('#vv-editor .ed-tabs button').forEach(b => { if (!b.title) { const t = b.textContent.trim(); if (t) { b.title = t; b.setAttribute('aria-label', t); } } }); }
+  // 0.15.3: undo and redo sit at the start of the timeline toolbar, before Split. Beside the project title they
+  // read as a back button; next to the timeline they sit with the other editing actions.
   function placeHistory() {
-    const undo = $('#ed-undo'), redo = $('#ed-redo'), title = $('#vv-editor .ed-header .projecttitle')?.parentElement;
-    if (!undo || !redo || !title || undo.parentElement?.classList.contains('v16-history')) return;
-    const box = document.createElement('div'); box.className = 'v16-history';
-    undo.title = 'Undo (⌘Z)'; redo.title = 'Redo (⇧⌘Z)';
-    box.append(undo, redo); title.classList.add('v16-titleblock'); title.prepend(box);
+    const undo = $('#ed-undo'), redo = $('#ed-redo'), split = $('#vv-editor #ed-split'), row = split?.parentElement;
+    if (!undo || !redo || !row) return;
+    let box = undo.parentElement?.classList.contains('v16-history') ? undo.parentElement : null;
+    if (!box) {
+      box = document.createElement('div'); box.className = 'v16-history';
+      undo.title = 'Undo (⌘Z)'; redo.title = 'Redo (⇧⌘Z)'; undo.setAttribute('aria-label', 'Undo'); redo.setAttribute('aria-label', 'Redo');
+      box.append(undo, redo);
+    }
+    if (row.firstElementChild !== box) row.prepend(box);
   }
   // The editor rebuilds parts of its layout; wire up whenever the preview appears.
   // 0.15: runs once per batch of page changes (it used to run on every single change: clock ticks, timeline redraws…)

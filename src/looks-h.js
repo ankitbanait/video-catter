@@ -144,15 +144,22 @@
       html += '<feComponentTransfer>' + ['r', 'g', 'b'].map(c => '<feFunc' + c.toUpperCase() + ' type="table" tableValues="' + look.tables[c].map(v => +clamp(v).toFixed(4)).join(' ') + '"/>').join('') + '</feComponentTransfer>';
     }
     if (key) {
-      // Colour difference key: alpha falls where the key colour is stronger than the other two channels. Spill is pulled
-      // toward the other two channels so green edges don't glow.
-      const s = 1.5 + (key.strength ?? 50) / 100 * 4, spill = 0.5 + (key.strength ?? 50) / 200;
-      const green = key.colour !== 'blue';
-      const rows = green
-        ? ['1 0 0 0 0', (spill / 2) + ' ' + (1 - spill) + ' ' + (spill / 2) + ' 0 0', '0 0 1 0 0', (s / 2) + ' ' + (-s) + ' ' + (s / 2) + ' 0 1']
-        : ['1 0 0 0 0', '0 1 0 0 0', (spill / 2) + ' ' + (spill / 2) + ' ' + (1 - spill) + ' 0 0', (s / 2) + ' ' + (s / 2) + ' ' + (-s) + ' 0 1'];
-      html += '<feColorMatrix type="matrix" values="' + rows.join(' ') + '"/>';
-      html += '<feComponentTransfer><feFuncA type="linear" slope="1.6" intercept="-0.3"/></feComponentTransfer>';
+      // 8 Dec 2026: the key now needs the key colour to be stronger than BOTH other channels (it used the average of the
+      // two, so yellow went with green), and spill is only taken off where the key colour exceeds the other two (the old
+      // mix tinted every colour: red turned orange). Per-pixel max and min come from feBlend lighten and darken.
+      const s = 1.6 * (1.5 + (key.strength ?? 50) / 100 * 4), green = key.colour !== 'blue', n = v => +v.toFixed(4);
+      const id3 = ['1 0 0 0 0', '0 1 0 0 0', '0 0 1 0 0'], keep = '0 0 0 1 0';
+      // the key channel replaced by each of the other two; their lighter one is the most the key channel may keep
+      const limA = green ? ['1 0 0 0 0', '1 0 0 0 0', '0 0 1 0 0'] : ['1 0 0 0 0', '0 1 0 0 0', '1 0 0 0 0'];
+      const limB = green ? ['1 0 0 0 0', '0 0 1 0 0', '0 0 1 0 0'] : ['1 0 0 0 0', '0 1 0 0 0', '0 1 0 0 0'];
+      // alpha = 1.3 - s * (key channel - other channel), once for each other channel
+      const mA = green ? n(s) + ' ' + n(-s) + ' 0 0 1.3' : n(s) + ' 0 ' + n(-s) + ' 0 1.3';
+      const mB = green ? '0 ' + n(-s) + ' ' + n(s) + ' 0 1.3' : '0 ' + n(s) + ' ' + n(-s) + ' 0 1.3';
+      const cm = (rows, a, input, out) => '<feColorMatrix' + (input ? ' in="' + input + '"' : '') + ' type="matrix" values="' + [...rows, a].join(' ') + '" result="' + out + '"/>';
+      html += cm(id3, keep, '', 'ks');
+      html += cm(limA, keep, 'ks', 'kla') + cm(limB, keep, 'ks', 'klb') + '<feBlend in="kla" in2="klb" mode="lighten" result="kl"/><feBlend in="ks" in2="kl" mode="darken" result="kc"/>';
+      // opaque where either test says "not the key colour": the two masks laid over each other
+      html += cm(id3, mA, 'ks', 'kma') + cm(id3, mB, 'ks', 'kmb') + '<feComposite in="kma" in2="kmb" operator="over" result="km"/><feComposite in="kc" in2="km" operator="in"/>';
     }
     if (edge) {
       // Cut-out edge: shrink and soften the transparency, then an optional outline drawn behind the person.

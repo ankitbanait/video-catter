@@ -717,3 +717,11 @@
 #v153-tts-status{margin:0;font:500 13px var(--vc-font-ui,inherit);color:var(--vc-pink,#F72F8E)}
 .v153-tts-actions{display:flex;justify-content:flex-end;gap:8px}
 .v153-tts-actions .v-button{min-width:96px;height:36px}
+
+/* Captions title sits level with the other panel titles */
+#visor-app#visor-app #vv-editor #ed-panel .r5-cap-head { margin-top: 2px !important; }
+
+/* 0.15.3: undo and redo in the timeline toolbar, before Split, with a thin divider after them */
+#visor-app#visor-app #vv-editor .ed-row > .v16-history { display: inline-flex; gap: 2px; align-items: center; margin-right: 6px; padding-right: 8px; border-right: 1px solid var(--v-border, rgb(255 255 255 / 12%)); }
+#visor-app#visor-app #vv-editor .ed-row > .v16-history button { width: 32px; height: 30px; padding: 0; display: inline-grid; place-items: center; }
+#visor-app#visor-app #vv-editor .ed-row > .v16-history button:disabled { opacity: .4; cursor: default; }
