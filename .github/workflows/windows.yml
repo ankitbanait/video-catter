@@ -202,6 +202,6 @@ jobs:
           else tag="$INPUT_RELEASE"; fi
           case "$tag" in v[0-9]*) ;; *) echo "Not a release tag: $tag"; exit 1 ;; esac
           gh release view "$tag" --repo "$REPO" > /dev/null || { echo "Release $tag does not exist yet: publish it first, then run this again"; exit 1; }
-          # the artifact keeps its folders: out/dist-win/ (installer and zip) and out/smoke/ (start-up check)
-          cp out/smoke/screenshot.png out/Video-Catter-windows-start-up.png
-          gh release upload "$tag" out/dist-win/Video-Catter-*.exe out/dist-win/Video-Catter-*.zip out/Video-Catter-windows-start-up.png --clobber --repo "$REPO"
+          # the artifact keeps its folders: out/dist-win/ (installer and zip) and out/smoke/ (start-up check, kept with the
+          # build files only: the release carries just what people download)
+          gh release upload "$tag" out/dist-win/Video-Catter-*.exe out/dist-win/Video-Catter-*.zip --clobber --repo "$REPO"

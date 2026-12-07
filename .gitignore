@@ -13,3 +13,8 @@ tools/preview/samples/
 /dist-styles/
 # audit screenshots of the owner's own screen
 /qa-round-4/
+# working notes and local tool settings: kept on the build Mac, not published (7 Dec 2026)
+/Video-Catter-*.md
+/WINDOWS-FIXES.md
+/CLAUDE.md
+/.claude/
