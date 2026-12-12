@@ -97,4 +97,62 @@ function decode(ffmpeg, file, { onChild } = {}) {
   });
 }
 async function detect(ffmpeg, file, options) { return analyse(await decode(ffmpeg, file, options)); }
-module.exports = { analyse, detect, decode, onsets, tempo, track, RATE };
+
+// 0.16.1 (B5): the best part of a song for a reel of N seconds.
+const STEP = 0.1;
+// Loudness every 0.1 s, in dB (RMS), from the same decoded samples.
+function energy(samples) {
+  const n = Math.round(RATE * STEP), k = Math.floor(samples.length / n), out = new Float32Array(k);
+  for (let i = 0; i < k; i++) { let s = 0; for (let j = i * n; j < (i + 1) * n; j++) s += samples[j] * samples[j]; out[i] = 10 * Math.log10(s / n + 1e-10); }
+  return out;
+}
+// prepareSong(samples, analysis?) -> { duration, energy, analysis }
+// samples: what decode() returns. analysis: what analyse() returned for the same samples, if there is one already.
+// Prepare once, then call bestSection() for as many lengths as needed.
+function prepareSong(samples, analysis) { return { duration: samples.length / RATE, energy: energy(samples), analysis: analysis || analyse(samples) }; }
+const clock = t => { const r = Math.round(t); return Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0'); };
+// bestSection(song, seconds) -> { start, end, reason, alternates: [{ start, end, reason }] } (times in seconds)
+// song: what prepareSong() returns (decoded samples are also accepted). seconds: the length of the reel.
+// It picks the window that is loud and lifts as it starts (a chorus or drop), starts on a downbeat (or a beat), and
+// keeps away from a quiet intro or a fade out. Up to 2 alternates that overlap the others by at most half.
+// A song shorter than the reel gives the whole song.
+function bestSection(song, seconds) {
+  if (song instanceof Float32Array) song = prepareSong(song);
+  const N = +seconds, { duration, energy: E, analysis: a } = song;
+  if (!(N > 0) || N > 3600) throw Error('Give the section a length between 0 and 3600 seconds.');
+  if (N >= duration - 0.05) return { start: 0, end: Math.round(duration * 1000) / 1000, reason: 'The song is ' + Math.round(duration) + ' s long, so all of it.', alternates: [] };
+  // loudness over half a second (about one beat), from 0 to 1: 30 dB below the loud parts of the song counts as silent
+  const pow = new Float64Array(E.length + 1); for (let i = 0; i < E.length; i++) pow[i + 1] = pow[i] + 10 ** (E[i] / 10);
+  const L = E.map((_, i) => { const i0 = Math.max(0, i - 2), i1 = Math.min(E.length, i + 3); return 10 * Math.log10((pow[i1] - pow[i0]) / (i1 - i0) + 1e-10); });
+  const sorted = [...L].sort((p, q) => p - q), peak = sorted[Math.floor(sorted.length * 0.95)] ?? 0, floor = Math.max(peak - 30, sorted[0] ?? 0), range = peak - floor || 1;
+  const sum = new Float64Array(L.length + 1); for (let i = 0; i < L.length; i++) sum[i + 1] = sum[i] + Math.max(0, Math.min(1, (L[i] - floor) / range));
+  const mean = (t0, t1) => { const i = Math.max(0, Math.round(t0 / STEP)), j = Math.min(E.length, Math.round(t1 / STEP)); return j > i ? (sum[j] - sum[i]) / (j - i) : 0; };
+  const avg = mean(0, duration), beats = a.beats || [], strength = a.strength || [], mid = strength.length ? strength.reduce((p, q) => p + q, 0) / strength.length : 0;
+  // starts: downbeats, or beats if too few downbeats fit, or every half second if there is no beat
+  const fits = l => l.filter(t => t >= 0 && t + N <= duration + 1e-6);
+  let kind = 'downbeat', starts = fits(a.downbeats || []);
+  if (starts.length < 2) { kind = 'beat'; starts = fits(beats); }
+  if (!starts.length) { kind = ''; starts = []; for (let t = 0; t + N <= duration + 1e-6; t += 0.5) starts.push(t); }
+  const rate = s => {
+    const loud = mean(s, s + N), before = s >= 2 ? mean(Math.max(0, s - 4), s) : null, lift = before == null ? 0 : Math.max(0, Math.min(1, mean(s, s + 2) - before));
+    const edge = loud > 0 ? Math.max(0, Math.min(1, Math.min(mean(s, s + 1.5), mean(s + N - 1.5, s + N)) / loud)) : 0;
+    let k = 0, p = 0; beats.forEach((b, i) => { if (b >= s && b < s + N) { p += strength[i] || 0; k++; } });
+    const punch = mid && k ? Math.min(2, p / k / mid) / 2 : 0;
+    return { s, loud, lift, edge, score: 0.5 * loud + 0.2 * lift + 0.15 * punch + 0.15 * edge };
+  };
+  const reason = r => {
+    const parts = ['Starts ' + (kind ? 'on a ' + kind + ' ' : '') + 'at ' + clock(r.s) + (r.lift > 0.25 ? ' where the music lifts, like a chorus or a drop' : '')];
+    parts.push((r.loud >= 0.8 ? 'one of the loudest parts of the song' : r.loud > avg ? 'louder than most of the song' : 'the fullest stretch that fits') + (r.edge >= 0.85 ? ', with no fade in or out' : ''));
+    return parts.join('; ') + '.';
+  };
+  const ranked = starts.map(rate).sort((p, q) => q.score - p.score || p.s - q.s), picked = [];
+  for (const r of ranked) { if (picked.length === 3) break; if (picked.every(p => Math.abs(p.s - r.s) >= N / 2)) picked.push(r); }
+  const out = r => ({ start: Math.round(r.s * 1000) / 1000, end: Math.round((r.s + N) * 1000) / 1000, reason: reason(r) });
+  return { ...out(picked[0]), alternates: picked.slice(1).map(out) };
+}
+// One call: decodes the file once and returns bestSection() for one length, or an array for several lengths.
+async function detectSection(ffmpeg, file, seconds, options) {
+  const song = prepareSong(await decode(ffmpeg, file, options));
+  return Array.isArray(seconds) ? seconds.map(n => bestSection(song, n)) : bestSection(song, seconds);
+}
+module.exports = { analyse, detect, decode, onsets, tempo, track, RATE, energy, prepareSong, bestSection, detectSection };

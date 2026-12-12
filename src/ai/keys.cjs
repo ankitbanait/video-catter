@@ -14,7 +14,9 @@ const PROVIDERS = ['anthropic', 'openai', 'gemini'];
 // 0.15 (Win-fix 11): on Windows the organisation's file is %ProgramData%\Video Catter\managed.json (admin-writable only).
 // The Mac path became C:\Library\…, a folder any local user can create, so someone else could plant a key.
 const MANAGED_FILE = process.platform === 'win32' ? require('node:path').join(process.env.ProgramData || 'C:\\ProgramData', 'Video Catter', 'managed.json') : '/Library/Application Support/Video Catter/managed.json';
-function createKeyStore({ file, safeStorage, managedFile = MANAGED_FILE }) {
+// 0.17: the same store also keeps the keys of the tools people connect (ElevenLabs, Higgsfield, Magnific) in a file of its own.
+function createKeyStore({ file, safeStorage, managedFile = MANAGED_FILE, providers = PROVIDERS, minLength = 20 }) {
+  const LIST = providers;
   const memory = new Map(); let saved = {}, managed = {};
   let known = null; const canEncrypt = () => { try { known = !!safeStorage?.isEncryptionAvailable(); } catch { known = false; } return known; };
   // Round 4, Phase K: on a Mac, asking safeStorage reads its key from the keychain, and after each update of an app
@@ -22,16 +24,16 @@ function createKeyStore({ file, safeStorage, managedFile = MANAGED_FILE }) {
   // Showing the settings only needs a yes/no, and on a Mac the keychain is there, so the keychain is read only when a
   // key is saved or used.
   const keychainAnswer = () => known ?? (process.platform === 'darwin' && safeStorage ? true : canEncrypt());
-  const check = provider => { if (!PROVIDERS.includes(provider)) throw Error('Unknown AI service.'); };
+  const check = provider => { if (!LIST.includes(provider)) throw Error('Unknown AI service.'); };
   const write = () => fs.writeFile(file, JSON.stringify(saved, null, 1), { mode: 0o600 });
   return {
-    providers: PROVIDERS,
-    async load() { try { const m = JSON.parse(await fs.readFile(managedFile, 'utf8')); managed = Object.fromEntries(PROVIDERS.filter(p => typeof m?.ai?.[p] === 'string' && m.ai[p].length >= 20).map(p => [p, m.ai[p].trim()])); } catch { managed = {}; } try { const data = JSON.parse(await fs.readFile(file, 'utf8')); saved = Object.fromEntries(PROVIDERS.filter(p => typeof data?.[p]?.data === 'string').map(p => [p, { data: data[p].data, hint: String(data[p].hint || '').slice(-4) }])); } catch { saved = {}; } },
+    providers: LIST,
+    async load() { try { const m = JSON.parse(await fs.readFile(managedFile, 'utf8')); managed = Object.fromEntries(LIST.filter(p => typeof m?.ai?.[p] === 'string' && m.ai[p].length >= 20).map(p => [p, m.ai[p].trim()])); } catch { managed = {}; } try { const data = JSON.parse(await fs.readFile(file, 'utf8')); saved = Object.fromEntries(LIST.filter(p => typeof data?.[p]?.data === 'string').map(p => [p, { data: data[p].data, hint: String(data[p].hint || '').slice(-4) }])); } catch { saved = {}; } },
     // What the window may know: whether a key exists, where it is kept, and its last four characters.
-    status() { return { keychain: keychainAnswer(), keys: Object.fromEntries(PROVIDERS.map(p => [p, memory.has(p) ? { saved: true, kept: 'session', hint: memory.get(p).slice(-4) } : saved[p] ? { saved: true, kept: 'keychain', hint: saved[p].hint } : managed[p] ? { saved: true, kept: 'organisation', hint: managed[p].slice(-4) } : { saved: false }])), managed: Object.keys(managed) }; },
+    status() { return { keychain: keychainAnswer(), keys: Object.fromEntries(LIST.map(p => [p, memory.has(p) ? { saved: true, kept: 'session', hint: memory.get(p).slice(-4) } : saved[p] ? { saved: true, kept: 'keychain', hint: saved[p].hint } : managed[p] ? { saved: true, kept: 'organisation', hint: managed[p].slice(-4) } : { saved: false }])), managed: Object.keys(managed) }; },
     async save(provider, key, remember = true) {
       check(provider); key = String(key || '').trim();
-      if (key.length < 20 || key.length > 400 || /\s/.test(key)) throw Error('That does not look like an API key. Paste the whole key, with no spaces.');
+      if (key.length < minLength || key.length > 400 || /\s/.test(key)) throw Error('That does not look like an API key. Paste the whole key, with no spaces.');
       memory.delete(provider); delete saved[provider];
       if (remember && canEncrypt()) { saved[provider] = { data: safeStorage.encryptString(key).toString('base64'), hint: key.slice(-4) }; await write(); return { kept: 'keychain' }; }
       await write().catch(() => {}); memory.set(provider, key); return { kept: 'session' };

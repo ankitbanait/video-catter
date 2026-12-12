@@ -44,4 +44,17 @@ const layer = { start: 4, end: 8, sourceIn: 1, x: 70, y: 30, scale: 20, keyframe
 eq('a layer without keyframes keeps its values', K.layerAt({ start: 0, end: 5, x: 10, y: 20, scale: 30 }, 2), { x: 10, y: 20, scale: 30, opacity: 100 });
 eq('a layer animates in its own time', [K.layerAt(layer, 4).scale, K.layerAt(layer, 6).scale, K.layerAt(layer, 8).scale, K.layerAt(layer, 6).x], [20, 30, 40, 70]);
 eq('a linked piece takes its keyframes from the link', K.layerAt({ start: 0, end: 4, sourceIn: 3 }, 0, { x: 5, keyframes: { opacity: [{ t: 3, v: 50 }] } }), { x: 5, y: 65, scale: 35, opacity: 50 });
+// 0.16.1: the motion layer (head lock, follow) sits under the clip's own transform and never changes it
+{ const K=require('../src/engines/keyframes-v17.js'),assert=require('node:assert');
+const c={start:0,end:2,transform:{x:10,y:0,scale:100,rotation:0},motion:{x:[{t:0,v:5,ease:'linear'},{t:2,v:-5,ease:'linear'}],y:[{t:0,v:2,ease:'linear'}],scale:[{t:0,v:160}],ar:.5}};
+let t=K.transformAt(c,0);assert.deepEqual([t.x,t.y,t.scale],[15,2,160]);
+assert.deepEqual(K.userTransformAt(c,0).x,10);
+c.transform.scale=200;t=K.transformAt(c,1);assert.equal(t.x,10);assert.equal(t.scale,320);
+c.transform.rotation=90;t=K.transformAt(c,0);// motion (5,2) in % ; ar=.5: px (2.5,2) rotate 90 -> (-2,2.5) scale 2 -> (-4,5) -> x%=-8
+assert.ok(Math.abs(t.x-(10-8))<1e-9&&Math.abs(t.y-5)<1e-9,JSON.stringify(t));
+c.motion.off=true;assert.equal(K.transformAt(c,0).x,10);
+const L={start:5,end:9,sourceIn:0,x:40,y:60,motion:{x:[{t:0,v:0},{t:4,v:20,ease:'linear'}],y:[]}};
+assert.equal(K.layerAt(L,7).x,50);assert.equal(K.layerUserAt(L,7).x,40);
+console.log('motion layer: all passed'); }
+
 process.exit(bad ? 1 : 0);

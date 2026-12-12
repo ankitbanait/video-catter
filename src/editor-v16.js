@@ -105,7 +105,7 @@
     // 0.15.5: Slip (Y) beside Split: drag a clip to show another part of the same footage
     if (!$('#v155-slip')) {
       const b = document.createElement('button'); b.type = 'button'; b.id = 'v155-slip'; b.className = 'v155-slip';
-      b.title = 'Slip (Y): drag a clip to show another part of its footage. Or hold ⌥ and drag.'; b.setAttribute('aria-label', 'Slip'); b.setAttribute('aria-pressed', String(!!window.vcSlipV155));
+      b.title = 'Slip (Y): drag a clip to show another part of its footage. Or hold ⇧ and drag.'; b.setAttribute('aria-label', 'Slip'); b.setAttribute('aria-pressed', String(!!window.vcSlipV155));
       b.innerHTML = '<i data-lucide="move-horizontal"></i>'; b.classList.toggle('active', !!window.vcSlipV155);
       b.onclick = () => window.slipModeV155?.();
       split.after(b); window.lucide?.createIcons();

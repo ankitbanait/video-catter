@@ -105,7 +105,9 @@ async function pick(kinds){const r=await dialog.showOpenDialog(win,{properties:[
    slower there). A build without the larger file uses Fast. The language is always found with the small model. */
 let speechChoiceR5=null;
 async function speechModelsR5(quality){const dir=app.isPackaged?path.join(process.resourcesPath,'speech'):path.join(__dirname,'../speech'),small=path.join(dir,'ggml-small-q5_1.bin'),large=path.join(dir,'ggml-medium-q5_0.bin'),hasBest=await fs.access(large).then(()=>true,()=>false),want=['best','fast'].includes(quality)?quality:['best','fast'].includes(speechChoiceR5)?speechChoiceR5:process.platform==='darwin'?'best':'fast',best=want==='best'&&hasBest;return {small,model:best?large:small,hasBest,quality:best?'best':'fast'};}
-function event(name,fn){fn=diagR5.wrap(name,fn);ipcMain.handle(name,async(e,...args)=>{if(e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)throw Error('Invalid caller');return fn(...args);});}
+function event(name,fn){fn=diagR5.wrap(name,fn);ipcMain.handle(name,async(e,...args)=>{if(e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)throw Error('Invalid caller');eventNameV17=name;return fn(...args);});}
+/* 0.17 (I1): which task holds the one-task lock, so a long "busy" can be read in diagnostics.log and named to the assistant */
+let eventNameV17='';const TASK_WORDS_V17={export:'an export',transcribe:'a transcription',track:'a tracking pass',silences:'finding pauses',clipProcess:'processing a clip',speedClip:'a speed change',prepareAudioPreview:'an audio preview',projectFileOpen:'opening a project file',projectFileSave:'saving a project file',storageMove:'moving the storage folder',tool:'a tool',toolPreview:'a tool preview'};
 function progress(percent,label){if(!win.isDestroyed())win.webContents.send('progress',{percent,label});}
 async function validateOutput(file){const real=await fs.realpath(file).catch(()=>path.resolve(file));for(const a of Object.values(registry))if(await fs.realpath(a.path).catch(()=>path.resolve(a.path))===real)throw Error('That file is open in Video Catter, so it cannot be replaced. Save with a different name.');}
 let exportFolder=null; // 0.10: optional default folder from Settings
@@ -117,7 +119,7 @@ function exportNameV16(name){let n=String(typeof name==='string'?name:'').replac
 function folderDestinationV16(name){return async ext=>{if(!/^[a-z0-9]{2,5}$/.test(String(ext)))throw Error('Unsupported export format');const dir=exportFolder||(process.env.VIDEO_VISOR_TEST_HOME&&!app.isPackaged?path.join(app.getPath('userData'),'exports'):path.join(app.getPath('videos'),'Video Catter'));await fs.mkdir(dir,{recursive:true});const base=exportNameV16(name);let file=path.join(dir,base+'.'+ext);for(let n=2;await fs.access(file).then(()=>true,()=>false);n++){if(n>999)throw Error('Choose another name for the export.');file=path.join(dir,base+' '+n+'.'+ext);}await validateOutput(file);return file;};}
 async function confirmReplaceV15(file){const r=await dialog.showMessageBox(win,{type:'question',buttons:['Replace','Keep existing'],defaultId:0,cancelId:1,message:'Replace the caption file?',detail:path.basename(file)+' already exists beside your video.'});return r.response===0;}
 async function saveDialog(name){/* 0.15.1: the save box filters by the file's type, and a name typed without its extension gets it back (on Windows the box does not add it otherwise, so an export came out as a plain "File") */const ext=path.extname(String(name)).slice(1).toLowerCase();const r=await dialog.showSaveDialog(win,{defaultPath:exportFolder?path.join(exportFolder,name):name,...(ext?{filters:[{name:ext.toUpperCase()+' file',extensions:[ext]}]}:{})});if(r.canceled||!r.filePath)return null;let file=r.filePath;if(ext&&path.extname(file).toLowerCase()!=='.'+ext){file+='.'+ext;const there=await fs.access(file).then(()=>true,()=>false);if(there&&(await dialog.showMessageBox(win,{type:'question',buttons:['Replace','Cancel'],defaultId:1,cancelId:1,message:'Replace '+path.basename(file)+'?',detail:'A file with this name is already there.'})).response!==0)return null;}await validateOutput(file);return file;}
-async function job(fn){if(currentJob)throw Error('A task is already running. Cancel or wait for it.');currentJob={cancelled:false};try{return await fn();}finally{currentJob=null;}}
+async function job(fn){if(currentJob){const w=TASK_WORDS_V17[currentJob.name]||'another task',secs=Math.round((Date.now()-currentJob.started)/1000);logDiagnostic('task-busy',{running:currentJob.name,seconds:secs,asked:eventNameV17});throw Error('A task is already running ('+w+', '+secs+' s so far). Cancel or wait for it.');}const me={cancelled:false,name:eventNameV17||'internal',started:Date.now()};currentJob=me;try{return await fn();}finally{if(currentJob===me)currentJob=null;const ms=Date.now()-me.started;if(ms>10000)logDiagnostic('task',{name:me.name,ms,cancelled:me.cancelled});}}
 function logDiagnostic(kind,detail){return diagR5.write(kind,detail);}
 // Round 4 (section 9.2 / 11): while an export runs the Mac stays awake (the screen may still sleep), and a failed
 // or cancelled export is written to diagnostics.log with what was being made, so it can be reported.
@@ -220,6 +222,30 @@ const fontFamilyH=f=>path.basename(f).replace(FONT_EXT_H,'').replace(/[-_]+/g,' 
 async function fontListH(){const dir=fontDirH();const names=(await fs.readdir(dir).catch(()=>[])).filter(n=>FONT_EXT_H.test(n)).sort();const out=[];for(const n of names){const data=await fs.readFile(path.join(dir,n)).catch(()=>null);if(data&&data.length<=25*1024*1024)out.push({family:fontFamilyH(n),file:n,data:data.toString('base64')});}return out;}
 event('fontsH',fontListH);
 event('fontImportH',async()=>{const r=await dialog.showOpenDialog(win,{title:'Add fonts',properties:['openFile','multiSelections'],filters:[{name:'Fonts',extensions:['ttf','otf','woff','woff2']}]});if(r.canceled||!r.filePaths.length)return null;await fs.mkdir(fontDirH(),{recursive:true});const added=[];for(const f of r.filePaths){if(!FONT_EXT_H.test(f))continue;const st=await fs.stat(f);if(st.size>25*1024*1024)throw Error('“'+path.basename(f)+'” is larger than 25 MB.');const name=path.basename(f).replace(/[^\w.\- ]+/g,'_');await fs.copyFile(f,path.join(fontDirH(),name));added.push(fontFamilyH(name));}return {added,fonts:await fontListH()};});
+/* 0.17 (section 2 and 3): "My sound library": folders the person adds, indexed on this computer (engines/sound-library.cjs).
+   Folders come only from the system folder picker; files are played and imported only through the library's own checks. */
+let soundLibV17=null;const soundJobV17={};
+const soundLib=()=>{if(!soundLibV17)soundLibV17=require('./engines/sound-library.cjs').createLibrary({file:path.join(app.getPath('userData'),'sound-library.json'),ffmpeg,run:(b,a,o,i,e)=>run(b,a,o,i,e,soundJobV17),register});return soundLibV17;};
+let soundTickV17=0;const soundProgressV17=p=>{const now=Date.now();if(now-soundTickV17<120&&p.done!==p.total)return;soundTickV17=now;if(win&&!win.isDestroyed())win.webContents.send('sound-progress',{phase:p.phase,done:p.done,total:p.total});};
+const soundIdV17=id=>{if(typeof id!=='string'||!/^[a-z0-9]{4,40}$/i.test(id))throw Error('Invalid sound');return id;};
+event('soundFolders',async()=>({folders:soundLib().folders(),categories:soundLib().categories?.()||[]}));
+event('soundAddFolder',async kind=>{const r=await dialog.showOpenDialog(win,{title:'Choose a folder of sound effects or music',buttonLabel:'Add to my sound library',properties:['openDirectory']});if(r.canceled||!r.filePaths[0])return null;soundJobV17.cancelled=false;
+ const k=['auto','sfx','music'].includes(kind)?kind:'auto';await soundLib().addFolder(r.filePaths[0],{kind:k},soundProgressV17);return{folders:soundLib().folders()};});
+event('soundRescan',async id=>{soundJobV17.cancelled=false;await soundLib().rescan(soundIdV17(id),soundProgressV17);return{folders:soundLib().folders()};});
+event('soundRemoveFolder',async id=>{soundLib().removeFolder(soundIdV17(id));return{folders:soundLib().folders()};});
+event('soundCancel',async()=>{soundLib().cancel?.();soundJobV17.cancelled=true;try{soundJobV17.child?.kill();}catch{}return true;});
+/* the built-in sounds, described with the same categories, so sound design works before any folder is added */
+let builtinSfxV17=null;const builtinSounds=async()=>{if(builtinSfxV17)return builtinSfxV17;const L=require('./engines/sound-library.cjs'),catalog=JSON.parse(await fs.readFile(path.join(__dirname,'sfx','catalog.json'),'utf8'));
+ builtinSfxV17=catalog.map((it,i)=>{const d=L.describe(String(it.name||'sound')+'.m4a','Sound effects '+(it.category||''),'sfx');return{id:'builtin'+i,builtin:true,file:it.file,name:it.name,kind:'sfx',category:d.category,tags:[...d.tags,String(it.category||'').toLowerCase()],duration:+it.duration||1,peakAt:+it.peak||0,loudness:-18};});return builtinSfxV17;};
+event('soundSearch',async(opts={})=>{if(!opts||typeof opts!=='object')throw Error('Invalid search');const o={query:String(opts.query||'').slice(0,120),limit:Math.max(1,Math.min(500,+opts.limit||50))};
+ if(typeof opts.category==='string')o.category=opts.category.slice(0,40);if(['sfx','music'].includes(opts.kind))o.kind=opts.kind;for(const k of ['minDuration','maxDuration'])if(Number.isFinite(+opts[k])&&opts[k]!=null)o[k]=+opts[k];
+ if(Array.isArray(opts.excludeIds))o.excludeIds=opts.excludeIds.filter(x=>typeof x==='string').slice(0,500);
+ const mine=soundLib().search(o).map(({path:_p,...x})=>x);if(opts.builtin===false||o.kind==='music')return mine;
+ const words=o.query.toLowerCase().split(/\s+/).filter(Boolean),b=(await builtinSounds()).filter(x=>(!o.category||x.category===o.category)&&(!words.length||words.some(w=>(x.name+' '+x.tags.join(' ')).toLowerCase().includes(w))));
+ return [...mine,...b].slice(0,o.limit);});
+event('soundUse',async id=>{if(typeof id==='string'&&/^builtin\d{1,4}$/.test(id)){const it=(await builtinSounds())[+id.slice(7)];if(!it)throw Error('Invalid sound');const a=await register(path.join(__dirname,'sfx',it.file).replace(/app\.asar([\\/])/,'app.asar.unpacked$1'));return{...a,name:it.name,peakAt:+it.peakAt||0};}
+ const it=soundLib().item(soundIdV17(id));if(!it)throw Error('That sound is no longer in the library.');const a=await soundLib().use(id);return{...a,name:it.name,peakAt:+it.peakAt||0};});
+event('soundAvailable',async()=>soundLib().available());
 const libraryCachesH={};event('library',async kind=>{const dir=kind==='sfx'?'sfx':'music';if(dir==='music'&&libraryCache)return libraryCache;if(libraryCachesH[dir])return libraryCachesH[dir];const catalog=JSON.parse(await fs.readFile(path.join(__dirname,dir,'catalog.json'),'utf8'));const out=[];for(const item of catalog){const a=await register(path.join(__dirname,dir,item.file).replace(/app\.asar([\\/])/,'app.asar.unpacked$1'));out.push({...a,name:item.name,mood:item.mood,bpm:item.bpm,category:item.category,artist:typeof item.artist==='string'?item.artist:'',duration:a.duration||item.duration,peak:+item.peak||0});}libraryCachesH[dir]=out;if(dir==='music')libraryCache=out;return out;});event('relink',async(id,requiredEnd=0)=>{const previous=asset(id);const r=await dialog.showOpenDialog(win,{title:'Locate the original media file',properties:['openFile']});if(r.canceled)return null;const item=await register(r.filePaths[0]);const next=registry[item.id];if(next.kind!==previous.kind)throw Error('Choose the same type of media as the original.');if(next.kind!=='image'&&next.duration+0.01<Number(requiredEnd))throw Error('This replacement is shorter than the edited clip ranges. Choose the original or a longer file.');delete registry[item.id];registry[id]={...next,id};await saveRegistryV15();return {...item,id,url:url(id)};});/* 0.15 (PR-04): storage. The workspace only ever grew: preview and edit copies, thumbnails, sound previews and temporary
    files stayed forever, and recordings stayed after their project was deleted. `used` is every asset id that any project
    (or the open editor) refers to. Copies and caches can always be made again; app-made media (recordings, speed copies)
@@ -287,6 +313,22 @@ event('storageClean',async(used,opts={})=>{
  const connectorSetup=async()=>{const entry=connectorHost.claudeEntry({execPath:process.execPath,bridge:bridgeFile,connectionFile});return{entry,config:JSON.stringify({mcpServers:{'video-visor':entry}},null,2),configFile:claudeConfigFile(),claudeFound:await fs.access(path.dirname(claudeConfigFile())).then(()=>true,()=>false)};};
  const connectorState=async()=>({...connector.state(),setup:await connectorSetup(),exportFolder:queueFolder()});
  event('connectorState',connectorState);
+ /* 0.17 (section 7): Re-edit from Feedback comments, with the person's own AI key (src/ai/reedit.cjs) */
+ /* 0.17: Podcast style edit asks the person's own AI for storyboard frames. Only one tool (save_frames) is offered; the
+    window repairs and checks the answer with podcastStyleV17.check before anything is shown. */
+ let podAbortV17=null;
+ event('podcastAi',async(req={})=>{const system=String(req?.system||'').slice(0,40000),user=String(req?.user||'').slice(0,120000);if(system.length<20||user.length<10)throw Error('Nothing to plan yet.');
+  const a=aiHost.client();podAbortV17?.abort();const ctl=new AbortController();podAbortV17=ctl;
+  const tools=[{name:'save_frames',description:'Saves the storyboard frames of the edit.',inputSchema:{type:'object',properties:{frames:{type:'array',maxItems:200,items:{type:'object'}},replies:{type:'array',maxItems:60,items:{type:'string'}}},required:['frames']}}];
+  try{const convo=a.client.start({system:system+'\n\nAnswer only by calling save_frames.',tools,prompt:user,signal:ctl.signal});let results=null;
+   for(let turn=0;turn<3;turn++){const r=await convo.next(results);if(r.stop==='refused')throw Error(a.service.company+' declined to plan this edit.');const call=r.calls.find(c=>c.name==='save_frames');
+    if(call&&Array.isArray(call.args?.frames))return{frames:JSON.parse(JSON.stringify(call.args.frames)).slice(0,200),replies:(Array.isArray(call.args.replies)?call.args.replies:[]).map(x=>String(x).slice(0,300)).slice(0,60),service:a.service.company,model:a.model};
+    results=r.calls.map(c=>({id:c.id,name:c.name,text:'Call save_frames with a frames array.',isError:true}));if(!results.length)throw Error(a.service.company+' answered without a storyboard. Try again.');}
+   throw Error(a.service.company+' did not return a storyboard. Try again.');}finally{if(podAbortV17===ctl)podAbortV17=null;}});
+ event('podcastAiCancel',async()=>{podAbortV17?.abort();return true;});
+ const reEditV17=require('./ai/reedit.cjs').createReEdit({aiAdapter:()=>aiHost.client(),execute:(...a)=>commandHost.execute(...a),catalog:require('./connector/tools.cjs'),log:connectorLog});
+ event('reEdit',async(req={})=>reEditV17.run({projectId:req?.projectId,comments:req?.comments,duration:+req?.duration||0},step=>{if(win&&!win.isDestroyed())win.webContents.send('reedit-step',step);}));
+ event('reEditCancel',async()=>reEditV17.cancel());
  event('connectorUpdate',async(change={})=>{const next={};if(typeof change.enabled==='boolean')next.enabled=change.enabled;if(change.permissions&&typeof change.permissions==='object')next.permissions=change.permissions;if(change.newToken===true)next.newToken=true;await connector.update(next);return connectorState();});
  // Folders are only ever granted through the system folder picker.
  event('connectorAddFolder',async()=>{const r=await dialog.showOpenDialog(win,{title:'Choose a folder the assistant may import from',buttonLabel:'Allow this folder',properties:['openDirectory']});if(r.canceled||!r.filePaths[0])return null;await connector.update({folders:[...connector.folders(),r.filePaths[0]]});return connectorState();});
@@ -301,6 +343,36 @@ event('storageClean',async(used,opts={})=>{
  for(const service of ['anthropic','openai','gemini'])try{require('./ai/'+service+'.cjs');}catch(e){if(e.code!=='MODULE_NOT_FOUND')logDiagnostic('ai',service+': '+e.message);}
  const aiHost=require('./ai/host.cjs').createAiHost({keys:require('./ai/keys.cjs').createKeyStore({file:path.join(app.getPath('userData'),'ai-keys.json'),safeStorage}),settingsFile:path.join(app.getPath('userData'),'ai-settings.json'),editor:commandHost.editor,execute:commandHost.execute,register,dialog,window:()=>win,log:message=>logDiagnostic('ai',message)});
  await aiHost.load().catch(e=>logDiagnostic('ai',e.message));
+ /* 0.17 (section 4): tools the person connects with their own keys (src/ai/media-providers.cjs). Keys are kept like the
+    AI keys (safeStorage, a file of their own) and never reach the window. Results are saved only inside the app's
+    "generated" folder, then registered like any imported file. */
+ const mediaKeysV17=require('./ai/keys.cjs').createKeyStore({file:path.join(app.getPath('userData'),'tool-keys.json'),safeStorage,providers:['elevenlabs','higgsfield.keyId','higgsfield.secret','magnific'],minLength:8,managedFile:path.join(app.getPath('userData'),'no-managed-tool-keys.json')});
+ await mediaKeysV17.load?.().catch(()=>{});
+ const generatedDirV17=path.join(app.getPath('userData'),'generated');
+ const downloadV17=async(url,target,{signal}={})=>{const u=new URL(url);if(u.protocol!=='https:')throw Error('Only secure downloads are allowed.');const dir=await fs.realpath(generatedDirV17),out=path.resolve(target);if(path.dirname(out)!==dir&&!out.startsWith(dir+path.sep))throw Error('Invalid target');
+  const r=await fetch(u,{signal,redirect:'follow'});if(!r.ok)throw Error('The result could not be downloaded ('+r.status+').');const max=2e9;let n=0;const tmp=out+'.part',h=await fs.open(tmp,'w');try{for await(const chunk of r.body){n+=chunk.length;if(n>max)throw Error('The result is too large.');await h.write(chunk);}}finally{await h.close();}await fs.rename(tmp,out);return out;};
+ const mediaV17=require('./ai/media-providers.cjs').createProviders({keyStore:{get:k=>{try{return mediaKeysV17.get(k);}catch{return null;}},set:(k,v)=>mediaKeysV17.save(k,v,true),remove:k=>mediaKeysV17.clear(k)},fetch,download:downloadV17,log:m=>logDiagnostic('tools',String(m).slice(0,300))});
+ const MP=require('./ai/media-providers.cjs');
+ event('toolsState',async()=>({providers:MP.PROVIDERS.map(p=>({id:p.id,name:p.name,keyPage:p.keyPage,fields:p.fields,capabilities:p.capabilities,note:p.note})),status:await mediaV17.status(),keychain:mediaKeysV17.status().keychain}));
+ event('toolsConnect',async(id,values)=>{if(!MP.PROVIDERS.some(p=>p.id===id))throw Error('Unknown service.');await mediaV17.connect(id,values);try{const r=await mediaV17.get(id).check();return{ok:true,check:{plan:r.plan||null,restricted:!!r.restricted,api:r.api||null,message:r.message||null}};}catch(e){await mediaV17.disconnect(id).catch(()=>{});throw e;}});
+ event('toolsDisconnect',async id=>{if(!MP.PROVIDERS.some(p=>p.id===id))throw Error('Unknown service.');await mediaV17.disconnect(id);return true;});
+ event('toolsWhich',async cap=>mediaV17.which(String(cap)));
+ /* make something with the first connected tool for that kind of work; the file is registered and returned as media */
+ let genAbortV17=null;
+ event('toolsGenerate',async(req={})=>{const cap=String(req?.kind||''),prompt=String(req?.prompt||'').trim().slice(0,2500);if(!['sound','music','image','video'].includes(cap))throw Error('Unknown kind of work.');if(prompt.length<2)throw Error('Describe what to make.');
+  const ids=await mediaV17.which(cap),labels={sound:'a sound generator (ElevenLabs or Magnific)',music:'a music generator (ElevenLabs or Magnific)',image:'a picture tool (Higgsfield or Magnific)',video:'a video tool (Higgsfield)'};
+  if(!ids.length){const e=Error('Connect '+labels[cap]+' in Settings > AI and tools to make this.');e.code='no-tool';throw e;}
+  const id=ids.includes(req.provider)?req.provider:ids[0],P=mediaV17.get(id),dir=path.join(generatedDirV17,id);await fs.mkdir(dir,{recursive:true});await fs.realpath(dir);
+  const base=path.join(dir,(prompt.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40).replace(/^-|-$/g,'')||cap)+'-'+randomUUID().slice(0,6));
+  if(genAbortV17)genAbortV17.abort();const ctl=new AbortController();genAbortV17=ctl;const sec=Math.max(.5,Math.min(30,+req.seconds||2));const aspect=['1:1','16:9','9:16','4:5','3:4','4:3'].includes(req.aspect)?req.aspect:'16:9';
+  let files=[];
+  try{
+   if(id==='elevenlabs'){const buf=cap==='music'?await P.music({prompt,seconds:Math.max(3,Math.min(300,+req.seconds||30)),signal:ctl.signal}):await P.soundEffect({text:prompt,seconds:sec,signal:ctl.signal});const f=base+'.mp3';await fs.writeFile(f,buf);files=[f];}
+   else if(id==='magnific'){const ext=cap==='image'?'.jpg':'.mp3';const r=cap==='sound'?await P.soundEffect({text:prompt,seconds:Math.min(22,sec),target:base+ext,signal:ctl.signal}):cap==='music'?await P.music({prompt,seconds:+req.seconds||30,target:base+ext,signal:ctl.signal}):await P.image({prompt,aspect,target:base+ext,signal:ctl.signal});files=r.files||[];}
+   else if(id==='higgsfield'){const r=cap==='video'?await P.video({prompt,seconds:+req.seconds||5,aspect,target:base+'.mp4',signal:ctl.signal}):await P.image({prompt,aspect,target:base+'.jpg',signal:ctl.signal});files=r.files||[];}
+  }finally{if(genAbortV17===ctl)genAbortV17=null;}
+  if(!files.length)throw Error('The tool returned nothing.');const out=[];for(const f of files.slice(0,4))out.push({...(await register(f)),name:prompt.slice(0,60),generated:id});return{provider:id,media:out};});
+ event('toolsCancel',async()=>{genAbortV17?.abort();return true;});
  event('aiState',()=>aiHost.state());event('aiChoose',id=>aiHost.choose(id));event('aiSetModel',(id,model)=>aiHost.setModel(id,model));
  event('aiSaveKey',(id,key,remember)=>aiHost.saveKey(id,key,remember));event('aiClearKey',id=>aiHost.clearKey(id));event('aiModels',id=>aiHost.models(id));
  event('aiPick',()=>aiHost.pick());event('aiPrepare',request=>aiHost.prepare(request));event('aiDiscard',id=>aiHost.discard(id));event('aiRun',id=>aiHost.run(id));event('aiCancel',()=>aiHost.cancel());
@@ -318,6 +390,7 @@ event('storageClean',async(used,opts={})=>{
    pickVoice:()=>pickJ('Choose the narration recording',[{name:'Sound and video',extensions:['wav','mp3','m4a','aac','aiff','aif','mp4','mov']}]),
    render:id=>S.render(id),publish:(id,summary)=>S.publish(id,summary),renderAndPublish:async id=>{await S.render(id);return S.publish(id,'Made in Video Catter');},addNote:(id,note)=>S.addNote(id,note||{}),removeNote:(id,n)=>S.removeNote(id,n),revise:id=>S.revise(id),approve:(id,v)=>S.approve(id,v),openInEditor:id=>S.openInEditor(id),cancel:id=>S.cancel(id),removeJob:id=>S.remove(id),
    install:id=>S.packs.install(id,p=>{if(win&&!win.isDestroyed())win.webContents.send('styles-event',{stage:'download',...p});}),cancelDownload:()=>S.packs.cancel(),removePack:id=>S.packs.remove(id),
+   lessons:id=>S.lessons(String(id||'')),saveLessons:(id,list)=>S.saveLessons(String(id||''),list),setComments:(id,c)=>S.setComments(id,c||{}),regenerate:id=>S.regenerate(id),
    reveal:async id=>{shell.showItemInFolder(path.join(S.jobs.folder(id),'job.json'));return true;}};
   event('styles',(method,...args)=>{if(!Object.hasOwn(methodsJ,method))throw Error('Unknown Styles action.');return methodsJ[method](...args);});
  }
@@ -395,6 +468,12 @@ event('storageClean',async(used,opts={})=>{
    file for this session; one analysis at a time. */const beatCacheV155=new Map();let beatChainV155=Promise.resolve();
 event('beats',async id=>{if(typeof id!=='string'||id.length>200)throw Error('Invalid media');const a=asset(id),key=a.path+'|'+(a.size||'')+'|'+(a.mtime||'');if(beatCacheV155.has(key))return beatCacheV155.get(key);
  const run=beatChainV155.then(()=>require('./engines/beats.cjs').detect(ffmpeg,a.path));beatChainV155=run.catch(()=>{});const out=await run;beatCacheV155.set(key,out);return out;});
+/* 0.16.1 (B5): the strongest part of a song for a given length (engines/beats.cjs bestSection), decoded once and kept */
+const songCacheV161=new Map();
+event('songSection',async(id,seconds)=>{if(typeof id!=='string'||id.length>200)throw Error('Invalid media');const list=(Array.isArray(seconds)?seconds:[seconds]).slice(0,6).map(Number);if(!list.length||list.some(n=>!(n>0&&n<=3600)))throw Error('Give lengths between 0 and 3600 seconds.');
+ const a=asset(id);if(!a||!['audio','video'].includes(a.kind))throw Error('Choose a sound or a video with sound.');const B=require('./engines/beats.cjs'),key=a.path+'|'+(a.size||'')+'|'+(a.mtime||'');
+ let song=songCacheV161.get(key);if(!song){const run=beatChainV155.then(async()=>B.prepareSong(await B.decode(ffmpeg,a.path),beatCacheV155.get(key)));beatChainV155=run.catch(()=>{});song=await run;songCacheV161.set(key,song);if(songCacheV161.size>12)songCacheV161.delete(songCacheV161.keys().next().value);}
+ return list.map(n=>({seconds:n,...B.bestSection(song,n)}));});
 /* 0.15.5 (P1): a shareable project file (engines/project-file.cjs). Saving asks where; media can travel inside it.
    Opening copies the media inside it to a new folder in the app's data, checks each file, and registers it. */
 const appDirV155=()=>[...new Set([__dirname,__dirname.replace(/app\.asar([\\/])/,'app.asar.unpacked$1')])];
@@ -418,7 +497,9 @@ event('projectFileOpen',async()=>job(async()=>{
   if(!file){missing.push(m.name);continue;}
   try{const item=await register(file);ids.set(m.id,item.id);assets.set(item.id,item);}catch(e){missing.push(m.name+' ('+e.message+')');}}
  const state=PF.remap(read.state,ids);if(Array.isArray(state.assets))state.assets=state.assets.map(a=>assets.has(a?.id)?{...a,...assets.get(a.id)}:a);
- return{name:read.name,state,missing};}));
+ /* 0.16.1 (P1): made in a newer Video Catter? Parts it added may not show here. */
+ const vNum=v=>String(v||'0').split(/[.-]/).slice(0,3).map(n=>parseInt(n,10)||0),cmp=(a,b)=>{for(let i=0;i<3;i++)if(a[i]!==b[i])return a[i]-b[i];return 0;},newer=read.appVersion&&cmp(vNum(read.appVersion),vNum(require('../package.json').version))>0?read.appVersion:null;
+ return{name:read.name,state,missing,...(newer?{newer}:{})};}));
 /* 0.15.5 (S3): where the working folder is, and moving it. The app restarts after a move. */
 event('storageLocation',async()=>{const def=path.join(app.getPath('userData'),'workspace-v2');return{path:root,custom:path.resolve(root)!==path.resolve(def)};});
 event('storageMove',async toDefault=>job(async()=>{const WM=require('./engines/workspace-move.cjs'),def=path.join(app.getPath('userData'),'workspace-v2');let target;
@@ -440,6 +521,14 @@ event('clipProcess',async(id,start,end,op,opts,lutText)=>job(async()=>{const a=a
   await run(ffmpeg,args);
  }catch(e){await fs.unlink(out).catch(()=>{});throw e;}finally{if(lutFile)await fs.unlink(lutFile).catch(()=>{});}
  const r=await register(out);return{...r,name:(a.name||'Clip').replace(/\.[^.]+$/,'')+' ('+{stabilise:'stabilised',lut:'LUT',reverse:'reversed',pitch:'pitch',eq:'EQ'}[op]+')'};}));
+/* 0.16.1 (P3 / P4): people, faces and body poses a few times a second, from macOS Vision (tools/heads.swift).
+   The renderer picks the clicked person's head from them (draft-v155 headPath). Kept per clip range. */
+const headsCacheV161=new Map();
+event('heads',async(id,start,end)=>{if(process.platform!=='darwin')throw Error('Finding heads automatically works on the Mac. Drag a box around the head instead.');
+ const a=asset(id);if(!a||a.kind!=='video')throw Error('Choose a video clip.');start=Math.max(0,Number(start)||0);end=Math.min(Number(a.duration)||0,Number(end)||0);if(!(end-start>.2))throw Error('The clip is too short.');if(end-start>600)end=start+600;
+ const key=id+'|'+start.toFixed(2)+'|'+end.toFixed(2);if(headsCacheV161.has(key))return headsCacheV161.get(key);
+ const bin=app.isPackaged?path.join(process.resourcesPath,'native-bin','heads'):path.join(__dirname,'../native-bin/heads');await fs.access(bin).catch(()=>{throw Error('Finding heads is not included in this build.');});
+ return job(async()=>{progress(10,'Finding the person');const total=Math.max(1,(end-start)*8),out=JSON.parse(await run(bin,[a.path,start.toFixed(3),end.toFixed(3),'8'],null,null,d=>{const m=/frame (\d+)\s*$/.exec(String(d));if(m)progress(10+Math.min(85,+m[1]/total*85),'Finding the person');}));headsCacheV161.set(key,out);if(headsCacheV161.size>20)headsCacheV161.delete(headsCacheV161.keys().next().value);return out;});});
 /* 0.15.5 (A6): footage report per file (engines/footage.cjs), cached for the session, one at a time. */const footCacheV155=new Map();let footChainV155=Promise.resolve();
 event('footage',async id=>{if(typeof id!=='string'||id.length>200)throw Error('Invalid media');const a=asset(id),key=a.path+'|'+(a.size||'')+'|'+(a.mtime||'');if(footCacheV155.has(key))return footCacheV155.get(key);
  const info={video:a.kind==='video',audio:!!a.hasAudio||a.kind==='audio',duration:+a.duration||0};const run=footChainV155.then(()=>require('./engines/footage.cjs').report(ffmpeg,a.path,info));footChainV155=run.catch(()=>{});const out=await run;footCacheV155.set(key,out);return out;});

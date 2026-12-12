@@ -43,3 +43,58 @@ ok('cut to the beat: nearest moves each cut to its closest beat', () => {
   t = D.apply(t, x => N.cutToBeats(x, { mode: 'nearest' })).state; assert.equal(t.clips[0].end - t.clips[0].start, 3);
 });
 console.log('all passed (beats)');
+
+// 0.16.1: headPath follows the clicked person's head, ignores a second person, crosses a short gap and stops at a long one
+{
+  const D = require('../src/engines/draft-v155.js');
+  const frames = [];
+  for (let i = 0; i <= 60; i++) {
+    const t = i / 8, x = .3 + t * .04, face = [x - .05, .3, .1, .056], other = [.75, .2, .1, .056];
+    const gone = (i >= 10 && i <= 14) || i >= 34;   // 0.6 s gap, then gone for good
+    frames.push({ t, faces: gone ? [other] : [face, other], poses: [], people: [] });
+  }
+  const r = D.headPath({ width: 1080, height: 1920, frames }, { t: 0, x: .3, y: .33 }, { gap: 1 });
+  assert.ok(r.frames.every(f => f.x + f.width / 2 < .6), 'stays on the clicked person');
+  assert.ok(Math.abs(r.lostAt - (33 / 8 + .05)) < .01, 'lost after the long gap');
+  assert.throws(() => D.headPath({ width: 1080, height: 1920, frames }, { t: 0, x: .1, y: .9 }), /No head found/);
+  console.log('all passed (head path)');
+}
+
+// 0.16.1: connector clip tools (many clips, all transitions, replace, freeze, speed, shot list, caption timing, focus, loudness)
+{
+  const D2 = require('../src/engines/draft-v13.js'), N2 = require('../src/engines/draft-v155.js');
+  const A = [{ id: 'v1', name: 'a.mp4', kind: 'video', duration: 20, url: 'x', width: 1920, height: 1080 }, { id: 'v2', name: 'b.mp4', kind: 'video', duration: 10, url: 'y', width: 1920, height: 1080 }, { id: 'm1', name: 'song.mp3', kind: 'audio', duration: 60, url: 'z' }];
+  let t = D2.create({}, A.slice(0, 2), { canvas: '9:16' }).state; t.assets.push(A[2]);
+  const go = fn => { const r = D2.apply(t, fn); t = r.state; return r.info; };
+  const ids = t.clips.filter(c => c.asset !== 'blank').map(c => c.id);
+  go(x => N2.setClips(x, { clip_ids: ids, volume: 40, look: { preset: 'warm' } }));
+  assert.ok(t.clips.every(c => c.volume === 40 && c.look.preset === 'warm'), 'set_clips');
+  assert.throws(() => D2.apply(t, x => N2.setClips(x, { clip_ids: ids, source_start: 1 })), /one at a time/);
+  go(x => N2.setTransitions(x, { type: 'dissolve' }));
+  assert.ok(!t.clips[0].transitionIn && t.clips[1].transitionIn.type === 'dissolve', 'set_transitions');
+  go(x => N2.replaceClip(x, { clip_id: ids[1], asset_id: 'v1', source_start: 2 }));
+  assert.equal(t.clips[1].asset, 'v1'); assert.equal(t.clips[1].start, 2); assert.equal(t.clips[1].end, 12);
+  assert.throws(() => D2.apply(t, x => N2.replaceClip(x, { clip_id: ids[0], asset_id: 'v2', source_start: 5 })), /can't fill/);
+  const len0 = D2.duration(t);
+  go(x => N2.freezeClip(x, ids[0], 4, { id: 'st', name: 'still.png', kind: 'image', url: 'q' }, 2));
+  assert.equal(t.clips.length, 4); assert.ok(Math.abs(D2.duration(t) - len0 - 2) < 1e-6, 'freeze adds the hold');
+  assert.equal(t.clips[1].asset, 'st');
+  go(x => N2.speedClip(x, ids[1], { id: 'fast', name: 'f', kind: 'video', duration: 5, url: 'f' }, { kind: 'constant', value: 2 }, (p, d, s) => s / p.value));
+  const sp = t.clips.find(c => c.id === ids[1]); assert.equal(sp.asset, 'fast'); assert.equal(sp.speed.source.asset, 'v1');
+  go(x => N2.normalSpeed(x, ids[1])); assert.equal(t.clips.find(c => c.id === ids[1]).asset, 'v1');
+  go(x => N2.buildTimeline(x, { shots: [{ asset_id: 'v1', source_start: 1, seconds: 2 }, { asset_id: 'v2', frames: 45, transition: 'dissolve' }] }));
+  const real = t.clips.filter(c => c.asset !== 'blank'); assert.equal(real.length, 2); assert.ok(Math.abs(real[1].end - real[1].start - 1.5) < 1e-6); assert.equal(real[1].transitionIn.type, 'dissolve');
+  go(x => N2.addAudioClip(x, { asset_id: 'm1', start: 0, role: 'music' }));
+  go(x => N2.setBeats(x, { type: 'audioClip', id: x.audioClips[0].id }, { bpm: 120, beats: Array.from({ length: 40 }, (_, i) => i * .5), downbeats: [] }));
+  go(x => N2.buildTimeline(x, { replace: false, shots: [{ asset_id: 'v1', beats: 4 }] }));
+  const last = t.clips.filter(c => c.asset !== 'blank').pop(); assert.ok(Math.abs(last.end - last.start - 2) < 1e-6, 'four beats at 120 bpm is 2 s');
+  t.transcript = [{ id: 'l1', asset: 'v1', start: 1, end: 2, text: 'a b', words: [{ text: 'a', start: 1, end: 1.5 }, { text: 'b', start: 1.5, end: 2 }] }];
+  go(x => N2.captionTiming(x, { shift: .5, lines: [{ line: 1, end: 3 }] }));
+  assert.equal(t.transcript[0].start, 1.5); assert.equal(t.transcript[0].end, 3); assert.equal(t.transcript[0].words[1].end, 3);
+  const r0 = t.clips.find(c => c.asset !== 'blank');
+  t.fit = 'cover';
+  go(x => N2.setClip(x, { clip_id: r0.id, focus_x: 100 }));
+  assert.ok(t.clips.find(c => c.id === r0.id).transform.x < 0, 'focus on the right moves the picture left');
+  go(x => N2.setMix(x, { loudness: -14 })); assert.equal(t.audio.lufs, -14);
+  console.log('all passed (connector clip tools)');
+}

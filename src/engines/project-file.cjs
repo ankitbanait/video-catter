@@ -25,7 +25,7 @@ async function write(target, { name, state }, media, includeMedia, progress = ()
     else entry.original = m.file;
     table.push(entry);
   }
-  const header = Buffer.from(JSON.stringify({ app: 'Video Catter', version: 1, saved: new Date().toISOString(), name: String(name || 'Project').slice(0, 80), state, media: table }));
+  const header = Buffer.from(JSON.stringify({ app: 'Video Catter', version: 1, appVersion: String(require('../../package.json').version), saved: new Date().toISOString(), name: String(name || 'Project').slice(0, 80), state, media: table }));
   if (header.length > MAX_HEADER) throw Error('This project is too large to save as a file.');
   const temp = target + '.part';
   const out = fs.createWriteStream(temp);
@@ -78,7 +78,7 @@ async function read(file, dir, progress = () => {}) {
     if (typeof m.sha256 === 'string' && h.digest('hex') !== m.sha256) { await fsp.unlink(target).catch(() => {}); throw Error('"' + n + '" in this project file is damaged.'); }
     out.push({ id: m.id, name: n, file: target });
   }
-  return { name: String(data.name || 'Shared project').slice(0, 80), state: data.state, media: out };
+  return { name: String(data.name || 'Shared project').slice(0, 80), state: data.state, media: out, appVersion: typeof data.appVersion === 'string' ? data.appVersion.slice(0, 20) : null };
 }
 // Every place a media id appears in a project is a string equal to it, so a new id is swapped in everywhere.
 function remap(state, ids) {

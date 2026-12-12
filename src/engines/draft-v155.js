@@ -47,9 +47,86 @@ function setClip(s,a){
  if(has(a,'reduce_noise')){c.noise=!!a.reduce_noise;mark('reduce_noise');}
  if(has(a,'name')){c.name=String(a.name).slice(0,80);mark('name');}
  if(has(a,'green_screen')){keyOut(c,a.green_screen);mark('green_screen');}
+ // 0.16.1 (M3): focus point: the point of the picture (percent from its top left) that should sit in the middle of the
+ // frame, as far as the picture allows without showing an edge (it moves the clip with x / y).
+ if(has(a,'focus_x')||has(a,'focus_y')){if(K.animated?.(c,'x')||K.animated?.(c,'y'))fail('This clip\'s position is animated with keyframes. Use set_keyframes, or clear_keyframes first.');
+  const as=(s.assets||[]).find(x=>x.id===c.asset),[rw,rh]=String(s.ratio||'16/9').split('/').map(Number),fa=rw>0&&rh>0?rw/rh:16/9,pa=as?.width&&as?.height?as.width/as.height:fa,cover=s.fit==='cover';
+  const pw=cover?(pa>fa?pa/fa:1):(pa>fa?1:pa/fa),ph=cover?(pa>fa?1:fa/pa):(pa>fa?fa/pa:1),sc=(c.transform?.scale??100)/100,tf={...K.DEFAULTS,...(c.transform||{})};
+  const put=(k,v,p)=>{const room=Math.max(0,(p*sc-1)/2*100);tf[k]=round(Math.max(-room,Math.min(room,-(v/100-.5)*p*sc*100)));};
+  if(has(a,'focus_x'))put('x',num(a.focus_x,0,100,'focus_x'),pw);if(has(a,'focus_y'))put('y',num(a.focus_y,0,100,'focus_y'),ph);c.transform=tf;mark('focus');
+  if((!has(a,'focus_x')||pw*sc<=1)&&(!has(a,'focus_y')||ph*sc<=1))info.note='The whole picture already shows in the frame, so the focus point moves nothing. Raise scale, or set the canvas fit to cover, first.';}
  if(!info.changed.length)fail('Nothing to change: give at least one setting besides clip_id.');
  return info;
 }
+// 0.16.1 (M2): the same settings on several clips in one call (no trims: those move what follows).
+function setClips(s,a){const ids=Array.isArray(a.clip_ids)?a.clip_ids:[];if(!ids.length)fail('Give clip_ids.');if(has(a,'source_start')||has(a,'source_end'))fail('Trim clips one at a time with set_clip.');
+ const {clip_ids,...rest}=a,out=[];for(const id of ids)out.push(setClip(s,{...rest,clip_id:id}).clip_id);return{clip_ids:out,changed:out.length};}
+// 0.16.1 (M11): one transition on every cut of the main track ("cut" removes them all).
+function setTransitions(s,a){if(!TRANSITIONS.includes(a.type))fail('type must be one of: '+TRANSITIONS.join(', ')+'.');const list=real(s);let n=0;
+ for(const [i,c] of list.entries()){if(!i){delete c.transitionIn;continue;}if(a.type==='cut')delete c.transitionIn;else c.transitionIn={type:a.type,duration:has(a,'duration')?num(a.duration,.1,2,'duration'):.4};n++;}return{cuts:n,type:a.type};}
+// 0.16.1 (M3): replace a clip's footage, keeping its place, length, look and effects.
+function replaceClip(s,a){const c=clipAt(s,a.clip_id),asset=assetAt(s,a.asset_id);if(asset.kind==='audio')fail('That is an audio file.');
+ const len=c.end-c.start,limit=asset.kind==='image'?3600:asset.duration||0,from=asset.kind==='image'?0:has(a,'source_start')?num(a.source_start,0,limit,'source_start'):0;
+ if(asset.kind!=='image'&&from+len>limit+1e-3)fail(`The new footage is ${round(limit)} s long; from ${from} s it can't fill the clip's ${round(len)} s. Choose an earlier source_start or trim the clip first.`);
+ c.asset=asset.id;c.name=asset.name;c.kind=asset.kind;c.start=from;c.end=from+len;c.limit=limit;delete c.speed;delete c.headLock;delete c.motion;if(c.keyframes)c.keyframes=K.mapTimes(c.keyframes,t=>t-(c.start-from));
+ return{clip_id:c.id,asset_id:asset.id,source_start:from,source_end:round(from+len)};}
+// 0.16.1 (M3): a freeze frame from a still the app made of the frame (`still`, an image asset): the clip is split at
+// `at` (its own source time) and the still holds for `hold` seconds between the halves.
+function freezeClip(s,clipId,at,still,hold){const c=clipAt(s,clipId),list=real(s),i=list.indexOf(c);if(list.length>=199)fail('A project can hold 200 clips at most.');
+ if(!(s.assets||[]).some(x=>x.id===still.id))s.assets.push(clone(still));const keep={};for(const x of ['transform','crop','adjustments','look','chroma','flip'])if(c[x]!==undefined)keep[x]=clone(c[x]);
+ const first={...clone(c),end:at},second={...clone(c),id:uuid(),start:at},holdClip={id:uuid(),asset:still.id,name:still.name,kind:'image',start:0,end:hold,limit:3600,...keep};delete second.transitionIn;
+ for(const x of [first])delete x.fadeOut,delete x.audioFadeOut;delete second.fadeIn;delete second.audioFadeIn;
+ const parts=[at-c.start>0.04?first:null,holdClip,c.end-at>0.04?second:null].filter(Boolean);retimed(s,()=>{const l=real(s);l.splice(i,1,...parts);s.clips=l;});return{freeze_clip_id:holdClip.id,hold:round(hold)};}
+// 0.16.1 (M3): speed from a sped-up copy the app made (`item`), as the editor's Speed panel does.
+function speedClip(s,clipId,item,preset,mapTime){const c=clipAt(s,clipId),src=c.speed?.source||{asset:c.asset,start:c.start,end:c.end,name:c.name},Dur=src.end-src.start;
+ if(!(s.assets||[]).some(x=>x.id===item.id))s.assets.push(clone(item));const baseKf=c.speed?c.speed.keyframes:c.keyframes,map=t=>mapTime(preset,Dur,t-src.start);
+ retimed(s,()=>{c.asset=item.id;c.start=0;c.end=item.duration;c.limit=item.duration;c.name=src.name+' · '+(preset.value+'×');c.speed={preset,source:src,keyframes:baseKf};if(baseKf)c.keyframes=K.mapTimes(baseKf,map);else delete c.keyframes;delete c.headLock;delete c.motion;if(!item.hasAudio)delete c.muted;});
+ return{clip_id:c.id,speed:preset.value,length:round(c.end-c.start)};}
+function normalSpeed(s,clipId){const c=clipAt(s,clipId);if(!c.speed)return{clip_id:c.id,speed:1};const src=c.speed.source,as=(s.assets||[]).find(x=>x.id===src.asset);
+ retimed(s,()=>{c.asset=src.asset;c.start=src.start;c.end=src.end;c.limit=as?.duration||src.end;c.name=src.name;if('keyframes' in c.speed){if(c.speed.keyframes)c.keyframes=c.speed.keyframes;else delete c.keyframes;}delete c.speed;});return{clip_id:c.id,speed:1};}
+// 0.16.1 (M4): the whole main track from a shot list in one call. Each shot names its footage and where it starts in
+// the file, and its length in seconds, frames (at fps) or beats (needs find_beats; a shot in beats runs from the beat
+// it starts on to the beat `beats` later). replace (default true) swaps the main track; otherwise the shots are added
+// at the end. Clips point into the footage: no new files are made.
+function buildTimeline(s,a){const shots=Array.isArray(a.shots)?a.shots:[];if(!shots.length)fail('Give at least one shot.');if(shots.length>200)fail('200 shots at most.');
+ const fps=has(a,'fps')?num(a.fps,1,120,'fps'):30,sp=speedOf(s),line=(s.beats?beatLine(s,true):[]).map(b=>b.t);
+ const keepOld=a.replace===false,made=[],at0=keepOld?real(s).reduce((n,c)=>n+c.end-c.start,0):0;let t=at0;
+ for(const [i,sh] of shots.entries()){const asset=assetAt(s,sh.asset_id);if(asset.kind==='audio')fail(`shots[${i}]: that is an audio file.`);
+  let len=null;if(has(sh,'seconds'))len=num(sh.seconds,.04,600,`shots[${i}].seconds`)*sp;else if(has(sh,'frames'))len=num(sh.frames,1,36000,`shots[${i}].frames`)/fps*sp;
+  else if(has(sh,'beats')){if(!line.length)fail('Lengths in beats need the beats: call find_beats first.');const n=Math.round(num(sh.beats,1,256,`shots[${i}].beats`));let k=line.findIndex(b=>b>=t-1e-3);if(k<0)fail(`shots[${i}]: the music has no more beats at ${round(t/sp)} s.`);const end=line[Math.min(line.length-1,k+n)];if(!(end>t))fail(`shots[${i}]: not enough beats left after ${round(t/sp)} s.`);len=end-t;}
+  else if(has(sh,'source_end')&&asset.kind!=='image')len=num(sh.source_end,0,asset.duration||0,`shots[${i}].source_end`)-(+sh.source_start||0);
+  else fail(`shots[${i}]: give seconds, frames, beats or source_end.`);
+  len=Math.round(len*fps/sp)/fps*sp;if(len<D.MIN_PIECE)fail(`shots[${i}] is shorter than ${D.MIN_PIECE} s.`);
+  const limit=asset.kind==='image'?3600:asset.duration||0,from=asset.kind==='image'?0:has(sh,'source_start')?num(sh.source_start,0,limit,`shots[${i}].source_start`):0;
+  if(asset.kind!=='image'&&from+len>limit+1e-3)fail(`shots[${i}]: ${asset.name} is ${round(limit)} s long, so ${round(len/sp)} s from ${from} s does not fit.`);
+  const c={id:uuid(),asset:asset.id,name:asset.name,kind:asset.kind,start:from,end:from+len,limit};
+  if(has(sh,'transition')&&i+(keepOld?1:0)>0){if(!TRANSITIONS.includes(sh.transition))fail(`shots[${i}].transition must be one of: ${TRANSITIONS.join(', ')}.`);if(sh.transition!=='cut')c.transitionIn={type:sh.transition,duration:.4};}
+  made.push(c);t+=len;}
+ if(keepOld){if(real(s).length+made.length>200)fail('A project can hold 200 clips at most.');retimed(s,()=>{s.clips=[...real(s),...made];});}
+ else{s.clips=made;}
+ return{clip_ids:made.map(c=>c.id),clips:made.length,duration:round(D.duration(s)),replaced:!keepOld};}
+// 0.16.1 (M16): caption timing: move a line's start and end, or shift every line by some seconds (footage time).
+function captionTiming(s,a){if(!(s.transcript||[]).length)fail('There is no transcript yet. Turn captions on first.');let n=0;
+ const move=(l,d)=>{l.start=round(l.start+d);l.end=round(l.end+d);if(Array.isArray(l.words))for(const w of l.words){w.start=round(w.start+d);w.end=round(w.end+d);}};
+ if(has(a,'shift')){const d=num(a.shift,-10,10,'shift');for(const l of s.transcript){move(l,d);n++;}}
+ for(const [i,ch] of (a.lines||[]).entries()){const l=s.transcript[Math.round(num(ch.line,1,s.transcript.length,`lines[${i}].line`))-1];
+  if(has(ch,'shift'))move(l,num(ch.shift,-10,10,`lines[${i}].shift`));
+  const st=has(ch,'start')?num(ch.start,0,1e5,`lines[${i}].start`):l.start,en=has(ch,'end')?num(ch.end,0,1e5,`lines[${i}].end`):l.end;if(en-st<.1)fail(`lines[${i}]: a caption needs at least 0.1 s.`);
+  if(Array.isArray(l.words)&&l.words.length&&(st!==l.start||en!==l.end)){const k=(en-st)/((l.end-l.start)||1);for(const w of l.words){w.start=round(st+(w.start-l.start)*k);w.end=round(st+(w.end-l.start)*k);}}
+  l.start=round(st);l.end=round(en);n++;}
+ if(!n)fail('Give shift or lines.');return{lines_changed:n};}
+// 0.16.1 (I3): clips an edit made or changed get a length of whole frames, so lengths rounded elsewhere don't add up
+// to a drift over a reel. Clips the edit left alone are not touched.
+function snapFrames(before,s,fps){fps=Number(fps)>0?Number(fps):30;const sp=speedOf(s),old=new Map(real(before).map(c=>[c.id,c]));
+ const todo=real(s).filter(c=>{const o=old.get(c.id);return !o||Math.abs(o.start-c.start)>1e-9||Math.abs(o.end-c.end)>1e-9;});if(!todo.length)return 0;
+ let n=0;retimed(s,()=>{for(const c of todo){const f=(c.end-c.start)/sp*fps,k=Math.round(f);if(Math.abs(f-k)<1e-6||k<1)continue;let end=c.start+k/fps*sp;const lim=Number.isFinite(c.limit)?c.limit:Infinity;if(end>lim+1e-9)end=c.start+Math.floor(f)/fps*sp;if(end-c.start>1e-6){c.end=end;n++;}}});return n;}
+// 0.16.1 (M14): keyframes on a video layer (x, y, scale, opacity). Time is seconds from the start of the layer on
+// the timeline; stored in the layer's own clock as the editor does (keyframes-v17 layerTime).
+function setLayerKeyframes(s,a){const o=overlayAt(s,a.layer_id),sp=speedOf(s),P=K.LAYER_PROPS;if(!P.includes(a.property))fail('property must be one of: '+P.join(', ')+'.');
+ if(!Array.isArray(a.keys)||!a.keys.length)fail('Give at least one key.');const lim={x:[0,100],y:[0,100],scale:[8,100],opacity:[0,100]}[a.property];
+ for(const k of a.keys){const ease=k.ease||'smooth';if(!K.EASE_NAMES[ease])fail('ease must be one of: '+Object.keys(K.EASE_NAMES).join(', ')+'.');
+  const c=K.layerClip(o),t=(+o.sourceIn||0)+num(k.time,0,(o.end-o.start)/sp,'keys.time')*sp;o.keyframes=K.setKey(c,a.property,t,num(k.value,lim[0],lim[1],'keys.value'),ease);if(!o.keyframes)delete o.keyframes;}
+ return{layer_id:o.id,property:a.property,keys:a.keys.length};}
 // Splits the clip under a timeline time into two. Nothing moves.
 function split(s,time){
  const sp=speedOf(s),t=num(time,0,1e5,'time')*sp;let at=0;
@@ -95,7 +172,7 @@ function setKeyframes(s,a){
   c.keyframes=K.setKey(c,a.property,c.start+num(k.time,0,(c.end-c.start)/sp,'keys.time')*sp,num(k.value,lo,hi,'keys.value'),ease);if(!c.keyframes)delete c.keyframes;}
  return{clip_id:c.id,property:a.property,keys:K.times(c,a.property).length};
 }
-function clearKeyframes(s,id){const c=clipAt(s,id);if(K.animated?.(c))c.transform={...K.DEFAULTS,...(c.transform||{}),...K.transformAt(c,c.start)};delete c.keyframes;return{clip_id:c.id};}
+function clearKeyframes(s,id){const c=clipAt(s,id);if(K.animated?.(c))c.transform={...K.DEFAULTS,...(c.transform||{}),...K.userTransformAt(c,c.start)};delete c.keyframes;return{clip_id:c.id};}
 
 // ---- text and titles
 const ELEMENT_FIELDS={text:'text',subtitle:'subtitle',label:'kicker',font:'font',align:'align',animation:'animation',legibility:'legibility'};
@@ -158,9 +235,9 @@ function setAudioClip(s,a){
 // s.beats = {source:{type:'audioClip'|'music',id}, bpm, times:[seconds in the file], downbeats:[...]}. Beats on the
 // timeline follow where that sound sits, so moving the sound moves its beats.
 function beatSource(s){const b=s.beats;if(!b)return null;if(b.source?.type==='music')return s.music&&s.music.asset===b.asset?{start:0,sourceIn:Number(s.music.offset)||0,end:Infinity,k:1}:null;const x=(s.audioClips||[]).find(y=>y.id===b.source?.id);return x?{start:x.start,sourceIn:x.sourceIn||0,end:x.end,k:Math.max(.25,Math.min(4,+x.speed||1))}:null;}
-function beatLine(s){
- const b=s.beats,src=beatSource(s);if(!b||!src)return[];const down=new Set((b.downbeats||[]).map(t=>Math.round(t*1000))),total=D.length(s),out=[];
- for(const t of b.times||[]){const at=src.start+(t-src.sourceIn)/src.k;if(at<src.start-EPS||at>Math.min(src.end,total)+EPS)continue;out.push({t:at,down:down.has(Math.round(t*1000))});}
+function beatLine(s,all){
+ const b=s.beats,src=beatSource(s);if(!b||!src)return[];const down=new Set((b.downbeats||[]).map(t=>Math.round(t*1000))),total=all?Infinity:D.length(s),out=[];
+ for(const t of b.times||[]){const at=src.start+(t-src.sourceIn)/src.k;if(at<src.start-EPS||!all&&at>Math.min(src.end,total)+EPS)continue;out.push({t:at,down:down.has(Math.round(t*1000))});}
  return out;
 }
 function setBeats(s,source,found){
@@ -209,7 +286,7 @@ function read(s,project,detail='normal'){
  if(detail!=='full')return base;
  const pick=(o,keys)=>Object.fromEntries(keys.filter(k=>o[k]!==undefined&&o[k]!==null&&o[k]!=='').map(k=>[k,o[k]]));
  const byId=new Map(real(s).map(c=>[c.id,c]));
- base.clips=base.clips.map(c=>{const x=byId.get(c.id);return{...c,...pick(x,['volume','muted','fadeIn','fadeOut','audioFadeIn','audioFadeOut','transform','crop','flip','look','adjustments','transitionIn','enhance','noise']),...(x.keyframes?{keyframes:x.keyframes}:{}),...(Number.isFinite(x.limit)?{source_length:round(x.limit)}:{})};});
+ base.clips=base.clips.map(c=>{const x=byId.get(c.id);return{...c,...pick(x,['volume','muted','fadeIn','fadeOut','audioFadeIn','audioFadeOut','transform','crop','flip','look','adjustments','transitionIn','enhance','noise']),...(x.keyframes?{keyframes:x.keyframes}:{}),...(x.headLock?{head_lock:{...x.headLock.options,on:!x.motion?.off}}:{}),...(Number.isFinite(x.limit)?{source_length:round(x.limit)}:{})};});
  const els=new Map((s.elements||[]).map(e=>[e.id,e]));
  base.titles=base.titles.map(t=>({...t,...pick(els.get(t.id),['font','size','weight','align','upper','colour','background','accent','legibility','x','y','width','animation','animationSpeed','animateOut','kicker'])}));
  base.audio_clips=(s.audioClips||[]).map(x=>({id:x.id,name:x.name,asset_id:x.asset,start:round(x.start/sp),end:round(x.end/sp),source_in:round(x.sourceIn||0),volume:x.volume??100,role:x.sfx?'sfx':x.role||'audio',...pick(x,['fadeIn','fadeOut'])}));
@@ -237,6 +314,17 @@ function problems(s,platform){
  if(s.captions&&!(s.transcript||[]).length)add('error','Captions are on but there is no transcript.');
  for(const x of s.audioClips||[])if(x.end/sp>total+.05)add('info','A sound runs past the end of the video and will be cut.',x.id);
  for(const c of real(s))if(c.transitionIn&&real(s)[0]===c)add('warning','The first clip has a transition but nothing before it.',c.id);
+ // 0.16.1 (M9): more checks that need no pictures
+ const fps=Number(s.fps)||30;
+ for(const c of real(s))if(c.end-c.start<1/fps-1e-6)add('error','A clip is shorter than one frame ('+round(c.end-c.start)+' s). Export drops it; delete it or make it longer.',c.id);
+ {const all=s.clips||[];for(const [i,c] of all.entries())if(c.asset==='blank'&&i>0&&i<all.length-1)add('warning','There is a '+round((c.end-c.start)/sp)+' s gap (black) between clips.',c.id);}
+ if(s.beats){const line=beatLine(s).map(b=>b.t);if(line.length>1){let at=0,off=0,first=null;const step=(line[line.length-1]-line[0])/(line.length-1);
+  for(const c of real(s).slice(0,-1)){at+=c.end-c.start;if(at<line[0]-EPS||at>line[line.length-1]+EPS)continue;const d=Math.min(...line.map(b=>Math.abs(b-at)));if(d>Math.min(.06,step/4)){off++;if(!first)first=round(at/sp);}}
+  if(off)add('info',off+' cut'+(off>1?'s are':' is')+' off the beat (the first at '+first+' s). cut_to_beats moves them onto it.');}}
+ for(const c of real(s))if((c.volume??100)>100&&!c.muted)add('warning','This clip\'s sound is raised to '+c.volume+'%; loud parts may clip (distort). Use even_loudness in set_mix instead.',c.id);
+ for(const x of s.audioClips||[])if((x.volume??100)>150)add('warning','"'+x.name+'" is raised to '+x.volume+'%; it may clip.',x.id);
+ const LIMITS={instagram:[180,'Instagram Reels'],shorts:[180,'YouTube Shorts'],tiktok:[600,'TikTok']};
+ if(platform&&LIMITS[platform]&&total>LIMITS[platform][0])add('error','The video is '+round(total)+' s long; '+LIMITS[platform][1]+' takes at most '+LIMITS[platform][0]+' s.');
  if(platform)out.push(...safeProblems(s,platform));
  return{ok:!out.some(p=>p.severity==='error'),problems:out,duration:round(total)};
 }
@@ -379,7 +467,9 @@ function setMix(s,a){
  if(has(a,'reduce_noise')){const n=num(a.reduce_noise,0,100,'reduce_noise');for(const x of v)x.noise=n;s.audio.noise=false;}
  if(has(a,'even_loudness')){for(const x of v)x.normalize=!!a.even_loudness;s.audio.level=false;}
  if(has(a,'duck_music')){for(const x of m)x.duck=!!a.duck_music;}
- return{voices:v.length,music:m.length,note:'Exports are levelled to -16 LUFS, the usual target for Reels, Shorts and TikTok.'};
+ // 0.16.1 (M17): the loudness voices are levelled to in the export (default -16 LUFS)
+ if(has(a,'loudness')){const n=num(a.loudness,-30,-9,'loudness');if(n===-16)delete s.audio.lufs;else s.audio.lufs=n;}
+ return{voices:v.length,music:m.length,loudness:s.audio.lufs??-16,note:'Voices are levelled to '+(s.audio.lufs??-16)+' LUFS in exports (-16 is the usual target for Reels, Shorts and TikTok).'};
 }
 
 // ---- overlay video tracks (V2 and up) and picture in picture
@@ -417,13 +507,13 @@ function setOverlay(s,a){
 function lockedItems(s){
  const TM=node?require('./tracks-v8.js'):root.trackModelV8;if(!TM)return[];
  const tracks=s.timelineTracks||[],legacy=s.lockedTracks||{},names={video:'Video',source:'Audio',caption:'Captions',zoom:'Effects',audioClip:'Audio clip',overlay:'Overlay',music:'Music',voiceover:'Narration'};
- return TM.entries(s).filter(e=>{const t=tracks.find(x=>x.id===(e.item[e.field]||(e.type==='video'?'video-main':'')));if(t)return!!t.locked;const n=e.type==='element'?(['cover','blur','tracking-blur'].includes(e.item.kind)?'Effects':'Graphics'):names[e.type];return!!legacy[n+' track'];});
+ return TM.entries(s).filter(e=>{if(e.item?.locked)return true;const t=tracks.find(x=>x.id===(e.item[e.field]||(e.type==='video'?'video-main':'')));if(t)return!!t.locked;const n=e.type==='element'?(['cover','blur','tracking-blur'].includes(e.item.kind)?'Effects':'Graphics'):names[e.type];return!!legacy[n+' track'];});
 }
 function guardLocks(before,after){
  const lock=lockedItems(before);if(!lock.length)return;
  const TM=node?require('./tracks-v8.js'):root.trackModelV8,now=new Map(TM.entries(after).map(e=>[e.type+':'+e.id,e.item]));
  const key=o=>JSON.stringify(o,(k,v)=>['start','end','sourceIn'].includes(k)?undefined:v);
- for(const e of lock){const x=now.get(e.type+':'+e.id);if(!x||key(x)!==key(e.item))fail(`${e.item.name||e.item.text?'"'+(e.item.name||e.item.text)+'"':({video:'A clip',source:'A clip',element:'A title',audioClip:'A sound',overlay:'A video layer',zoom:'An effect',caption:'A caption',music:'The music',voiceover:'The narration'}[e.type]||'An item')} is on a locked track. Ask the person to unlock that track, or leave it out.`);}
+ for(const e of lock){const x=now.get(e.type+':'+e.id);if(!x||key(x)!==key(e.item))fail(`${e.item.name||e.item.text?'"'+(e.item.name||e.item.text)+'"':({video:'A clip',source:'A clip',element:'A title',audioClip:'A sound',overlay:'A video layer',zoom:'An effect',caption:'A caption',music:'The music',voiceover:'The narration'}[e.type]||'An item')} is locked${e.item.locked?'':' (its track is locked)'}. Ask the person to unlock it, or leave it out.`);}
 }
 // What one assistant pass changed, in a few words, for the notice in the editor.
 function changeList(before,after){
@@ -501,12 +591,12 @@ function safeProblems(s,platform){
 function headLockKeys(track,opt={}){
  const frames=(track?.frames||[]).filter(f=>track.lostAt==null||f.t<track.lostAt);if(frames.length<2)throw Error('Not enough of the head was tracked.');
  const zoom=Math.max(100,Math.min(300,+opt.zoom||160)),k=Math.max(0,Math.min(100,opt.strength??100))/100,ax=Math.max(0,Math.min(100,opt.anchorX??50))/100,ay=Math.max(0,Math.min(100,opt.anchorY??38))/100,fill=opt.fill!==false,sm=Math.max(1,Math.min(15,Math.round(opt.smooth??3)));
- const s=zoom/100,room=(s-1)/2*100,cx=frames.map(f=>f.x+f.width/2),cy=frames.map(f=>f.y+f.height/2);
+ /* 0.16.1: pw / ph = how much of the frame's width / height the picture covers (contain or cover fit) */const pw=+opt.pw>0?+opt.pw:1,ph=+opt.ph>0?+opt.ph:1,s=zoom/100,room=(s-1)/2*100,cx=frames.map(f=>f.x+f.width/2),cy=frames.map(f=>f.y+f.height/2);
  const avg=(a,i)=>{let n=0,v=0;for(let j=Math.max(0,i-sm+1);j<=Math.min(a.length-1,i+sm-1);j++){v+=a[j];n++;}return v/n;};
  const out={x:[],y:[],scale:[]};let limited=0,last=-1;
  frames.forEach((f,i)=>{if(i&&i<frames.length-1&&f.t-last<.095)return;last=f.t;
-  let x=k*(ax-.5-(avg(cx,i)-.5)*s)*100,y=k*(ay-.5-(avg(cy,i)-.5)*s)*100;
-  if(fill){const cxv=Math.max(-room,Math.min(room,x)),cyv=Math.max(-room,Math.min(room,y));if(cxv!==x||cyv!==y)limited++;x=cxv;y=cyv;}
+  let x=k*(ax-.5-(avg(cx,i)-.5)*pw*s)*100,y=k*(ay-.5-(avg(cy,i)-.5)*ph*s)*100;
+  if(fill){/* the picture may be wider or taller than the frame; an axis it can't fill is not held */const rx=(s*pw-1)/2*100,ry=(s*ph-1)/2*100,cxv=rx<0?x:Math.max(-rx,Math.min(rx,x)),cyv=ry<0?y:Math.max(-ry,Math.min(ry,y));if(cxv!==x||cyv!==y)limited++;x=cxv;y=cyv;}
   const t=+f.t.toFixed(4);out.x.push({t,v:+x.toFixed(3),ease:'linear'});out.y.push({t,v:+y.toFixed(3),ease:'linear'});});
  out.scale=[{t:out.x[0].t,v:zoom,ease:'linear'}];
  return{keyframes:out,limited:+(limited/out.x.length).toFixed(2),until:frames.at(-1).t};
@@ -522,6 +612,37 @@ function followKeys(track,layer,toFrame,timeOf){
  if(out.x.length<2)throw Error('The layer is not on screen while the object was tracked.');
  return out;
 }
-const api={headLockKeys,followKeys,notes,answerNote,addNote,timedWords,cutByTranscript,FILLERS,kitFrom,placeKit,SAFE,safeProblems,addEffect,setEffect,addMask,setMask,keyOut,captions,fixCaptions,setMix,addOverlay,setOverlay,guardLocks,changeList,lockedItems,MOVES,FILTERS,CAPTION_STYLES,BLENDS,beatLine,setBeats,cutToBeats,TRANSITIONS,LOOKS,setClip,split,deleteClips,insertClip,setKeyframes,clearKeyframes,addText,updateElements,addAudioClip,setAudioClip,read,problems,options,styleElement};
+// 0.16.1 (P3 / P4): one head through a clip, from the Mac's person detection (tools/heads.swift). `data` holds sampled
+// frames with faces, body poses and people boxes (0-1, top left); `pick` is where the person was clicked ({t,x,y}).
+// The head nearest the click is followed frame to frame; short gaps (up to `gap` seconds) are bridged, a longer one
+// marks where the head was lost. Returns frames in the tracker's form ({t,x,y,width,height}) so head lock and Follow
+// use it the same way. Gaps (a turn, an arm over the face) up to `gap` seconds are crossed in a straight line.
+function headPath(data,pick,opt={}){
+ const W=data?.width||1,H=data?.height||1,frames=(data?.frames||[]).slice().sort((a,b)=>a.t-b.t),gap=opt.gap??3,ar=W/H;
+ if(!frames.length)throw Error('No frames were read from this clip.');
+ const heads=f=>{const out=[];const poseHeads=(f.poses||[]).map(p=>{const pts=p.slice(0,5).filter(Boolean);if(!pts.length)return null;const cx=pts.reduce((n,q)=>n+q[0],0)/pts.length,cy=pts.reduce((n,q)=>n+q[1],0)/pts.length,d=(a,b)=>a&&b?Math.hypot((a[0]-b[0])*W,(a[1]-b[1])*H):0;
+   const s=Math.max(d(p[3],p[4])*1.5,d(p[1],p[2])*3.2,d(p[0],p[5])*1.4,0.04*Math.min(W,H));return{cx,cy,s};}).filter(Boolean);
+  for(const b of f.faces||[]){const cx=b[0]+b[2]/2,cy=b[1]+b[3]/2,s=Math.max(b[2]*W,b[3]*H)*1.35;out.push({cx,cy,s});}
+  for(const h of poseHeads)if(!out.some(o=>Math.hypot((o.cx-h.cx)*W,(o.cy-h.cy)*H)<o.s*.6))out.push(h);
+  if(!out.length)for(const b of f.people||[]){const s=Math.min(b[2]*W*.6,b[3]*H*.16);out.push({cx:b[0]+b[2]/2,cy:b[1]+s/2/H+b[3]*.02,s,rough:true});}
+  return out;};
+ const dist=(a,x,y)=>Math.hypot((a.cx-x)*W,(a.cy-y)*H);
+ let i0=frames.findIndex(f=>f.t>=pick.t-1e-3);if(i0<0)i0=frames.length-1;
+ // the first frame near the click that has a head close to it
+ let start=null;for(let k=i0;k<Math.min(frames.length,i0+8);k++){const c=heads(frames[k]).sort((a,b)=>dist(a,pick.x,pick.y)-dist(b,pick.x,pick.y))[0];if(c&&dist(c,pick.x,pick.y)<Math.max(c.s*2.5,.15*Math.min(W,H))){start={k,c};break;}}
+ if(!start)throw Error('No head found where you clicked. Click on the person\'s head, or drag a box around it instead.');
+ // other people seen next to ours: while our head is hidden, a head nearer to one of them is theirs, not ours
+ const path=[{t:frames[start.k].t,...start.c}];let lostAt=null,prev=start.c,prevT=frames[start.k].t,others=heads(frames[start.k]).filter(h=>dist(h,start.c.cx,start.c.cy)>start.c.s*.6);
+ for(let k=start.k+1;k<frames.length;k++){const f=frames[k],dt=f.t-prevT,reach=prev.s*1.2+Math.min(W,H)*.6*Math.min(dt,1),all=heads(f);
+  const c=all.filter(h=>dist(h,prev.cx,prev.cy)<reach&&!others.some(o=>dist(h,o.cx,o.cy)<dist(h,prev.cx,prev.cy))).sort((a,b)=>dist(a,prev.cx,prev.cy)-dist(b,prev.cx,prev.cy))[0];
+  if(!c){if(dt>gap){lostAt=+(prevT+.05).toFixed(3);break;}if(all.length)others=all.filter(h=>!others.length||others.some(o=>dist(h,o.cx,o.cy)<o.s*2));continue;}
+  path.push({t:f.t,...c});prev=c;prevT=f.t;others=all.filter(h=>h!==c);}
+ // sizes change slowly: a running median of five
+ const sizes=path.map(p=>p.s),med=i=>{const w=sizes.slice(Math.max(0,i-2),i+3).sort((a,b)=>a-b);return w[w.length>>1];};
+ const out=path.map((p,i)=>{const s=med(i),w=s/W,h=s/H;return{t:+p.t.toFixed(3),x:+(p.cx-w/2).toFixed(4),y:+(p.cy-h/2).toFixed(4),width:+w.toFixed(4),height:+h.toFixed(4)};});
+ if(out.length<2)throw Error('The head could only be found for a moment. Try another part of the clip.');
+ return{start:out[0].t,end:lostAt??out.at(-1).t,frames:out,...(lostAt!=null?{lostAt}:{}),found:+(path.length/(frames.length-start.k)).toFixed(2),ar};
+}
+const api={setLayerKeyframes,snapFrames,setClips,setTransitions,replaceClip,freezeClip,speedClip,normalSpeed,buildTimeline,captionTiming,headPath,headLockKeys,followKeys,notes,answerNote,addNote,timedWords,cutByTranscript,FILLERS,kitFrom,placeKit,SAFE,safeProblems,addEffect,setEffect,addMask,setMask,keyOut,captions,fixCaptions,setMix,addOverlay,setOverlay,guardLocks,changeList,lockedItems,MOVES,FILTERS,CAPTION_STYLES,BLENDS,beatLine,setBeats,cutToBeats,TRANSITIONS,LOOKS,setClip,split,deleteClips,insertClip,setKeyframes,clearKeyframes,addText,updateElements,addAudioClip,setAudioClip,read,problems,options,styleElement};
 if(node)module.exports=api;else root.draftModelV155=api;
 })(globalThis);

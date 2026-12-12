@@ -16,6 +16,7 @@ const plainClip = c => c.kind === 'video' && !c.gap
   && !['l', 'r', 't', 'b'].some(k => c.crop?.[k]) && (!c.motion || c.motion === 'none') && !c.fadeIn && !c.fadeOut
   && (c._lutV155 || !Object.values(c.adjustments || {}).some(v => +v)) // exposure / contrast / saturation / warmth (Adjustments)
   && !Object.values(c.keyframes || {}).some(k => k?.length) // animated position / scale / rotation / opacity
+  && !(c.motion && !c.motion.off) // 0.16.1: head lock's motion layer
   && (c._lutV155 || !c.look) && !c.flip && !c.chroma; // Phase H: flips and green screen are drawn by the page; 0.15.5 (W4): colour is a 3D LUT (_lutV155) when export.cjs made one
 
 // Frame ranges [n0, n1) that can be decoded directly, each inside one clip.
@@ -39,7 +40,7 @@ function plan(state, { fps, frames, speed, captions, overlay = false, camera = f
   // there; the export window draws only its border and shadow. Its fades and first / last frames stay in the window.
   const assets = new Map((state.assets || []).map(a => [a.id, a])), cams = [];
   const lookOf = v => (v.linkId && (state.cameraLinks || []).find(l => l.id === v.linkId)) || v;
-  const moving = x => Object.values(x?.keyframes || {}).some(k => k?.length);
+  const moving = x => Object.values(x?.keyframes || {}).some(k => k?.length) || !!(x?.motion && !x.motion.off);
   const still = v => camera && overlay && assets.get(v.asset)?.kind === 'video' && !assets.get(v.asset)?.alpha && !v.edge && !v.look && !v.chroma && !v.flip && !moving(v) && !moving(lookOf(v)) && (lookOf(v).opacity ?? v.opacity ?? 100) >= 100;
   for (const v of state.overlays || []) {
     const a = v.start ?? 0, b = v.end ?? Infinity;

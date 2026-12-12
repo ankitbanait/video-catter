@@ -13,6 +13,7 @@ function createStylesHost({ dir, feed, pins, liftBin: appLift, BrowserWindow, ff
   const packs = createPacks({ dir, feed, pins, fetch, log }), jobs = createJobs({ dir }), renderer = createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir: dir, log });
   let busy = null; // one render or plan at a time: { jobId, stage, controller }
   const send = (jobId, data) => notify({ jobId, ...data });
+  const style0 = job => String(job.styleDef?.name || job.style || '').slice(0, 40);
   async function pack(id) { const p = await packs.get(id); if (!p) throw Error('The style "' + id + '" is not downloaded yet. Download it in Styles first.'); return p; }
   async function styleOf(job) { return (await pack(job.style)).style; }
   const shotsOf = job => job.plan?.shots || [];
@@ -54,12 +55,21 @@ function createStylesHost({ dir, feed, pins, liftBin: appLift, BrowserWindow, ff
 
   // ---- plan with an API key ----
   const PLAN_SCHEMA = { type: 'object', properties: { title: { type: 'string' }, look: { type: 'string' }, shots: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, line: { type: 'string' }, word: { type: 'string' }, headline: { type: 'string' }, paper: { type: 'string' }, accent: { type: 'string' }, seconds: { type: 'number' }, images: { type: 'array', items: { type: 'object', properties: { image_id: { type: 'string' }, role: { type: 'string' }, kind: { type: 'string' } } } } }, required: ['line', 'word'] } }, replies: { type: 'array', items: { type: 'object', properties: { note_id: { type: 'string' }, reply: { type: 'string' } } } } }, required: ['shots'] };
+  // 0.17 (5.4): each style keeps a small lessons file; accepted corrections go to the AI with every later storyboard
+  const lessonFile = id => path.join(dir, 'lessons', String(id).replace(/[^a-z0-9-]/gi, '') + '.json');
+  async function lessons(id) { try { const l = JSON.parse(await fsp.readFile(lessonFile(id), 'utf8')); return Array.isArray(l) ? l.filter(x => typeof x === 'string').slice(0, 40) : []; } catch { return []; } }
+  async function saveLessons(id, list) {
+    if (!Array.isArray(list)) throw Error('Lessons must be a list.');
+    const clean = [...new Set(list.map(x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 200)).filter(Boolean))].slice(0, 40);
+    await fsp.mkdir(path.dirname(lessonFile(id)), { recursive: true }); await fsp.writeFile(lessonFile(id), JSON.stringify(clean, null, 1)); return clean;
+  }
+  const lessonText = async id => { const l = await lessons(id); return l.length ? '\n\nLessons from this person\'s earlier corrections. Follow every one:\n' + l.map(x => '- ' + x).join('\n') : ''; };
   async function planWithApi(job, style, signal, notes) {
     const a = aiAdapter(); const md = await fsp.readFile(path.join((await pack(job.style)).dir, 'STYLE.md'), 'utf8');
     const ans = job.answers, shots = Math.max(2, Math.round(ans.length / 4.2));
     const prompt = notes ? `Here is the current plan of a "${style.name}" film and the person's review notes. Change only what the notes ask for, keep every other shot exactly as it is (same id), and answer each note in "replies" with one sentence about what you changed. Call save_plan once.\nPlan:\n${JSON.stringify(job.plan)}\nShot times (seconds): ${JSON.stringify(Object.fromEntries(Object.entries(job.timing || {}).map(([k, t]) => [k, [t.start, t.end]])))}\nNotes:\n${JSON.stringify(notes.map(n => ({ note_id: n.id, time: n.time, shot_id: n.shot, about: n.target === 'film' ? 'whole film' : 'this shot', text: n.text, has_drawing: !!n.drawing })))}` : `Plan a ${ans.length}-second "${style.name}" film (${ans.look} look, ${ans.shape}).\nTopic: ${ans.topic || '(see script)'}\n${ans.script ? 'Script (use it word for word, split into shots):\n' + ans.script : `Write the narration yourself: about ${Math.round(ans.length * 2.5)} words in ${shots} shots, plain words, one idea per shot, a last line that lands. Only state facts you are sure of; no statistics, quotes or dates you cannot stand behind.`}\nPapers: ${style.palette.papers.join(', ')}. Accents: ${style.palette.accents.join(', ')}.\nThere are no pictures yet, so leave "images" out. Call save_plan once with the whole plan.`;
     const tools = [{ name: 'save_plan', description: 'Saves the plan of the film.', inputSchema: PLAN_SCHEMA }];
-    const convo = a.client.start({ system: md + '\n\nYou are planning inside the Video Catter app. Answer only by calling save_plan.', tools, prompt, signal });
+    const convo = a.client.start({ system: md + (await lessonText(job.style)) + '\n\nYou are planning inside the Video Catter app. Answer only by calling save_plan.', tools, prompt, signal });
     let results = null;
     for (let turn = 0; turn < 4; turn++) {
       const r = await convo.next(results);
@@ -72,6 +82,14 @@ function createStylesHost({ dir, feed, pins, liftBin: appLift, BrowserWindow, ff
     throw Error('The plan could not be made. Try again.');
   }
 
+  // 0.17 (5.3): storyboard versions (v1, v2...) and which frames changed from the last one
+  function keepBoard(job, next) {
+    const boards = job.storyboards = Array.isArray(job.storyboards) ? job.storyboards : [];
+    if (job.plan && JSON.stringify(job.plan) !== JSON.stringify(boards.at(-1)?.plan)) boards.push({ n: boards.length + 1, at: new Date().toISOString(), plan: job.plan });
+    const before = new Map((job.plan?.shots || []).map(s => [s.id, JSON.stringify({ ...s, id: 0 })]));
+    job.changedShots = job.plan ? next.shots.filter(s => before.get(s.id) !== JSON.stringify({ ...s, id: 0 })).map(s => s.id) : [];
+    if (boards.length > 12) boards.splice(0, boards.length - 12);
+  }
   async function guard(jobId, stage, fn) {
     if (busy) throw Error(busy.jobId === jobId ? 'This film is already ' + busy.stage + '.' : 'Another film is being made. Wait for it or stop it.');
     const controller = new AbortController(); busy = { jobId, stage, controller };
@@ -95,11 +113,11 @@ function createStylesHost({ dir, feed, pins, liftBin: appLift, BrowserWindow, ff
       if (job.answers.ai === 'api') return guard(jobId, 'planning', async signal => {
         send(jobId, { stage: 'planning' });
         const r = await planWithApi(job, style, signal);
-        job.plan = r.plan; job.state = 'plan ready'; job.plan_approved = false; await stepLog(job, `Plan written by ${r.service} (${r.model}), ${r.usage?.input || 0} + ${r.usage?.output || 0} tokens.`); await jobs.write(job); send(jobId, { stage: 'plan ready' }); return job;
+        keepBoard(job, r.plan); job.plan = r.plan; job.state = 'plan ready'; job.plan_approved = false; await stepLog(job, `Plan written by ${r.service} (${r.model}), ${r.usage?.input || 0} + ${r.usage?.output || 0} tokens.`); await jobs.write(job); send(jobId, { stage: 'plan ready' }); return job;
       });
       job.state = 'planning'; await jobs.write(job); return job; // the assistant writes it with save_plan
     },
-    async savePlan(jobId, plan, from = 'assistant') { const job = await jobs.read(jobId), style = await styleOf(job); if (job.state === 'rendering') throw Error('Wait for the render to finish.'); job.plan = jobs.checkPlan(plan, job, style); job.state = 'plan ready'; job.plan_approved = false; await stepLog(job, 'Plan saved by the ' + from + ' (' + job.plan.shots.length + ' shots).'); await jobs.write(job); send(jobId, { stage: 'plan ready' }); return job; },
+    async savePlan(jobId, plan, from = 'assistant') { const job = await jobs.read(jobId), style = await styleOf(job); if (job.state === 'rendering') throw Error('Wait for the render to finish.'); const next = jobs.checkPlan(plan, job, style); keepBoard(job, next); job.plan = next; job.state = 'plan ready'; job.plan_approved = false; await stepLog(job, 'Plan saved by the ' + from + ' (' + job.plan.shots.length + ' shots).'); await jobs.write(job); send(jobId, { stage: 'plan ready' }); return job; },
     async approvePlan(jobId, approved = true) { const job = await jobs.read(jobId); if (!job.plan) throw Error('There is no plan yet.'); job.plan_approved = !!approved; job.state = approved ? 'plan approved' : 'plan ready'; await stepLog(job, approved ? 'Plan approved.' : 'Plan sent back.'); await jobs.write(job); send(jobId, { stage: job.state }); return job; },
     async addImage(jobId, { file, data, mime, name, credit, cutout = 'auto' }) {
       const job = await jobs.read(jobId), folder = path.join(jobs.folder(jobId), 'images'); await fsp.mkdir(folder, { recursive: true });
@@ -166,12 +184,34 @@ function createStylesHost({ dir, feed, pins, liftBin: appLift, BrowserWindow, ff
     },
     async approve(jobId, version) { const job = await jobs.read(jobId), v = job.versions.find(x => x.n === version) || job.versions.at(-1); if (!v) throw Error('There is no version to approve.'); job.approvedVersion = v.n; job.state = 'approved'; await stepLog(job, 'Version ' + v.n + ' approved.'); await jobs.write(job); send(jobId, { stage: 'approved' }); return job; },
     // The approved film becomes a normal project: one clip per shot, in order.
+    lessons, saveLessons,
+    // 0.17 (5.3): a comment per storyboard frame; "Regenerate" sends them all to the AI as one pass
+    async setComments(jobId, comments) {
+      const job = await jobs.read(jobId); if (!comments || typeof comments !== 'object') throw Error('Comments must be an object.');
+      const ids = new Set((job.plan?.shots || []).map(s => s.id)); job.comments = {};
+      for (const [k, v] of Object.entries(comments)) { const t = String(v || '').trim().slice(0, 600); if ((ids.has(k) || k === 'film') && t) job.comments[k] = t; }
+      await jobs.write(job); return job;
+    },
+    async regenerate(jobId) {
+      const job = await jobs.read(jobId), style = await styleOf(job), list = Object.entries(job.comments || {});
+      if (!list.length) throw Error('Write a comment on a frame first.');
+      if (job.answers.ai === 'local') throw Error('Regenerating needs an AI. Connect one in Settings > AI and tools, or change the frames by hand.');
+      if (job.answers.ai === 'assistant') { job.state = 'planning'; await jobs.write(job); send(jobId, { stage: 'planning' }); return job; }
+      return guard(jobId, 'planning', async signal => {
+        send(jobId, { stage: 'planning' });
+        const notes = list.map(([shot, text], i) => ({ id: 'c' + i, time: job.timing?.[shot]?.start || 0, shot: shot === 'film' ? null : shot, target: shot === 'film' ? 'film' : 'shot', text }));
+        const r = await planWithApi(job, style, signal, notes);
+        keepBoard(job, r.plan); job.plan = r.plan; job.comments = {}; job.state = 'plan ready'; job.plan_approved = false;
+        job.lastReplies = r.replies.slice(0, 40).map(x => ({ text: String(x?.reply || x?.text || '').slice(0, 300) })).filter(x => x.text);
+        await stepLog(job, `Storyboard v${(job.storyboards || []).length + 1} written by ${r.service} from ${list.length} comment(s).`); await jobs.write(job); send(jobId, { stage: 'plan ready' }); return job;
+      });
+    },
     async openInEditor(jobId) {
       const job = await jobs.read(jobId), v = job.versions.find(x => x.n === job.approvedVersion) || job.versions.at(-1); if (!v) throw Error('There is no version yet.');
       const folder = path.join(jobs.folder(jobId), 'editor-v' + v.n);
       const files = await renderer.splitShots({ file: v.file, job: { ...job, plan: { ...job.plan, shots: v.shots.map(s => ({ ...s, ...job.plan.shots.find(x => x.id === s.id) })) } }, timing: v.timing, folder });
       const assets = []; for (const f of files) assets.push(await register(f));
-      const r = await editor('create_draft', { name: (job.plan?.title || job.name).slice(0, 52) + ' (v' + v.n + ')', assets });
+      const r = await editor('create_draft', { name: (job.plan?.title || job.name).slice(0, 60), assets, style: style0(job) });
       job.projectId = r.project_id; await jobs.write(job); return { project_id: r.project_id, clips: files.length };
     },
     cancel(jobId) { if (busy && (!jobId || busy.jobId === jobId)) { busy.controller.abort(); return true; } return false; },
@@ -188,6 +228,7 @@ function createStylesHost({ dir, feed, pins, liftBin: appLift, BrowserWindow, ff
     versions: job.versions.map(v => ({ version: v.n, created: v.created, summary: v.summary, changed_shots: v.changed, seconds: v.duration })),
     shot_times: job.timing ? Object.fromEntries(Object.entries(job.timing).map(([k, t]) => [k, { start: t.start, end: t.end, word_at: t.wordAt }])) : null,
     open_notes: job.notes.filter(n => n.status === 'open').length, approved_version: job.approvedVersion,
+    storyboard_comments: job.comments && Object.keys(job.comments).length ? job.comments : undefined,
     next: !job.plan ? 'Write the plan, add pictures with add_generated_image, then call save_plan.' : !job.plan_approved ? 'Wait for the person to approve the plan in Video Catter (call get_style_job again).' : !job.versions.length ? 'Call render_film, then publish_version.' : job.state === 'approved' ? 'The person approved version ' + job.approvedVersion + '. Nothing more to do.' : 'Read get_review_notes; change shots with set_shot; answer with reply_to_note; then render_film and publish_version.'
   });
   async function execute(name, args, context = {}) {

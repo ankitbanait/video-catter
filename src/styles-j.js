@@ -14,37 +14,50 @@
   const clock = s => { s = Math.max(0, +s || 0); return Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0'); };
   const mb = b => b < 1e6 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1e6).toFixed(1) + ' MB';
   const media = (job, file) => 'visor://media/styles/' + encodeURIComponent(job.id) + '/' + String(file).split(/[\\/]/).slice(-2).map(encodeURIComponent).join('/');
-  const TABS = ['Animated', 'Real footage', 'Talking head', 'My styles'];
+  const TABS = ['Animated', 'Talking head'];
   // What the gallery shows before anything is downloaded. The preview loops ship with the app.
-  const CATALOG = [{ id: 'paper-collage', tab: 'Animated', name: 'Paper collage', preview: 'styles/previews/paper-collage.mp4', summary: 'An explainer made of paper: cut-out pictures with sticker edges, words cut from magazines letter by letter, torn paper and flat paper shapes, in stop motion.', goodFor: ['Explainers', 'History and science', 'Reels and shorts'], notFor: ['Product demos', 'Talking head'], lengths: '20 s to 2 min', uses: 'AI optional: an assistant or API key can write the plan and add pictures' }];
+  const CATALOG = [{ id: 'podcast-edit', tab: 'Talking head', builtin: true, name: 'Podcast style edit', summary: 'Your talking-head footage cut into a warm editorial podcast edit: stitched paper cards on the spoken word, big numbers, name reveals, push-ins on claims and a card over every jump cut.', goodFor: ['Interviews', 'Finance and business', 'Explainers to camera'], notFor: ['Animation', 'Music videos'], lengths: '30 s to 10 min', uses: 'English or Hindi. AI optional: it writes the storyboard from your footage' }, { id: 'paper-collage', tab: 'Animated', name: 'Paper collage', preview: 'styles/previews/paper-collage.mp4', summary: 'An explainer made of paper: cut-out pictures with sticker edges, words cut from magazines letter by letter, torn paper and flat paper shapes, in stop motion.', goodFor: ['Explainers', 'History and science', 'Reels and shorts'], notFor: ['Product demos', 'Talking head'], lengths: '20 s to 2 min', uses: 'AI optional: an assistant or API key can write the plan and add pictures' }];
   const STATE = { planning: ['Writing the plan', 'run'], 'plan ready': ['Plan ready to check', 'wait'], 'plan approved': ['Ready to render', 'ok'], rendering: ['Rendering', 'run'], review: ['In review', 'wait'], approved: ['Approved', 'ok'], questions: ['Questions', 'wait'] };
-  const STEPS = [['Plan', ['planning', 'plan ready']], ['Render', ['plan approved', 'rendering']], ['Review', ['review']], ['Approved', ['approved']]];
+  const STEPS = [['Storyboard', ['planning', 'plan ready']], ['Build', ['plan approved', 'rendering']], ['In the editor', ['review', 'approved']]];
 
   let view = { screen: 'gallery', tab: 'Animated', jobId: null, editPlan: false, compare: null }, cat = null, job = null, jobs = [], dl = null, prog = {}, err = null, refreshTimer = null;
 
   // ---------------------------------------------------------------- gallery
-  async function load() { try { [cat, jobs] = await Promise.all([call('catalog'), call('jobs')]); err = null; } catch (e) { err = plain(e); cat = cat || { available: [], installed: {}, styles: [] }; } }
+  async function load() { loadLessons().catch(() => { }); try { [cat, jobs] = await Promise.all([call('catalog'), call('jobs')]); err = null; await loadLessons(); } catch (e) { err = plain(e); cat = cat || { available: [], installed: {}, styles: [] }; } }
   function cardFor(c) {
     const a = (cat?.available || []).find(x => x.id === c.id), inst = cat?.installed?.[c.id], busy = dl && dl.id === c.id;
     const size = a ? mb(a.size) : '';
     let action;
-    if (busy) action = '<div class="j-dl"><div class="j-bar"><i style="width:' + Math.round(100 * dl.done / Math.max(1, dl.total)) + '%"></i></div><span>' + mb(dl.done) + ' of ' + mb(dl.total) + '</span><button class="v-button" data-j="cancel-dl">Stop</button></div>';
-    else if (inst) action = '<button class="v-button primary" data-j="make" data-id="' + c.id + '">' + ic('wand-sparkles') + ' Make a film</button>' + (a?.update ? '<button class="v-button" data-j="install" data-id="' + c.id + '">Update to ' + esc(a.version) + '</button>' : '');
+    if (c.builtin) action = '<button class="v-button primary" data-j="make-builtin" data-id="' + c.id + '">' + ic('wand-sparkles') + ' Make a video</button>' + lessonsBox(c.id);
+    else if (busy) action = '<div class="j-dl"><div class="j-bar"><i style="width:' + Math.round(100 * dl.done / Math.max(1, dl.total)) + '%"></i></div><span>' + mb(dl.done) + ' of ' + mb(dl.total) + '</span><button class="v-button" data-j="cancel-dl">Stop</button></div>';
+    else if (inst) action = '<button class="v-button primary" data-j="make" data-id="' + c.id + '">' + ic('wand-sparkles') + ' Make a film</button>' + (a?.update ? '<button class="v-button" data-j="install" data-id="' + c.id + '">Update to ' + esc(a.version) + '</button>' : '') + lessonsBox(c.id);
     else if (a) action = '<p class="j-note">Needs a one-time download · ' + size + ' · stays on this computer</p><button class="v-button primary" data-j="install" data-id="' + c.id + '">' + ic('download') + ' Download</button>';
     else action = '<p class="j-note">' + esc(cat?.error || 'Not available to download yet.') + '</p>';
-    return '<article class="j-card" data-style="' + c.id + '"><div class="j-loop"><video src="' + c.preview + '" muted loop playsinline preload="metadata" aria-label="' + esc(c.name) + ' preview"></video><span class="j-loophint">' + ic('play') + ' Hover to play</span></div>'
+    return '<article class="j-card" data-style="' + c.id + '">' + (c.preview ? '<div class="j-loop"><video src="' + c.preview + '" muted loop playsinline preload="metadata" aria-label="' + esc(c.name) + ' preview"></video><span class="j-loophint">' + ic('play') + ' Hover to play</span></div>' : posterFor(c.id))
       + '<div class="j-cardbody"><h3>' + esc(c.name) + (inst ? ' <span class="j-badge ok">Downloaded</span>' : '') + '</h3><p class="v-muted">' + esc(c.summary) + '</p>'
       + '<div class="j-chips"><span class="j-chiplabel">Good for</span>' + c.goodFor.map(x => '<span class="j-chip">' + esc(x) + '</span>').join('') + '</div>'
       + '<div class="j-chips"><span class="j-chiplabel">Not for</span>' + c.notFor.map(x => '<span class="j-chip no">' + esc(x) + '</span>').join('') + '</div>'
       + '<p class="j-meta">' + ic('timer') + ' ' + esc(c.lengths) + ' · ' + ic('sparkles') + ' ' + esc(c.uses) + '</p><div class="v-row j-actions">' + action + '</div></div></article>';
   }
+  // 0.17: a drawn poster for styles that ship without a preview loop (the podcast edit uses only your footage)
+  function posterFor(id) {
+    if (id === 'podcast-edit') return '<div class="j-loop j17-poster pod" aria-hidden="true"><div class="j17-p-bg"></div><div class="j17-p-card"><b>₹4.2 L Cr</b><span>in small caps</span></div><div class="j17-p-label"><i>WHY IT MATTERS</i></div><div class="j17-p-cap">the market <u>doubled</u> in 3 years</div></div>';
+    return '<div class="j-loop j17-poster"></div>';
+  }
+  // 0.17 (5.4): what each style has learnt from the person's corrections, visible and editable
+  let lessonsCache = {};
+  function lessonsBox(id) {
+    const l = lessonsCache[id] || [];
+    return '<details class="j17-lessons" data-style="' + id + '"><summary>' + ic('lightbulb') + ' Lessons ' + (l.length ? '<span class="j-badge">' + l.length + '</span>' : '') + '</summary>' + (l.length ? '<ul>' + l.map((x, i) => '<li><span>' + esc(x) + '</span><button type="button" class="v-button quiet" data-j="dellesson" data-id="' + id + '" data-i="' + i + '" aria-label="Forget this lesson">' + ic('x') + '</button></li>').join('') + '</ul>' : '<p class="v-muted">Nothing yet. Corrections you choose to remember on a storyboard are listed here and used for every later storyboard in this style.</p>') + '<div class="v-row"><input class="v-input" maxlength="200" placeholder="Add a rule, for example: numbers always get their own card" aria-label="New lesson"><button type="button" class="v-button" data-j="addlesson" data-id="' + id + '">Add</button></div></details>';
+  }
+  async function loadLessons() { await Promise.all(CATALOG.map(async c => { try { lessonsCache[c.id] = await call('lessons', c.id); } catch { lessonsCache[c.id] = []; } })); }
   function gallery() {
     const box = q('#v-content'); if (!box) return;
     const list = CATALOG.filter(c => c.tab === view.tab);
-    box.innerHTML = window.nativeShell.header('Styles', 'Make a whole video in an editing style. Answer a few questions, check the plan, review the film, then finish it in the editor.')
+    box.innerHTML = window.nativeShell.header('Styles', 'Give your footage or topic, check the storyboard, then the video opens in the editor as a new project.')
       + '<div class="v20-tabs j-tabs" role="tablist" aria-label="Style groups">' + TABS.map(t => '<button type="button" role="tab" data-j="tab" data-tab="' + esc(t) + '" class="' + (t === view.tab ? 'active' : '') + '" aria-selected="' + (t === view.tab) + '">' + esc(t) + '</button>').join('') + '</div>'
       + (err ? '<p class="j-error" role="alert">' + esc(err) + '</p>' : '')
-      + (list.length ? '<div class="j-gallery">' + list.map(cardFor).join('') + '</div>' : '<div class="v-empty j-empty vc-empty small"><img src="icon.svg" alt="" draggable="false"><h3>No styles here yet</h3><p>' + (view.tab === 'My styles' ? 'Your own style files (STYLE.md) will be listed here. Importing them is planned next.' : view.tab + ' styles are planned next, built on the editor\'s own engines.') + '</p></div>')
+      + (list.length ? '<div class="j-gallery">' + list.map(cardFor).join('') + '</div>' : '<div class="v-empty j-empty vc-empty small"><img src="icon.svg" alt="" draggable="false"><h3>No styles here yet</h3><p>' + 'More styles are coming.' + '</p></div>')
       + '<div class="v-sectionhead"><h2>Your style films</h2></div>'
       + (jobs.length ? '<div class="j-jobs">' + jobs.map(j => { const [label, kind] = STATE[j.state] || [j.state, 'wait']; return '<button class="j-job" data-j="open" data-id="' + j.id + '"><strong>' + esc(j.name) + '</strong><span class="j-badge ' + kind + '">' + esc(label) + '</span><span class="v-muted">' + esc(j.shape) + ' · ' + (j.versions ? 'v' + j.versions : 'no version yet') + (j.open_notes ? ' · ' + j.open_notes + ' open note' + (j.open_notes > 1 ? 's' : '') : '') + '</span></button>'; }).join('') + '</div>' : (globalThis.catEmptyVC ? globalThis.catEmptyVC('No films yet', 'Films you make in a style appear here.', '', true) : '<div class="v-empty">Films you make in a style appear here.</div>'));
     icons();
@@ -57,28 +70,30 @@
     const d = st.questions || {}, voices = cat?.voices || [];
     const radio = (name, items, val) => '<div class="j-seg" role="radiogroup">' + items.map(([v, l]) => '<label><input type="radio" name="' + name + '" value="' + esc(v) + '"' + (String(v) === String(val) ? ' checked' : '') + '><span>' + esc(l) + '</span></label>').join('') + '</div>';
     q('#v-content').innerHTML = '<div class="j-back"><button class="v-button quiet" data-j="gallery">' + ic('arrow-left') + ' Styles</button></div>' + window.nativeShell.header(esc(st.name), 'One set of questions. The defaults are filled in; change what you like.')
-      + '<form class="j-form" id="j-ask" data-style="' + st.id + '">'
+      + '<form class="j-form j17-ask" id="j-ask" data-style="' + st.id + '"><div class="j17-main"><section class="j17-group"><h3><b>1</b> What the film is about</h3>'
       + '<label class="j-field"><span>Topic</span><input class="v-input" id="j-topic" maxlength="200" placeholder="For example: Why sunsets are orange" value="' + esc(d.topic || '') + '"></label>'
       + '<label class="j-field"><span>Script <em>optional</em></span><textarea class="v-input" id="j-script" rows="5" maxlength="6000" placeholder="Paste the narration word for word, or leave it empty and the AI writes it.">' + esc(d.script || '') + '</textarea></label>'
-      + '<div class="j-field"><span>Length</span>' + radio('j-length', st.lengths.map(l => [l, l < 60 ? l + ' s' : l / 60 + ' min']), d.length) + '</div>'
+      + '</section><section class="j17-group"><h3><b>2</b> Settings</h3><div class="j-field"><span>Length</span>' + radio('j-length', st.lengths.map(l => [l, l < 60 ? l + ' s' : l / 60 + ' min']), d.length) + '</div>'
       + '<div class="j-field"><span>Shape</span>' + radio('j-shape', st.shapes.map(s => [s, s === '9:16' ? '9:16 Reel' : s === '16:9' ? '16:9 Wide' : '1:1 Square']), d.shape) + '</div>'
       + '<div class="j-field"><span>Look</span>' + radio('j-look', st.looks.map(l => [l.id, l.name]), d.look) + '<small class="v-muted" id="j-looknote">' + esc(st.looks.find(l => l.id === d.look)?.note || '') + '</small></div>'
       + '<div class="j-field"><span>Narration</span>' + radio('j-narration', [['mac', 'Computer voice'], ['file', 'My recording'], ['none', 'No narration']], window.native.platform === 'darwin' ? d.narration : 'none')
       + '<div class="j-sub" data-for="mac"><select class="v-select" id="j-voice" aria-label="Voice"><option value="">System voice</option>' + voices.map(v => '<option value="' + esc(v.name) + '">' + esc(v.name) + ' (' + esc(v.lang.replace('_', '-')) + ')</option>').join('') + '</select></div>'
       + '<div class="j-sub" data-for="file" hidden><button type="button" class="v-button" data-j="pick-voice">' + ic('file-audio') + ' Choose recording</button> <span id="j-voicefile" class="v-muted"></span></div></div>'
       + '<label class="j-check"><input type="checkbox" id="j-captions"' + (d.captions !== false ? ' checked' : '') + '> Captions on the film</label>'
-      + '<div class="j-field"><span>Who writes the plan</span>' + radio('j-ai', [['assistant', 'My assistant app'], ['api', 'API key'], ['local', 'No AI: use my script']], d.ai || 'assistant')
+      + '</section><section class="j17-group"><h3><b>3</b> Who writes the storyboard</h3><div class="j-field">' + radio('j-ai', [['assistant', 'My assistant app'], ['api', 'API key'], ['local', 'No AI: use my script']], d.ai || 'assistant')
       + '<small class="v-muted" id="j-ainote"></small></div>'
+      + '</section></div><aside class="j17-side">' + (CATALOG.find(c => c.id === st.id)?.preview ? '<video class="j17-prev" src="' + CATALOG.find(c => c.id === st.id).preview + '" muted loop autoplay playsinline aria-hidden="true"></video>' : '') + '<h3>' + esc(st.name) + '</h3><dl class="j17-sum" id="j17-sum"></dl>'
       + '<p class="j-error" id="j-askerr" role="alert" hidden></p>'
-      + '<div class="v-row"><button class="v-button primary" type="submit">' + ic('arrow-right') + ' Continue to the plan</button><button type="button" class="v-button quiet" data-j="gallery">Cancel</button></div></form>';
+      + '<button class="v-button primary j17-go" type="submit">' + ic('layout-panel-top') + ' Make the storyboard</button><button type="button" class="v-button quiet" data-j="gallery">Cancel</button></aside></form>';
     const form = q('#j-ask');
     const sync = () => {
       const n = form.querySelector('[name=j-narration]:checked')?.value; qa('.j-sub').forEach(x => { x.hidden = x.dataset.for !== n; });
       const l = form.querySelector('[name=j-look]:checked')?.value; q('#j-looknote').textContent = st.looks.find(x => x.id === l)?.note || '';
       const ai = form.querySelector('[name=j-ai]:checked')?.value;
-      q('#j-ainote').textContent = ai === 'assistant' ? 'Claude, Codex or Antigravity plans the film and adds pictures through Video Catter’s connector (Settings → AI). It runs on your assistant’s plan; nothing is billed here.' : ai === 'api' ? 'Video Catter asks the AI service chosen in Settings → AI, with your own key. A plan costs a few cents at most.' : 'Each sentence of your script becomes a shot. Paper shapes and cut-out words, no pictures unless you add them.';
+      const sum = q('#j17-sum'); if (sum) { const v = n => form.querySelector('[name=' + n + ']:checked')?.closest('label')?.textContent || ''; sum.innerHTML = [['Topic', q('#j-topic').value || '(from the script)'], ['Length', v('j-length')], ['Shape', v('j-shape')], ['Look', v('j-look')], ['Narration', v('j-narration')], ['Storyboard by', v('j-ai')]].map(([k, x]) => '<dt>' + k + '</dt><dd>' + esc(x) + '</dd>').join(''); }
+      q('#j-ainote').textContent = ai === 'assistant' ? 'Claude, Codex or Antigravity plans the film and adds pictures through Video Catter’s connector (Settings → AI). It runs on your assistant’s plan; nothing is billed here.' : ai === 'api' ? 'Video Catter asks the AI service chosen in Settings → AI, with your own key. A plan costs a few cents at most.' : 'Each sentence of your script becomes a frame. Without an AI, comments on frames cannot be applied for you; change the frames by hand.';
     };
-    form.onchange = sync; sync(); icons();
+    form.onchange = sync; form.oninput = () => sync(); sync(); icons();
     form.onsubmit = async e => {
       e.preventDefault(); const errBox = q('#j-askerr'); errBox.hidden = true;
       const val = n => form.querySelector('[name=' + n + ']:checked')?.value;
@@ -103,8 +118,21 @@
         : '<p class="j-line">' + esc(s.line) + '</p><p class="j-word">' + esc(s.word) + (s.headline ? ' <span class="v-muted">· ' + esc(s.headline) + '</span>' : '') + '</p>')
       + '<div class="j-pics">' + s.images.map(im => '<figure class="j-pic" title="' + esc(job.images[im.image_id]?.name || '') + '"><img src="' + pictureUrl(im.image_id) + '" alt=""><figcaption>' + (im.role === 'hero' ? 'Main' : 'Extra') + ' · ' + (im.kind === 'photo' ? 'photo' : 'cutout') + '</figcaption>' + (editable ? '<button class="j-x" data-j="unpic" data-img="' + im.image_id + '" aria-label="Remove picture">×</button>' : '') + '</figure>').join('')
       + (editable && s.images.length < 4 ? '<button class="j-addpic" data-j="pic" aria-label="Add a picture to shot ' + (i + 1) + '">' + ic('image-plus') + '<span>Picture</span></button>' : '') + '</div></div>'
+      + (editable ? '<div class="j17-comment"><textarea class="v-input" data-c="' + s.id + '" rows="1" maxlength="600" placeholder="Comment on this frame" aria-label="Comment on frame ' + (i + 1) + '">' + esc(job.comments?.[s.id] || '') + '</textarea><label class="j17-remember"><input type="checkbox" data-for="' + s.id + '"> Remember for next time</label></div>' : '') + '</div>'
       + (editable && shots.length > 2 ? '<button class="v-button quiet j-del" data-j="delshot" aria-label="Remove shot ' + (i + 1) + '">' + ic('trash-2') + '</button>' : '') + '</div>').join('') + '</div>';
   }
+  // 0.17 (5.3): the storyboard: frames in order, a comment per frame, versions, Regenerate, Create the video
+  function storyboard(route) {
+    const boards = job.storyboards || [], n = boards.length + 1, c = job.comments || {}, changed = new Set(job.changedShots || []);
+    const replies = (job.lastReplies || []).length ? '<div class="j17-replies"><b>' + ic('message-square') + ' What changed in v' + n + '</b><ul>' + job.lastReplies.map(r => '<li>' + esc(r.text) + '</li>').join('') + '</ul></div>' : '';
+    return '<div class="j-panel j17-board"><div class="j17-boardhead"><h3>Storyboard <span class="j-badge">v' + n + '</span></h3>' + (boards.length ? '<label class="v-muted">Earlier <select class="v-select" id="j17-oldboard"><option value="">Current</option>' + boards.map(b => '<option value="' + b.n + '">v' + b.n + '</option>').join('') + '</select></label>' : '') + '</div>'
+      + '<p class="v-muted">' + (job.plan?.shots.length || 0) + ' frames. Change any text directly, or write a comment under a frame' + (route === 'local' ? '' : ' and press Regenerate') + '. Nothing is built until you press Create the video.</p>' + replies
+      + '<label class="j17-filmnote"><span>About the whole film</span><textarea class="v-input" data-c="film" rows="1" maxlength="600" placeholder="For example: slower pace, fewer words on screen">' + esc(c.film || '') + '</textarea></label>'
+      + planEditor(true).replace(/<div class="j-shot" data-shot="([^"]+)">/g, (m, id) => '<div class="j-shot' + (changed.has(id) && boards.length ? ' j17-changed' : '') + '" data-shot="' + id + '">')
+      + '<div class="v-row j-sticky"><button class="v-button primary" data-j="create">' + ic('clapperboard') + ' Create the video</button>' + (route === 'local' ? '<button class="v-button" disabled title="Connect an AI in Settings > AI and tools to apply comments">' + ic('refresh-cw') + ' Regenerate</button>' : '<button class="v-button" data-j="regen">' + ic('refresh-cw') + ' Regenerate with my comments</button>') + '<button class="v-button quiet" data-j="save-plan">Save changes</button>' + (view.editPlan ? '<button class="v-button quiet" data-j="cancel-edit">Cancel</button>' : '') + '</div></div>';
+  }
+  function readComments() { const out = {}; qa('[data-c]').forEach(t => { if (t.value.trim()) out[t.dataset.c] = t.value.trim(); }); return out; }
+  function rememberList() { return qa('.j17-remember input:checked').map(x => q('[data-c="' + x.dataset.for + '"]')?.value.trim()).filter(Boolean); }
   function readPlan() {
     return { title: job.plan.title, look: job.plan.look, shots: qa('.j-shot').map(el => { const old = job.plan.shots.find(s => s.id === el.dataset.shot), f = k => el.querySelector('[data-f=' + k + ']')?.value; return { ...old, line: f('line') ?? old.line, word: f('word') ?? old.word, headline: f('headline') ?? old.headline, paper: f('paper') ?? old.paper }; }) };
   }
@@ -137,7 +165,8 @@
     if (job.state === 'planning') body = route === 'assistant'
       ? '<div class="j-panel"><h3>' + ic('message-square') + ' Ask your assistant to plan it</h3><p>Open Claude, Codex or Antigravity (connected in Settings → AI) and say:</p><div class="j-copy"><code id="j-ask-text">Make the Video Catter style film ' + esc(job.id) + ' (' + esc(job.name) + '). Read get_style_job first.</code><button class="v-button" data-j="copy">' + ic('copy') + ' Copy</button></div><p class="v-muted">The plan appears here as soon as it is saved. Nothing is rendered before you approve it.</p></div>'
       : '<div class="j-panel"><h3>' + (route === 'api' ? 'Writing the plan with your AI service…' : 'Making the plan…') + '</h3><div class="j-bar run"><i></i></div><div class="v-row"><button class="v-button" data-j="stop">' + ic('square') + ' Stop</button><button class="v-button quiet" data-j="replan">Try again</button></div></div>';
-    else if (job.state === 'plan ready' || view.editPlan) body = '<div class="j-panel"><h3>Check the plan</h3><p class="v-muted">' + (job.plan?.shots.length || 0) + ' shots. Change any line, word or picture. Nothing is rendered until you approve.</p>' + planEditor(true) + '<div class="v-row j-sticky"><button class="v-button primary" data-j="approve-plan">' + ic('check') + ' Approve plan</button><button class="v-button" data-j="save-plan">Save changes</button>' + (route === 'api' ? '<button class="v-button quiet" data-j="replan">Write it again</button>' : '') + (view.editPlan ? '<button class="v-button quiet" data-j="cancel-edit">Cancel</button>' : '') + '</div></div>';
+    else if (job.state === 'plan ready' || view.editPlan) body = storyboard(route);
+    else if (job.projectId && job.state !== 'rendering') body = '<div class="j-panel j-done"><h3>' + ic('clapperboard') + ' In the video editor</h3><p>The video is a project in the editor. Use Feedback there for notes and Re-edit.</p><div class="v-row"><button class="v-button primary" data-j="openproject">' + ic('arrow-right') + ' Open the project</button><button class="v-button" data-j="editplan">' + ic('layout-panel-top') + ' Back to the storyboard</button></div></div>';
     else if (job.state === 'plan approved') body = '<div class="j-panel"><h3>Plan approved</h3><p class="v-muted">' + (route === 'assistant' ? 'Your assistant renders the film next, or render it yourself now.' : 'Render the film on this computer. About a second of rendering per second of film.') + '</p><div class="v-row"><button class="v-button primary" data-j="render">' + ic('clapperboard') + ' Render film</button><button class="v-button quiet" data-j="editplan">Change the plan</button></div>' + planEditor(false) + '</div>';
     else if (job.state === 'rendering') body = progressStrip();
     else if (job.versions.length) body = reviewRoom() + (job.state === 'approved' ? '<div class="j-panel j-done"><h3>' + ic('party-popper') + ' Approved</h3><p>Open it as a normal project: one clip per shot, with the narration and sounds on each clip. Trim, retitle or re-time it by hand.</p><div class="v-row"><button class="v-button primary" data-j="editor">' + ic('clapperboard') + ' Open in editor</button><button class="v-button quiet" data-j="reveal">Show files</button></div></div>' : '');
@@ -145,6 +174,7 @@
       + (job.lastRender?.warnings?.length ? '<p class="j-error">' + job.lastRender.warnings.map(esc).join('<br>') + '</p>' : '')
       + body + credits() + '<div class="v-row j-foot"><button class="v-button quiet" data-j="deljob">' + ic('trash-2') + ' Delete this film</button></div>';
     icons(); wireReview();
+    const ob = q('#j17-oldboard'); if (ob) ob.onchange = () => { const b = (job.storyboards || []).find(x => x.n === +ob.value); qa('.j-shot').forEach(el => { const s = (b ? b.plan : job.plan).shots.find(x => x.id === el.dataset.shot); el.classList.toggle('j17-old', !!b); el.style.opacity = b && !s ? .4 : ''; const t = el.querySelector('[data-f=line]'); if (t && s) t.value = s.line; }); qa('.j-sticky button, .j-shot textarea, .j-shot input').forEach(x => { x.disabled = !!b; }); };
   }
   async function refresh() {
     if (view.screen === 'job' && view.jobId) { try { job = await call('job', view.jobId); } catch (e) { view.screen = 'gallery'; } }
@@ -205,6 +235,13 @@
     if (a === 'save-plan') { await run(async () => { job = await call('savePlan', id, readPlan()); jobPage(); status('Plan saved.'); }); return; }
     if (a === 'approve-plan') { await run(async () => { await call('savePlan', id, readPlan()); job = await call('approvePlan', id, true); view.editPlan = false; jobPage(); if (job.answers.ai !== 'assistant') { prog = {}; await call('renderAndPublish', id); view.version = null; await refresh(); status('Version ready to review.'); } }); return; }
     if (a === 'editplan') { view.editPlan = true; return jobPage(); }
+    // 0.17: storyboard, lessons, built-in styles
+    if (a === 'make-builtin') { if (globalThis.podcastV17) return globalThis.podcastV17.start(b.dataset.id); return; }
+    if (a === 'addlesson' || a === 'dellesson') { const sid = b.dataset.id, l = [...(lessonsCache[sid] || [])]; if (a === 'addlesson') { const inp = b.parentElement.querySelector('input'); if (!inp.value.trim()) return; l.push(inp.value.trim()); } else l.splice(+b.dataset.i, 1); lessonsCache[sid] = await call('saveLessons', sid, l); const open = b.closest('details'); gallery(); const d = q('.j17-lessons[data-style="' + sid + '"]'); if (d && open) d.open = true; return; }
+    const remember = async () => { const add = rememberList(); if (add.length) { lessonsCache[job.style] = await call('saveLessons', job.style, [...(lessonsCache[job.style] || await call('lessons', job.style)), ...add]); status(add.length + ' lesson' + (add.length > 1 ? 's' : '') + ' remembered for this style.'); } };
+    if (a === 'regen') { await run(async () => { await call('savePlan', id, readPlan()); await call('setComments', id, readComments()); await remember(); job = await call('regenerate', id); jobPage(); }, 'Applying your comments…'); return; }
+    if (a === 'create') { prog = {}; await run(async () => { await call('savePlan', id, readPlan()); await call('setComments', id, {}); await remember(); job = await call('approvePlan', id, true); view.editPlan = false; jobPage(); await call('renderAndPublish', id); job = await call('job', id); await call('approve', id, job.versions.at(-1).n); status('Making the project…'); const r = await call('openInEditor', id); job = await call('job', id); window.nativeShell?.workspace?.open?.(r.project_id); }, 'Building the video…'); return; }
+    if (a === 'openproject') { if (job?.projectId) window.nativeShell?.workspace?.open?.(job.projectId); return; }
     if (a === 'cancel-edit') { view.editPlan = false; return jobPage(); }
     if (a === 'render') { prog = {}; await run(async () => { await call('renderAndPublish', id); view.version = null; await refresh(); status('Version ready to review.'); }); return; }
     if (a === 'delshot') { const el = b.closest('.j-shot'); el.remove(); return; }

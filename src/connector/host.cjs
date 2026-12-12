@@ -6,7 +6,7 @@ const fs = require('node:fs/promises'), path = require('node:path'), { randomUUI
 const MEDIA = /\.(mp4|mov|m4v|webm|mkv|avi|mpg|mpeg|wmv|flv|3gp|mts|m2ts|ts|ogv|mp3|wav|m4a|aac|ogg|flac|aif|aiff|opus|wma|png|jpe?g|webp|gif|tiff?|avif|heic)$/i;
 const kindOf = name => /\.(png|jpe?g|webp|gif|tiff?|avif|heic)$/i.test(name) ? 'image' : /\.(mp3|wav|m4a|aac|ogg|flac|aif|aiff|opus|wma)$/i.test(name) ? 'audio' : 'video';
 const STYLE_TOOLS = new Set(['list_styles', 'get_style', 'get_style_job', 'start_style_job', 'save_plan', 'add_generated_image', 'set_shot', 'get_review_notes', 'reply_to_note', 'render_shot', 'render_film', 'publish_version']);
-const SETTINGS = 'The person can allow a folder in Video Catter → Settings → Connect an AI assistant.';
+const SETTINGS = 'Video Catter is now showing the person an "Allow a folder" button; ask them to allow the folder that holds their media, then try again. (It is also in Settings → Connect an AI assistant.)';
 
 function createHost({ window: getWindow, root, register, job, exportProject, styles, log = () => {}, importDone = () => {} }) {
   // Asks the editor window to run a command. The window answers {ok, result} or {ok:false, error}.
@@ -17,12 +17,17 @@ function createHost({ window: getWindow, root, register, job, exportProject, sty
     return answer.result;
   }
   const real = file => fs.realpath(file).catch(() => null);
+  // 0.16.1 (A12): the first time an assistant needs media and no folder is allowed, Video Catter itself offers
+  // "Allow a folder" (the person still chooses it in the system folder picker).
+  let askedAt = 0;
+  const askForFolder = () => { if (Date.now() - askedAt < 60000) return; askedAt = Date.now(); try { const w = getWindow(); if (w && !w.isDestroyed()) w.webContents.send('connector-folder-needed'); } catch {} };
   /* 0.15 (Win-fix 11): a drive root (E:\) is allowed too (base + sep was E:\\), and Windows paths compare without case */
   const inside = (target, base) => { const rel = path.relative(process.platform === 'win32' ? base.toLowerCase() : base, process.platform === 'win32' ? target.toLowerCase() : target); return rel === '' || (!!rel && !rel.startsWith('..') && !path.isAbsolute(rel)); };
   async function allowed(file, folders, what = 'file') {
     if (typeof file !== 'string' || !path.isAbsolute(file)) throw Error(`Give the full path of the ${what}, starting with ${process.platform === 'win32' ? 'a drive letter such as "C:\\"' : '"/"'}.`);
     const target = await real(file); if (!target) throw Error(`There is no ${what} at ${file}.`);
     for (const folder of folders) { const base = await real(folder); if (base && inside(target, base)) return target; }
+    if (!folders.length) askForFolder();
     throw Error(`"${file}" is outside the folders Video Catter may read. ${folders.length ? 'Allowed: ' + folders.join(', ') + '.' : 'No folder is allowed yet.'} ${SETTINGS}`);
   }
   async function assets(files, folders) {
@@ -37,6 +42,7 @@ function createHost({ window: getWindow, root, register, job, exportProject, sty
     return out;
   }
   async function listMedia(args, folders) {
+    if (!folders.length) askForFolder();
     if (!args.folder) return { data: { allowed_folders: folders, note: folders.length ? 'Call list_media with one of these folders to see its files.' : 'No folder is allowed yet. ' + SETTINGS } };
     const folder = await allowed(args.folder, folders, 'folder');
     if (!(await fs.stat(folder)).isDirectory()) throw Error(`${args.folder} is a file, not a folder.`);
@@ -65,16 +71,26 @@ function createHost({ window: getWindow, root, register, job, exportProject, sty
   // A contact sheet: several moments in one picture, each labelled with its time. Far fewer tokens than one image each.
   function frames(args) {
     return oneAtATime(async () => {
-      const times = [...new Set(args.times.map(t => Math.round(t * 100) / 100))].slice(0, 12);
-      const { state, name, speed } = await editor('_state', { project_id: args.project_id, time: Math.max(...times) });
+      // 0.16.1 (M8): at "cuts" takes a frame just after every cut, at "titles" one in the middle of every text layer
+      let times = [...new Set((args.times || []).map(t => Math.round(t * 100) / 100))];
+      const got = await editor('_state', { project_id: args.project_id, time: times.length ? Math.max(...times) : 0 }), { state, name, speed } = got;
+      if (args.at) {
+        const sp = speed || 1, real = (state.clips || []).filter(c => c.asset !== 'blank'); let at = 0; const found = [];
+        if (args.at === 'cuts') for (const c of real) { const len = c.end - c.start; found.push((at + Math.min(.25, len / 2)) / sp); at += len; }
+        else for (const e of state.elements || []) found.push((e.start + e.end) / 2 / sp);
+        times = [...new Set([...times, ...found].map(t => Math.round(t * 100) / 100))].sort((a, b) => a - b);
+        if (!times.length) throw Object.assign(Error(args.at === 'cuts' ? 'The project has no clips.' : 'The project has no text layers.'), { plain: true });
+      }
+      if (!times.length) throw Object.assign(Error('Give times, or at "cuts" or "titles".'), { plain: true });
+      const all = times.length; times = times.slice(0, 24);
       const sharp = require('sharp'); sharp.cache(false);
-      const cell = times.length <= 4 ? 480 : 360, cols = times.length <= 4 ? Math.min(2, times.length) : times.length <= 9 ? 3 : 4, shots = [];
+      const cell = times.length <= 4 ? 480 : times.length <= 12 ? 360 : 260, cols = times.length <= 4 ? Math.min(2, times.length) : times.length <= 9 ? 3 : times.length <= 16 ? 4 : 6, shots = [];
       for (const t of times) { const buf = await still(state, t, speed, cell); const m = await sharp(buf).metadata(); shots.push({ buf, w: m.width, h: m.height, t }); }
       const w = Math.max(...shots.map(x => x.w)), h = Math.max(...shots.map(x => x.h)), rows = Math.ceil(shots.length / cols), gap = 6;
       const label = t => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="26"><rect width="96" height="26" rx="4" fill="#000" fill-opacity="0.7"/><text x="48" y="18" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#fff" text-anchor="middle">${String(t)} s</text></svg>`);
       const layers = shots.flatMap((x, i) => { const left = (i % cols) * (w + gap), top = Math.floor(i / cols) * (h + gap); return [{ input: x.buf, left, top }, { input: label(x.t), left: left + 6, top: top + 6 }]; });
       const image = await sharp({ create: { width: cols * w + (cols - 1) * gap, height: rows * h + (rows - 1) * gap, channels: 3, background: '#202020' } }).composite(layers).jpeg({ quality: 72 }).toBuffer();
-      return { text: `${shots.length} frames of "${name}" at ${times.join(', ')} s, left to right, top to bottom.`, image: { data: image.toString('base64'), mimeType: 'image/jpeg' } };
+      return { text: `${shots.length} frames of "${name}" at ${times.join(', ')} s, left to right, top to bottom.${all > times.length ? ` ${all - times.length} more were left out (24 at most); ask again with times for the rest.` : ''}`, image: { data: image.toString('base64'), mimeType: 'image/jpeg' } };
     });
   }
   async function frame(args) { return oneAtATime(() => frameNow(args)); }
@@ -101,10 +117,17 @@ function createHost({ window: getWindow, root, register, job, exportProject, sty
         return { data: await editor(name, { ...rest, asset_id: list[0].id }) };
       }
       if (name === 'create_draft' || name === 'import_media') { const { files, ...rest } = args; const list = await assets(files, context.folders), data = await editor(name, { ...rest, assets: [...list] }); return { data: list.problems?.length && data && typeof data === 'object' ? { ...data, skipped: list.problems } : data }; }
+      // 0.16.1 (M12): a LUT (.cube) from an allowed folder; the editor fits it into a look
+      if (name === 'set_clip_lut') {
+        const { file, ...rest } = args; const target = await allowed(file, context.folders, '.cube file');
+        if (!/\.cube$/i.test(target)) throw Error('Give a .cube LUT file.');
+        const st = await fs.stat(target); if (st.size > 12e6) throw Error('That LUT file is larger than 12 MB.');
+        return { data: await editor(name, { ...rest, cube_text: await fs.readFile(target, 'utf8'), lut_name: path.basename(target).replace(/\.cube$/i, '') }) };
+      }
       if (name === 'add_camera') { const { file, ...rest } = args; return { data: await editor(name, { ...rest, asset: (await assets([file], context.folders))[0] }) }; }
       return { data: await editor(name, args) };
     } catch (e) {
-      if (/A task is already running/.test(e?.message || '')) throw Error('Video Catter is busy with another task (for example a render or a transcription). Try again in a moment.');
+      if (/A task is already running/.test(e?.message || '')) { const m = /\(([^)]+)\)/.exec(e.message); throw Error('Video Catter is busy' + (m ? ' with ' + m[1] : ' with another task') + '. Try again in a moment.'); }
       throw e;
     }
   }

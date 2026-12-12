@@ -337,6 +337,7 @@ def main():
         subprocess.run(["ditto", os.path.join(vendor, "resources", tool), os.path.join(res, tool)], check=True)
     build_lift(os.path.join(res, "native-bin", "lift"))
     build_lift(os.path.join(res, "native-bin", "cutout"), os.path.join(ROOT, "tools", "cutout.swift"), "cutout", "12")
+    build_lift(os.path.join(res, "native-bin", "heads"), os.path.join(ROOT, "tools", "heads.swift"), "heads", "14")  # 0.16.1: head lock / follow a head
 
     plist_path = os.path.join(app, "Contents", "Info.plist")
     with open(plist_path, "rb") as f:

@@ -14,7 +14,7 @@ const ease={
  back:x=>{x=clamp(x);const c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2);}
 };
 const fonts=[['Graphik','Company'],['DM Sans','Clean sans'],['Space Grotesk','Modern'],['DM Serif Display','Editorial serif'],['Oswald','Condensed bold'],['DM Mono','Mono'],['Caveat','Handwritten'],['Montserrat','Heavy sans'],['Poppins','Round bold'],['Anton','Tall display'],['Bebas Neue','Tall caps'],['Archivo Black','Wide heavy'],['Baloo 2','Rounded'],['Bangers','Comic'],['Permanent Marker','Marker']];
-const categories=[['trending','Trending'],['titles','Classic'],['lower','Lower thirds'],['chapters','Chapters'],['callouts','Callouts'],['numbers','Numbers']]; /* 0.15: Quotes merged into Titles and Lower thirds */
+const categories=[['trending','Trending'],['titles','Classic'],['lower','Lower thirds'],['chapters','Chapters'],['callouts','Callouts'],['numbers','Numbers'],['editorial','Editorial collage']]; /* 0.15: Quotes merged into Titles and Lower thirds */
 const legibility=[['soft','Soft shadow'],['strong','Strong shadow'],['outline','Outline'],['sticker','Sticker outline'],['glow','Neon glow'],['scrim','Dark glow behind'],['none','None']];
 
 // Motion recipes. Per piece: d = delay (s), t = duration (s), e = easing, from = starting offsets
@@ -34,8 +34,14 @@ const motions={
  'word-pop':{label:'Word pop',panel:{d:0,t:.45,e:'spring',from:{s:.6,o:0}},bar:{d:0,t:.5,e:'expo',from:{sx:0}},frame:{d:0,t:.8,e:'inOut'},mark:{d:0,t:.5,e:'spring',from:{s:.4,o:0}},kicker:{d:0,t:.4,e:'spring',from:{s:.5,o:0}},main:{d:.05,t:.42,e:'spring',from:{s:.35,o:0},split:'word',st:.11},num:{d:.05,t:.45,e:'spring',from:{s:.4,o:0}},sub:{d:.4,t:.5,e:'spring',from:{s:.6,o:0}},hl:{d:.3,t:.5,e:'expo',from:{sx:0}},badge:{d:0,t:.5,e:'spring',from:{s:0}}},
  'bounce':{label:'Bounce letters',panel:{d:0,t:.5,e:'expo',from:{o:0}},bar:{d:0,t:.5,e:'expo',from:{sx:0}},frame:{d:0,t:.8,e:'inOut'},mark:{d:0,t:.5,e:'spring',from:{s:.4,o:0}},kicker:{d:0,t:.4,e:'out',from:{o:0}},main:{d:.02,t:.55,e:'spring',from:{y:-160,o:0},split:'char',st:.035},num:{d:.02,t:.55,e:'spring',from:{y:-160,o:0},split:'char',st:.05},sub:{d:.45,t:.5,e:'out',from:{o:0,y:30}},hl:{d:.3,t:.5,e:'expo',from:{sx:0}},badge:{d:0,t:.5,e:'spring',from:{s:0}}},
  'fade':{label:'Soft fade',all:{d:0,t:.6,e:'out',from:{o:0,y:8}},frame:{d:0,t:.8,e:'inOut'}},
+ // 0.17: Editorial collage. Paper pieces pop in with a small overshoot; drawn lines draw on. Presets with poses:3
+ // run this on held poses (a new pose every 3rd frame). 'cover-wipe' slides the whole card in and off over
+ // wipe.in / wipe.out frames, at full frame rate, so a card can cover a jump cut.
+ 'paper':{label:'Paper pop',panel:{d:0,t:.5,e:'spring',from:{s:.72,r:-7,y:14,o:0}},panel2:{d:.12,t:.5,e:'spring',from:{s:.72,r:6,y:14,o:0}},frame:{d:.05,t:.7,e:'inOut'},kicker:{d:.1,t:.45,e:'spring',from:{s:.6,r:5,o:0}},main:{d:.08,t:.45,e:'spring',from:{y:50,s:.7,r:-9,o:0},split:'char',st:.03},num:{d:.06,t:.5,e:'spring',from:{s:.45,r:-8,o:0}},sub:{d:.32,t:.4,e:'spring',from:{y:30,s:.9,o:0}},badge:{d:0,t:.5,e:'spring',from:{s:0}}},
+ 'cover-wipe':{label:'Cover wipe'},
  'none':{label:'None'}
 };
+motions['cover-wipe']={...motions.paper,label:'Cover wipe',wipe:{in:11,out:11}};
 const motionList=Object.entries(motions).map(([k,m])=>[k,m.label]);
 
 // Presets. layout decides which pieces exist and how they are arranged (see titles-v11.css).
@@ -92,16 +98,27 @@ const catalog=[
  P('q-card','lower','Testimonial card','card','panel-wipe','“A simpler way to get things done.”','Your team',{size:26,width:54,align:'left',background:'#ffffff',colour:'#10233a',legibility:'none',font:'DM Serif Display',weight:400}),
  P('n-metric','numbers','Key metric','metric','count-up','24%','Less time, more impact',{font:'Oswald',weight:700,size:64,accent:'#2f8cff'}),
  P('n-stat','numbers','Statistic card','metric-card','count-up','3×','Faster to share',{font:'Space Grotesk',weight:700,size:52,background:'#2f6fe4',accent:'#ffffff',legibility:'none',width:34}),
- P('n-milestone','numbers','Milestone','rule','count-up','1,000','Moments that matter',{font:'DM Serif Display',weight:400,size:60,accent:'#ffc233',numberMain:true})
+ P('n-milestone','numbers','Milestone','rule','count-up','1,000','Moments that matter',{font:'DM Serif Display',weight:400,size:60,accent:'#ffc233',numberMain:true}),
+ // 0.17: Editorial collage. Lilita One headlines, Inter labels, Patrick Hand notes; stitched cards with a hard plum
+ // shadow (accent), a slight tilt and paper grain. background = card colour, colour = text, accent = shadow or line.
+ P('e-number','editorial','Number card','ed-number','paper','60%','SMALL-CAP',{font:'Lilita One',weight:400,size:96,colour:'#162B36',background:'#F58D8D',accent:'#6E214B',legibility:'none',width:40,numberMain:true,poses:3}),
+ P('e-pair','editorial','Label pair','ed-pair','paper','P/E','44.9×',{font:'Lilita One',weight:400,size:44,colour:'#162B36',background:'#F5EBD6',accent:'#6E214B',legibility:'none',width:44,poses:3}),
+ P('e-name','editorial','Name reveal','ed-head','paper','NORTHWIND','SMALL CAP FUND',{font:'Lilita One',weight:400,size:56,upper:true,colour:'#F5EBD6',accent:'#6E214B',legibility:'none',width:60,poses:3}),
+ P('e-subtitle','editorial','Two-line subtitle','ed-head','paper','3 APPROACHES','DIFFERENT PORTFOLIO\nCONSTRUCTION',{font:'Lilita One',weight:400,size:48,upper:true,colour:'#F5EBD6',accent:'#6E214B',legibility:'none',width:62,poses:3}),
+ P('e-three','editorial','Three-way comparison','ed-three','paper','DIVERSIFIED\nCONCENTRATED\nHIGH SMALL-CAP','Fund A · 258 stocks | Fund B · higher valuation | Fund C · mostly small-cap',{kicker:'3 APPROACHES',font:'Lilita One',weight:400,size:30,colour:'#162B36',accent:'#6E214B',legibility:'none',width:58,poses:3}),
+ P('e-photo','editorial','Photo title','ed-photo','paper','THE OFFICE','Where it started',{font:'Lilita One',weight:400,size:36,upper:true,colour:'#162B36',background:'#51B8A6',accent:'#6E214B',legibility:'none',width:46,poses:3}),
+ P('e-note','editorial','Hand note','ed-note','paper','worth a look','',{font:'Patrick Hand',weight:400,size:34,colour:'#F5EBD6',accent:'#6E214B',legibility:'none',width:40,poses:3}),
+ P('e-arrow','editorial','Drawn arrow','ed-arrow','paper','','',{size:20,width:26,h:14,accent:'#F5EBD6',legibility:'none',x:50,y:50,poses:3}),
+ P('e-circle','editorial','Drawn circle','ed-circle','paper','','',{size:20,width:30,h:22,accent:'#F58D8D',legibility:'none',x:50,y:50,poses:3})
 ];
-const shapes=['shape-box','shape-circle','shape-spot','shape-line','shape-underline','shape-arrow','shape-highlight','shape-fill','shape-progress'],geometric=['pointer','arrow'],numberLayouts=['metric','metric-card'];
+const shapes=['shape-box','shape-circle','shape-spot','shape-line','shape-underline','shape-arrow','shape-highlight','shape-fill','shape-progress','ed-arrow','ed-circle'],geometric=['pointer','arrow'],numberLayouts=['metric','metric-card'];
 const preset=id=>catalog.find(p=>p.id===id);
 
 function create(id,start,end,ratio='16/9',context={}){
  const t=preset(id);if(!t)return null;const [w,h]=String(ratio).split('/').map(Number),portrait=w<h,lower=t.category==='lower';
  // Lower thirds sit inside the safe margin at the bottom left, and move up when captions use the bottom.
  const width=Math.min(88,portrait?Math.round(t.width*1.5):t.width),y=t.y??(lower?(context.captionsAtBottom?(portrait?62:68):(portrait?72:80)):50),x=t.x??(t.align==='left'&&!geometric.includes(t.layout)?6+width/2:50);
- return{id:'g'+root.crypto.randomUUID(),engine:'v11',kind:lower?'lower':'title',templateId:id,text:t.text,subtitle:t.subtitle,kicker:t.kicker,font:t.font,size:t.size,weight:t.weight,align:t.align,upper:!!t.upper,colour:t.colour,background:t.background,accent:t.accent,legibility:t.legibility,x,y,width,...(t.h?{h:t.h}:{}),...(t.dim?{dim:t.dim}:{}),...(t.anchor?{anchor:{...t.anchor}}:{}),start,end,animation:t.motion,animationSpeed:1,animateOut:true};
+ return{id:'g'+root.crypto.randomUUID(),engine:'v11',kind:lower?'lower':'title',templateId:id,text:t.text,subtitle:t.subtitle,kicker:t.kicker,font:t.font,size:t.size,weight:t.weight,align:t.align,upper:!!t.upper,colour:t.colour,background:t.background,accent:t.accent,legibility:t.legibility,x,y,width,...(t.h?{h:t.h}:{}),...(t.dim?{dim:t.dim}:{}),...(t.anchor?{anchor:{...t.anchor}}:{}),start,end,animation:t.motion,animationSpeed:1,animateOut:true,...(t.poses?{poses:t.poses}:{})};
 }
 function createIcon(name,start,end){return{id:'g'+root.crypto.randomUUID(),engine:'v11',kind:'icon',icon:name,text:name.replace(/-/g,' '),iconStyle:'badge',entrance:'draw',loop:'none',size:28,colour:'#ffffff',accent:'#2f6fe4',x:50,y:50,width:14,start,end,animation:'spring-pop',animationSpeed:1,animateOut:true};}
 
@@ -144,6 +161,30 @@ function iconFrame(e,time,pathCount=1){
  const draw=i=>e.entrance==='draw'?ease.inOut(clamp((c.t-.12-i*.09)/.6)):1;
  return{opacity:c.out*(e.entrance==='none'?1:clamp(c.t/.18)),badge:e.entrance==='none'?1:pop,scale,x,y,rotate,draw,paths:pathCount};
 }
-const api={ease,fonts,categories,legibility,motions,motionList,catalog,shapes,geometric,numberLayouts,preset,create,createIcon,clock,spec,unit,span,style,countText,iconFrame,clamp};
+// 0.17: held poses and the cover wipe. Graphics of posed presets are drawn at a time rounded down to the last
+// pose (every `poses` frames at fps, counted from the element's start); the presenter is never posed. speed is the
+// project speed (element times are stored x speed). All pure, so preview and export draw the same frame.
+const COVER={hold:4,wipe:11};
+const posesOf=e=>e?(+e.poses>0?+e.poses:(preset(e.templateId)?.poses||0)):0;
+const posed=e=>posesOf(e)>0;
+function poseStep(e,fps=30,speed=1){return posesOf(e)*(+speed>0?+speed:1)/(+fps>0?+fps:30);}
+function poseIndex(e,time,fps=30,speed=1){if(!posed(e))return 0;return Math.max(0,Math.floor((time-e.start)/poseStep(e,fps,speed)+1e-6));}
+function poseTime(e,time,fps=30,speed=1){if(!posed(e)||time<e.start)return time;return e.start+poseIndex(e,time,fps,speed)*poseStep(e,fps,speed);}
+// Horizontal offset of the whole card for 'cover-wipe', in frame widths: 1 = off to the right, 0 = in place,
+// -1 = gone to the left. null for other motions.
+function wipeAt(e,time,fps=30,speed=1){
+ const m=motions[e.animation];if(!m||!m.wipe)return null;const f=(+speed>0?+speed:1)/(+fps>0?+fps:30),win=m.wipe.in*f,wout=m.wipe.out*f;
+ const p=e.wipeIn===false?1:clamp((time-e.start)/win),q=clamp((time-(e.end-wout))/wout);
+ return{x:q>0?-ease.inOut(q):1-ease.inOut(p),inP:p,outP:q};
+}
+// Where a card covering a jump cut must end (timeline seconds): it stays fully on for COVER.hold frames after the
+// cut, then wipes off over COVER.wipe frames.
+function coverEnd(cut,fps=30){return cut+(COVER.hold+COVER.wipe)/(+fps>0?+fps:30);}
+// Seeded paper jitter: the same seed and pose always give the same small offset (-1..1 on each axis).
+function hash(str){let h=2166136261;for(const c of String(str)){h^=c.codePointAt(0);h=Math.imul(h,16777619);}return(h>>>0)/4294967296;}
+function jitter(seed,k){return{x:hash(seed+'|x|'+k)*2-1,y:hash(seed+'|y|'+k)*2-1,r:hash(seed+'|r|'+k)*2-1};}
+// A slight fixed tilt for a posed card, in degrees (its own e.tilt wins).
+function tilt(e){if(Number.isFinite(+e?.tilt)&&e.tilt!==null&&e.tilt!=='')return +e.tilt;return posed(e)?+((hash(e.id||'')*2-1)*2.2).toFixed(2):0;}
+const api={COVER,posed,poseStep,poseIndex,poseTime,wipeAt,coverEnd,jitter,tilt,hash,ease,fonts,categories,legibility,motions,motionList,catalog,shapes,geometric,numberLayouts,preset,create,createIcon,clock,spec,unit,span,style,countText,iconFrame,clamp};
 if(typeof module==='object')module.exports=api;else root.titleModelV11=api;
 })(globalThis);

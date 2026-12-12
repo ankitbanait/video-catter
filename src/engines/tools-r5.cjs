@@ -58,6 +58,113 @@ function audioOut(a, chosen) {
 }
 function needAudio(a) { if (!a.hasAudio && a.kind !== 'audio') throw Error('“' + a.name + '” has no sound.'); }
 
+// 0.16.1 (F5): no-re-encode fast paths. A trim that starts on a keyframe, a mute, and a join of files in one format
+// copy the coded picture and sound as they are: seconds instead of minutes, and no quality loss. Anything else, or a
+// copy that fails, goes through the encoder as before.
+const cancelled = e => /cancel/i.test(String(e?.message || e));
+// ffmpeg's report on a file (probe.cjs parse), plus each stream's own line, so formats can be compared exactly.
+async function mediaInfo(ctx, file) {
+  let text = '';
+  try { await ctx.run(ctx.ffmpeg, ['-hide_banner', '-nostdin', '-i', file], null, null, d => { text += d; }); }
+  catch (e) { if (cancelled(e)) throw e; }
+  const info = require('./probe.cjs').parse(text);
+  for (const m of text.matchAll(/^\s*Stream #\d+:(\d+)[^:\n]*:\s*(?:Video|Audio):\s*(.*)$/gm)) { const s = info.streams.find(x => x.index === +m[1]); if (s) s.line = m[2].trim(); }
+  return info;
+}
+const mainVideo = info => info.streams.find(s => s.codec_type === 'video' && !s.disposition?.attached_pic);
+const firstAudio = info => info.streams.find(s => s.codec_type === 'audio');
+const fpsOf = v => { const [n, d] = String(v?.avg_frame_rate || '30/1').split('/').map(Number); return n > 0 && d > 0 ? n / d : 30; };
+// Codecs each container takes as they are; other sound is encoded (quick), other picture means no copy.
+const COPY_VIDEO = { mp4: ['h264', 'hevc'], mov: ['h264', 'hevc', 'prores'], webm: ['vp8', 'vp9', 'av1'] };
+const COPY_AUDIO = { mp4: ['aac', 'mp3'], mov: ['aac', 'mp3', 'alac', 'pcm_s16le', 'pcm_s24le'], webm: ['opus', 'vorbis'] };
+// HEVC needs the hvc1 tag in MP4/MOV, or Apple players refuse it.
+const tagFor = (v, f) => v.codec_name === 'hevc' && f !== 'webm' ? ['-tag:v', 'hvc1'] : [];
+// The first keyframe from half a frame before `start` to one frame after it (seconds from the file start), or null.
+// Decodes only keyframes in a short window, so it takes well under a second.
+async function keyframeNear(ctx, file, v, start) {
+  const f = 1 / fpsOf(v), pad = Math.max(1, 2 * f), from = Math.max(0, Math.floor((start - pad) * 1e6) / 1e6);
+  let text = '';
+  await ctx.run(ctx.ffmpeg, ['-hide_banner', '-nostdin', '-nostats', '-skip_frame', 'nokey', '-ss', ffTimeV155(from), '-t', ffTimeV155(start - from + pad), '-i', file, '-map', '0:' + v.index, '-an', '-sn', '-dn', '-vf', 'showinfo', '-f', 'null', '-'], null, null, d => { text += d; });
+  const tb = /config in time_base:\s*(\d+)\/(\d+)/.exec(text); if (!tb) return null;
+  for (const m of text.matchAll(/\bn:\s*\d+\s+pts:\s*(-?\d+)\s[^\n]*?iskey:(\d)/g)) {
+    const t = from + m[1] * tb[1] / tb[2];
+    if (m[2] === '1' && t >= start - f / 2 - 1e-6) return t < start + f - 1e-6 ? t : null;
+  }
+  return null;
+}
+// The video packets a copy from `at` would write, in decode order, in seconds from the copy's start (ffmpeg's framecrc
+// listing, the same on FFmpeg 6 and 9).
+async function packets(ctx, file, v, at, seconds) {
+  const out = String(await ctx.run(ctx.ffmpeg, ['-hide_banner', '-nostdin', '-v', 'error', '-ss', ffTimeV155(at), '-i', file, '-t', ffTimeV155(seconds), '-map', '0:' + v.index, '-c:v', 'copy', '-f', 'framecrc', '-']));
+  const tb = /#tb 0:\s*(\d+)\/(\d+)/.exec(out); if (!tb) return [];
+  const s = tb[1] / tb[2], list = [];
+  for (const m of out.matchAll(/^0,\s*(-?\d+),\s*(-?\d+),\s*(\d+),/gm)) list.push({ pts: m[2] * s, dur: m[3] * s });
+  return list;
+}
+// With B-frames, packets are stored out of display order, so a copy cut by time can leave out a frame or carry on past
+// the end. This picks the packet count whose frames are exactly the first ones shown and end nearest `length`.
+function cleanEnd(list, length) {
+  if (!list.length) return null;
+  const p0 = list[0].pts, shown = list.filter(p => p.pts >= p0 - 1e-6).map(p => p.pts).sort((x, y) => x - y);
+  let best = null, n = 0, last = null;
+  list.forEach((p, k) => {
+    if (p.pts < p0 - 1e-6) return; n++; if (!last || p.pts > last.pts) last = p;
+    if (last.pts !== shown[n - 1]) return;
+    const end = last.pts - p0 + (last.dur || 0), gap = Math.abs(end - length);
+    if (!best || gap < best.gap) best = { frames: k + 1, end, gap };
+  });
+  return best;
+}
+// Trim by copying, when the start is on a keyframe and the container takes the codecs. Writes dest and returns true;
+// returns false (and leaves no file) when the trim needs the encoder.
+async function trimCopy(ctx, a, start, end, format, dest) {
+  try {
+    const info = await mediaInfo(ctx, a.path), v = mainVideo(info), au = firstAudio(info);
+    if (!v || !(COPY_VIDEO[format] || []).includes(v.codec_name)) return false;
+    const f = 1 / fpsOf(v), at = await keyframeNear(ctx, a.path, v, start); if (at == null) return false;
+    // Cutting the end too: the copy must stop on a whole frame within one frame of the end asked for.
+    let stop = []; const total = +info.format.duration || +a.duration || Infinity;
+    if (end < total - f / 2) {
+      const cut = cleanEnd(await packets(ctx, a.path, v, at, end - at + 2), end - at);
+      if (!cut || cut.gap > f + 1e-6) return false;
+      stop = ['-frames:v', String(cut.frames), '-t', ffTimeV155(cut.end)];
+    }
+    const sound = !au ? [] : ['-map', '0:' + au.index, '-c:a', COPY_AUDIO[format].includes(au.codec_name) ? 'copy' : format === 'webm' ? 'libopus' : 'aac'];
+    // -ss before -i lands on the keyframe itself; MP4 and MOV keep their edit list (as every FFmpeg MP4 does), so the
+    // picture and sound start at 0 and in step.
+    await ctx.run(ctx.ffmpeg, ['-hide_banner', '-y', '-ss', ffTimeV155(at), '-i', a.path, '-map', '0:' + v.index, '-c:v', 'copy', ...tagFor(v, format), ...sound, ...stop, ...(format === 'webm' ? ['-avoid_negative_ts', 'make_zero'] : ['-movflags', '+faststart']), dest]);
+    if (!(await fs.stat(dest).then(s => s.size > 0, () => false))) throw Error('empty');
+    return true;
+  } catch (e) { if (cancelled(e)) throw e; await fs.rm(dest, { force: true }); return false; }
+}
+// A format fingerprint of a stream: its ffmpeg line without bitrate, average frame rate and flags, plus its rotation.
+const formatOf = s => !s ? '' : String(s.line || '').replace(/,\s*[\d.]+ kb\/s/g, '').replace(/,\s*start -?[\d.]+/g, '').replace(/,\s*[\d.]+k? fps/g, '').replace(/(\s*\([a-z ]+\))+\s*$/, '').trim() + ' rot ' + (s.side_data_list?.[0]?.rotation ?? s.tags?.rotate ?? 0);
+// The video's codec setup (avcC/hvcC: its SPS and PPS). Joined files must match it byte for byte to share one header.
+async function videoSetup(ctx, file, v) {
+  const out = String(await ctx.run(ctx.ffmpeg, ['-hide_banner', '-nostdin', '-v', 'error', '-i', file, '-map', '0:' + v.index, '-c:v', 'copy', '-frames:v', '1', '-f', 'framecrc', '-']));
+  return (/#extradata 0:\s*(\d+),\s*(0x[0-9a-f]+)/.exec(out) || [])[0] || null;
+}
+// Join by copying (concat demuxer) when every file has the same picture and sound format. Returns false otherwise.
+async function joinCopy(ctx, assets, dest, total, label) {
+  if (!/\.(mp4|mov|m4v)$/i.test(dest) || assets.some(a => /[\r\n]/.test(a.path))) return false;
+  const format = /\.mov$/i.test(dest) ? 'mov' : 'mp4', infos = [];
+  for (const a of assets) infos.push(await mediaInfo(ctx, a.path));
+  const vs = infos.map(mainVideo), as = infos.map(firstAudio), v0 = vs[0], a0 = as[0], fps = fpsOf(v0);
+  if (vs.some(v => !v || !['h264', 'hevc'].includes(v.codec_name) || v.index !== v0.index || formatOf(v) !== formatOf(v0) || Math.abs(fpsOf(v) - fps) > fps * 0.01)) return false;
+  if (as.some(x => !!x !== !!a0 || (x && (x.index !== a0.index || formatOf(x) !== formatOf(a0)))) || (a0 && !COPY_AUDIO[format].includes(a0.codec_name))) return false;
+  const setups = []; for (const [i, a] of assets.entries()) setups.push(await videoSetup(ctx, a.path, vs[i]));
+  if (!setups[0] || setups.some(x => x !== setups[0])) return false;
+  // The list file sits in the staging folder. ffmpeg concat quoting: inside '...' everything is literal, and a ' is
+  // written as '\''.
+  const list = path.join(path.dirname(dest), 'join-list.txt');
+  await fs.writeFile(list, 'ffconcat version 1.0\n' + assets.map(a => "file '" + a.path.replace(/'/g, "'\\''") + "'\n").join(''));
+  try {
+    await ff(ctx, ['-f', 'concat', '-safe', '0', '-i', list, '-map', '0:' + v0.index, ...(a0 ? ['-map', '0:' + a0.index] : []), '-c', 'copy', ...tagFor(v0, format), '-movflags', '+faststart', dest], total, label);
+    return true;
+  } catch (e) { if (cancelled(e)) throw e; await fs.rm(dest, { force: true }); return false; }
+  finally { await fs.rm(list, { force: true }); }
+}
+
 // Output sizes for Reels, posts and thumbnails.
 const RATIOS = { '9:16': [1080, 1920], '1:1': [1080, 1080], '4:5': [1080, 1350], '16:9': [1920, 1080] };
 const SOCIAL = {
@@ -126,7 +233,10 @@ async function one(ctx, a, opts, D, label) {
     case 'mute': {
       const dest = await save(base(a) + '-no-sound.' + (['mov', 'mp4', 'm4v'].includes(ext(a)) ? ext(a) : 'mp4')); if (!dest) return null;
       // The picture is copied as it is, so this is quick and loses no quality.
-      await ff(ctx, ['-i', a.path, '-map', '0:v:0', '-c:v', 'copy', '-an', dest], D, 'Removing sound from ' + label).catch(() => ff(ctx, ['-i', a.path, '-map', '0:v:0', ...H264, '-an', dest], D, 'Removing sound from ' + label));
+      // 0.16.1 (F5): the main picture (not a cover image), HEVC tagged hvc1 for Apple players, index at the front.
+      const v = mainVideo(await mediaInfo(ctx, a.path)), out = path.extname(dest).slice(1).toLowerCase();
+      await ff(ctx, ['-i', a.path, '-map', v ? '0:' + v.index : '0:v:0', '-c:v', 'copy', ...(v ? tagFor(v, out) : []), '-an', '-movflags', '+faststart', dest], D, 'Removing sound from ' + label)
+        .catch(e => { if (cancelled(e)) throw e; return ff(ctx, ['-i', a.path, '-map', '0:v:0', ...H264, '-an', dest], D, 'Removing sound from ' + label); });
       return { path: dest };
     }
     case 'rotate': {
@@ -287,6 +397,8 @@ async function combine(ctx) {
     assets.forEach((a, i) => { if (a.hasAudio) parts.push(`[${i}:a:0]aformat=sample_rates=48000:channel_layouts=stereo[a${i}]`); else { inputs.push('-f', 'lavfi', '-t', ffTimeV155(a.duration), '-i', 'anullsrc=r=48000:cl=stereo'); parts.push(`[${silent++}:a]anull[a${i}]`); } });
     const chain = assets.map((_, i) => `[v${i}][a${i}]`).join('') + `concat=n=${assets.length}:v=1:a=1[v][a]`;
     const dest = await ctx.saveDialog(opts['v-outputname'] || 'Joined video.mp4'); if (!dest) return null;
+    // 0.16.1 (F5): files in one format are joined as they are, without re-encoding.
+    if (await joinCopy(ctx, assets, dest, total, 'Joining ' + assets.length + ' videos')) return { paths: [dest], note: 'Joined at ' + (first.width || W) + ' × ' + (first.height || H) + ' without re-encoding, because all the videos have the same format.' };
     await ff(ctx, [...inputs, '-filter_complex', parts.join(';') + ';' + chain, '-map', '[v]', '-map', '[a]', ...H264, ...AAC, dest], total, 'Joining ' + assets.length + ' videos');
     return { paths: [dest], note: 'Joined at ' + W + ' × ' + H + ', the size of the first video.' };
   }
@@ -334,4 +446,4 @@ async function thumbnail(ctx, a, opts, save) {
   return { path: dest };
 }
 
-module.exports = { has, run, KINDS, COMBINE, exifSummary };
+module.exports = { has, run, KINDS, COMBINE, exifSummary, trimCopy, joinCopy, keyframeNear, cleanEnd, mediaInfo };

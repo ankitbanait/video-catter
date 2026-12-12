@@ -8,8 +8,8 @@ Local desktop video editor, screen recorder and file tools for Mac and Windows. 
 
 | System | Version | Download |
 |---|---|---|
-| Mac, Apple silicon (M1 or later), macOS 14+ | 0.16.0 | [Video.Catter-0.16.0-arm64.dmg](https://github.com/ankitbanait/video-catter/releases/download/v0.16.0/Video.Catter-0.16.0-arm64.dmg) |
-| Windows 10 or 11, 64-bit | 0.16.0 | [Video-Catter-0.16.0-win-x64-setup.exe](https://github.com/ankitbanait/video-catter/releases/download/v0.16.0/Video-Catter-0.16.0-win-x64-setup.exe) (installer) or [Video-Catter-0.16.0-win-x64.zip](https://github.com/ankitbanait/video-catter/releases/download/v0.16.0/Video-Catter-0.16.0-win-x64.zip) (portable) |
+| Mac, Apple silicon (M1 or later), macOS 14+ | 0.17.0 | [Video.Catter-0.17.0-arm64.dmg](https://github.com/ankitbanait/video-catter/releases/download/v0.17.0/Video.Catter-0.17.0-arm64.dmg) |
+| Windows 10 or 11, 64-bit | 0.17.0 | [Video-Catter-0.17.0-win-x64-setup.exe](https://github.com/ankitbanait/video-catter/releases/download/v0.17.0/Video-Catter-0.17.0-win-x64-setup.exe) (installer) or [Video-Catter-0.17.0-win-x64.zip](https://github.com/ankitbanait/video-catter/releases/download/v0.17.0/Video-Catter-0.17.0-win-x64.zip) (portable) |
 
 All versions and their notes are on the [Releases](https://github.com/ankitbanait/video-catter/releases) page.
 
@@ -23,7 +23,7 @@ The script is [`install.sh`](install.sh) in this repository: it installs only Vi
 
 **By hand:**
 
-1. Download **Video.Catter-0.16.0-arm64.dmg** from [Releases](https://github.com/ankitbanait/video-catter/releases/latest).
+1. Download **Video.Catter-0.17.0-arm64.dmg** from [Releases](https://github.com/ankitbanait/video-catter/releases/latest).
 2. Open the DMG and drag **Video Catter** onto **Applications**.
 3. Open Video Catter from Applications. The app is not signed with an Apple Developer ID yet, so macOS blocks the first launch:
    - Click **Done** on the warning (don't move it to the Bin).
@@ -42,7 +42,7 @@ The script is [`install.sh`](install.sh) in this repository: it installs only Vi
 
 ### Windows (preview)
 
-Download **Video-Catter-0.16.0-win-x64-setup.exe** from the table above (or the portable **…-win-x64.zip**) and run it. The installer is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": click **More info → Run anyway**.
+Download **Video-Catter-0.17.0-win-x64-setup.exe** from the table above (or the portable **…-win-x64.zip**) and run it. The installer is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": click **More info → Run anyway**.
 
 Windows 10 or 11, 64-bit. Every tool is on Windows too: the editor, recording, Screenshot, export, captions and all file tools. Background removal, text from images (OCR), PDF to image, PDF compress / protect / unlock / repair, PDF summary / compare / markdown and tracking blur use Windows versions (pdf.js, Tesseract, qpdf, an IS-Net cut-out model, and the MODNet person model for Cut out person) in place of the macOS helper, so results can differ slightly from the Mac.
 
@@ -102,6 +102,23 @@ The version is written only in `package.json`. To tell installed copies about a 
 | `python3 -I tools/theme_dark.py` | Regenerates the dark theme and minimum text size from the stylesheets; run after changing CSS |
 | `python3 -I tools/dead_code.py` | Lists functions nothing calls (`--remove` deletes them) |
 | `tools/preview/contrast.js` | In the preview console: lists text with too little contrast on the current screen |
+
+### What goes over the network
+
+Nothing leaves the computer unless the person turns it on. These are every outbound connection, all over https:
+
+| When | Host |
+|---|---|
+| The person connects an AI with their own key (Settings > AI and tools) | That provider's API only (Anthropic, OpenAI or Google) |
+| The person connects ElevenLabs (sound effects, music, voice) with their own key | `api.elevenlabs.io` |
+| The person connects Higgsfield (pictures, video) with their own key ID and secret | `api.higgsfield.ai`, plus the result links it returns |
+| The person connects Magnific (sound, music, pictures, upscale) with their own key | `api.magnific.com`, plus the result links it returns |
+| The person downloads a style in Styles | The style's pinned download (hash checked) |
+| `"updateFeed"` is set in `package.json` | That JSON file |
+
+Results from ElevenLabs, Higgsfield and Magnific are new files made for the person, so they cannot be hash-pinned like
+downloads (SECURITY.md rule 9). They are saved only inside the app's `generated` folder, over https, at most 2 GB each,
+and then imported like any other file.
 
 ### Not recoverable from the DMG
 

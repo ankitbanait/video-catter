@@ -31,11 +31,26 @@ function valueAt(keys, t) {
   const a = keys[i], b = keys[i + 1], p = (t - a.t) / ((b.t - a.t) || 1);
   return a.v + (b.v - a.v) * (EASES[a.ease] || EASES.smooth)(Math.max(0, Math.min(1, p)));
 }
-// The clip's transform at source time t (static values where a property isn't animated).
-function transformAt(clip, t) {
+// The clip's own transform at source time t (static values where a property isn't animated): what the Transform
+// panel shows and edits.
+function userTransformAt(clip, t) {
   const out = {};
   for (const p of PROPS) { const k = valueAt(track(clip, p), t); out[p] = k ?? clip?.transform?.[p] ?? DEFAULTS[p]; }
   return out;
+}
+// 0.16.1: a motion layer under the clip's own transform. clip.motion = { x, y, scale: keys like clip.keyframes, ar,
+// off } is made by head lock (and stabilising moves); it is kept apart from clip.keyframes so the person's own
+// position, scale and rotation stay free to edit. ar is the picture's width / height (to turn a move correctly when
+// the clip is also rotated). Drawn as: the motion first, then the clip's own transform on top.
+function motionAt(clip, t) {
+  const m = clip?.motion; if (!m || m.off) return null;
+  return { x: valueAt(m.x || [], t) ?? 0, y: valueAt(m.y || [], t) ?? 0, scale: valueAt(m.scale || [], t) ?? 100 };
+}
+// What is drawn: the clip's own transform with the motion layer under it.
+function transformAt(clip, t) {
+  const u = userTransformAt(clip, t), m = motionAt(clip, t); if (!m) return u;
+  const ar = +clip.motion.ar > 0 ? +clip.motion.ar : 1, s = u.scale / 100, r = u.rotation * Math.PI / 180, mx = m.x * ar, my = m.y;
+  return { ...u, x: u.x + s * (Math.cos(r) * mx - Math.sin(r) * my) / ar, y: u.y + s * (Math.sin(r) * mx + Math.cos(r) * my), scale: u.scale * m.scale / 100 };
 }
 const clampT = (clip, t) => Math.max(clip.start, Math.min(clip.end, +t || 0));
 const clampV = (prop, v) => Math.max(LIMITS[prop][0], Math.min(LIMITS[prop][1], +v));
@@ -54,8 +69,8 @@ function setKey(clip, prop, t, v, ease) {
 }
 function removeKey(clip, prop, t) { return withTrack(clip, prop, track(clip, prop).filter(k => Math.abs(k.t - t) >= SAME)); }
 // Turning animation on adds the first keyframe with the current value; turning it off keeps the value at t.
-function startAnimating(clip, prop, t) { return setKey(clip, prop, t, transformAt(clip, t)[prop]); }
-function stopAnimating(clip, prop, t) { return { keyframes: withTrack(clip, prop, []), value: transformAt(clip, t)[prop] }; }
+function startAnimating(clip, prop, t) { return setKey(clip, prop, t, userTransformAt(clip, t)[prop]); }
+function stopAnimating(clip, prop, t) { return { keyframes: withTrack(clip, prop, []), value: userTransformAt(clip, t)[prop] }; }
 function setEase(clip, prop, t, ease) { const k = keyAt(clip, prop, t); return k ? setKey(clip, prop, k.t, k.v, ease) : clip.keyframes; }
 // All keyframe times of the clip (any property), and the neighbours of t.
 function times(clip, prop) {
@@ -89,13 +104,13 @@ const PRESETS = {
   'zoom-in': { name: 'Zoom in here', note: 'Zooms in at the playhead and holds' },
 };
 function preset(clip, name, at) {
-  const s = clip.start, e = clip.end, len = e - s, t0 = s, base = transformAt(clip, s);
+  const s = clip.start, e = clip.end, len = e - s, t0 = s, base = userTransformAt(clip, s);
   let kf = { ...(clip.keyframes || {}) };
   const put = (p, list) => { kf = withTrack({ keyframes: kf }, p, list.map(([t, v, ease]) => ({ t: +clampT(clip, t).toFixed(4), v: clampV(p, v), ease: ease || 'smooth' }))); kf = kf || {}; };
   if (name === 'ken-burns') { put('scale', [[t0, base.scale, 'linear'], [e, base.scale * 1.15]]); put('x', [[t0, base.x - 2, 'linear'], [e, base.x + 2]]); }
   else if (name === 'slide-in') { const d = Math.min(.6, len / 2); put('x', [[t0, base.x - 100, 'out'], [t0 + d, base.x]]); put('opacity', [[t0, 0, 'out'], [t0 + d * .6, base.opacity]]); }
   else if (name === 'pop-in') { const d = Math.min(.45, len / 2); put('scale', [[t0, base.scale * .8, 'out'], [t0 + d, base.scale]]); put('opacity', [[t0, 0, 'out'], [t0 + d * .7, base.opacity]]); }
-  else if (name === 'zoom-in') { const a = clampT(clip, at ?? s), d = Math.min(1, e - a); const b = transformAt(clip, a); put('scale', [[a, b.scale], [a + d, b.scale * 1.6]]); }
+  else if (name === 'zoom-in') { const a = clampT(clip, at ?? s), d = Math.min(1, e - a); const b = userTransformAt(clip, a); put('scale', [[a, b.scale], [a + d, b.scale * 1.6]]); }
   else throw Error('Unknown animation.');
   return Object.keys(kf).length ? kf : undefined;
 }
@@ -125,8 +140,12 @@ function layerClip(layer, look = layer) {
     transform: { x: look.x ?? layer.x ?? 65, y: look.y ?? layer.y ?? 65, scale: look.scale || layer.scale || 35, opacity: look.opacity ?? 100 } };
 }
 const layerTime = (layer, time) => (+layer.sourceIn || 0) + time - layer.start;
-function layerAt(layer, time, look = layer) { const v = transformAt(layerClip(layer, look), layerTime(layer, time)); return { x: v.x, y: v.y, scale: v.scale, opacity: v.opacity }; }
+// 0.16.1: layer.motion = { x, y } (keys in layer time, offsets in % of the frame) is a follow move kept apart from the
+// layer's own keyframes, so the layer can still be placed and animated by hand while it follows.
+function layerAt(layer, time, look = layer) { const lt = layerTime(layer, time), v = transformAt(layerClip(layer, look), lt), m = layer.motion && !layer.motion.off ? layer.motion : null;
+  return { x: v.x + (m ? valueAt(m.x || [], lt) ?? 0 : 0), y: v.y + (m ? valueAt(m.y || [], lt) ?? 0 : 0), scale: v.scale, opacity: v.opacity }; }
+const layerUserAt = (layer, time, look = layer) => { const v = transformAt(layerClip(layer, look), layerTime(layer, time)); return { x: v.x, y: v.y, scale: v.scale, opacity: v.opacity }; };
 
-const api = { PROPS, DEFAULTS, LIMITS, EASES, EASE_NAMES, PRESETS, animated, valueAt, transformAt, keyAt, setKey, removeKey, startAnimating, stopAnimating, setEase, times, previous, next, moveKeys, mapTimes, preset, shift, LAYER_PROPS, layerClip, layerTime, layerAt };
+const api = { PROPS, DEFAULTS, LIMITS, EASES, EASE_NAMES, PRESETS, animated, valueAt, transformAt, userTransformAt, motionAt, layerUserAt, keyAt, setKey, removeKey, startAnimating, stopAnimating, setEase, times, previous, next, moveKeys, mapTimes, preset, shift, LAYER_PROPS, layerClip, layerTime, layerAt };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.keyframesV17 = api;
 })(typeof self !== 'undefined' ? self : this);

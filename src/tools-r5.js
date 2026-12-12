@@ -22,14 +22,19 @@
       + '<div id="r5-toolresults">';
     if (fav.length) html += '<section class="r5-toolgroup"><div class="v-sectionhead"><h2>' + ic('star') + ' Favourites</h2></div>' + cards(fav, true) + '</section>';
     if (rec.length) html += '<section class="r5-toolgroup"><div class="v-sectionhead"><h2>' + ic('history') + ' Recent</h2></div>' + cards(rec, true) + '</section>';
-    let section = '';
+    /* 0.17: one page for every tool: category chips and a search instead of sidebar categories */
+    const chip = window.__toolsChipV17 || 'all';
+    html = html.replace('<div id="r5-toolresults">', '<div class="v17-toolbar"><input type="search" id="v17-toolsearch" placeholder="Search tools" aria-label="Search tools" autocomplete="off" spellcheck="false"><div class="v17-chips" role="tablist" aria-label="Tool groups"><button type="button" role="tab" data-v17-chip="all" class="' + (chip === 'all' ? 'on' : '') + '">All</button>' + R().groups.map(g => '<button type="button" role="tab" data-v17-chip="' + g.id + '" class="' + (chip === g.id ? 'on' : '') + '">' + ic(g.icon) + esc(g.name) + '</button>').join('') + '</div></div><div id="r5-toolresults">');
     for (const g of R().groups) {
-      const all = R().list.filter(t => R().inGroup(t, g.id) && t.group === g.id);
-      if (g.section !== section) { section = g.section; html += '<h2 class="r5-toolsection">' + esc(section) + '</h2>'; }
-      html += '<section class="r5-toolgroup"><div class="v-sectionhead"><h2>' + ic(g.icon) + ' ' + esc(g.name) + ' <span class="v-muted">' + R().list.filter(t => R().inGroup(t, g.id)).length + '</span></h2><button class="v-button quiet" data-route-r5="' + g.id + '" aria-label="See all ' + esc(g.name) + ' tools">See all</button></div>' + cards(all, true) + '</section>';
+      if (chip !== 'all' && chip !== g.id) continue;
+      const all = R().list.filter(t => R().inGroup(t, g.id) && t.group === g.id && !t.hidden);
+      html += '<section class="r5-toolgroup" data-v17-group="' + g.id + '"><div class="v-sectionhead"><h2>' + ic(g.icon) + ' ' + esc(g.name) + ' <span class="v-muted">' + all.length + '</span></h2></div>' + cards(all) + '</section>';
     }
     content.innerHTML = html + '</div>';
     icons();
+    content.querySelectorAll('[data-v17-chip]').forEach(b => b.onclick = () => { window.__toolsChipV17 = b.dataset.v17Chip; allTools(content); });
+    const box = content.querySelector('#v17-toolsearch');
+    if (box) box.oninput = () => { const t = box.value.trim().toLowerCase(); content.querySelectorAll('#r5-toolresults .r5-toolcard').forEach(c => { c.hidden = !!t && !c.textContent.toLowerCase().includes(t); }); content.querySelectorAll('#r5-toolresults section').forEach(sec => { sec.hidden = !!t && ![...sec.querySelectorAll('.r5-toolcard')].some(c => !c.hidden); }); };
   }
 
   // ---------- ⌘K ----------

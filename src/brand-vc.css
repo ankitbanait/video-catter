@@ -750,3 +750,81 @@
 /* 0.15.4: exported frames have square corners. The preview's 6 px rounding was drawn into every export, which shows as
    rounded corners on Windows, where frames are drawn at 2-3x density. */
 html.export-view #visor-app#visor-app #vv-editor .ed-canvas, html.export-view #visor-app#visor-app #vv-editor #ed-screen { border-radius: 0 !important; }
+/* 0.17: All tools page: search and category chips */
+#visor-app .v17-toolbar{display:flex;flex-direction:column;gap:12px;margin:4px 0 18px}
+#visor-app .v17-toolbar input[type=search]{max-width:420px;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--vc-line,var(--v-border));background:var(--vc-panel,var(--v-panel));color:inherit;font:inherit}
+#visor-app .v17-chips{display:flex;flex-wrap:wrap;gap:8px}
+#visor-app .v17-chips button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--vc-line,var(--v-border));background:transparent;color:var(--v-sub);font:inherit;font-size:13px;cursor:pointer}
+#visor-app .v17-chips button svg{width:15px;height:15px}
+#visor-app .v17-chips button.on{background:var(--vc-action,#2B4BD3);border-color:var(--vc-action,#2B4BD3);color:#fff}
+#visor-app .v17-chips button:focus-visible{outline:2px solid var(--vc-pink,#F72F8E);outline-offset:2px}
+/* 0.17: My sound library */
+#visor-app .v17-folders{list-style:none;padding:0;margin:8px 0 14px;display:flex;flex-direction:column;gap:8px}
+#visor-app .v17-folders li{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--vc-line,var(--v-border));border-radius:10px;padding:10px 12px}
+#visor-app .v17-folders li>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+#visor-app .v17-folders li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#visor-app .v17-warn{color:#e5484d}
+#visor-app .v17-prog{display:flex;align-items:center;gap:10px;margin:8px 0}
+#visor-app .v17-prog .j-bar{flex:1;height:6px;border-radius:3px;background:var(--vc-line,#333);overflow:hidden}
+#visor-app .v17-prog .j-bar i{display:block;height:100%;width:0;background:var(--vc-action,#2B4BD3)}
+#visor-app .v17-libtabs{display:flex;gap:6px;margin-bottom:12px}
+#visor-app .v17-libtabs button{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--vc-line,var(--v-border));background:transparent;color:inherit;font:inherit;cursor:pointer}
+#visor-app .v17-libtabs button[aria-selected=true]{background:var(--vc-action,#2B4BD3);border-color:var(--vc-action,#2B4BD3);color:#fff}
+#visor-app .v17-libbar{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+#visor-app .v17-sounds{list-style:none;padding:0;margin:0;max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:2px}
+#visor-app .v17-sounds li{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:4px 6px;border-radius:8px}
+#visor-app .v17-sounds li:hover{background:var(--v-soft,#ffffff0d)}
+#visor-app .v17-sname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#visor-app .v17-empty{padding:20px 0;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+#vv-editor .v17-sfxbox{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
+#vv-editor .v17-sfxopts{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12px}
+/* 0.17: Tools you connect */
+#visor-app .v17-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:12px 0}
+#visor-app .v17-tool{border:1px solid var(--vc-line,var(--v-border));border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+#visor-app .v17-tool.on{border-color:var(--vc-action,#2B4BD3)}
+#visor-app .v17-tool header{display:flex;justify-content:space-between;align-items:center}
+#visor-app .v17-tool h3{margin:0;font-size:15px}
+#visor-app .v17-caps{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+#visor-app .v17-toolform{display:flex;flex-direction:column;gap:8px}
+.v17-needtool{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:10px;max-width:min(760px,92vw);padding:8px 10px 8px 14px;border-radius:12px;background:var(--vc-panel,#19191B);color:#f2f2f2;border:1px solid #333;box-shadow:0 10px 30px #0009;font-size:13px}
+/* 0.17: Feedback */
+#vv-editor .v17-fb-btn{display:inline-flex;align-items:center;gap:6px}
+#vv-editor .v17-fb-btn[aria-disabled=true]{opacity:.55}
+.v17-fb-need{position:fixed;right:24px;top:70px;z-index:90;max-width:340px;padding:14px;border-radius:12px;background:var(--vc-panel,#19191B);color:#f2f2f2;border:1px solid #333;box-shadow:0 10px 30px #0009;font-size:13px}
+#v17-fb{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;background:#0e0e10;color:#f2f2f2;pointer-events:none}
+#v17-fb>*{pointer-events:auto}
+#visor-app #vv-editor.v17-review .ed-main{position:fixed!important;left:16px;top:60px;right:376px;bottom:64px;z-index:86;width:auto!important;height:auto!important;max-width:none!important;margin:0!important;display:flex;flex-direction:column;justify-content:center;background:transparent}
+#visor-app #vv-editor.v17-review .ed-main>:not(.ed-canvas):not(.ed-transport){display:none!important}
+#v17-fb .v17-fb-head{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #2a2a2e}
+#v17-fb .v17-fb-head h2{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}
+#v17-fb .v-grow{flex:1}
+#v17-fb .v17-fb-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px}
+#v17-fb .v17-fb-stage{display:flex;flex-direction:column;justify-content:flex-end;min-width:0;min-height:0;padding:0 16px 16px;gap:10px;pointer-events:none}
+#v17-fb .v17-fb-stage>*{pointer-events:auto}
+#v17-fb .v17-fb-player{display:none}
+#visor-app #vv-editor #ed-canvas>svg.v17-fb-draw{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;z-index:40;pointer-events:none}
+#visor-app #vv-editor #ed-canvas>svg.v17-fb-draw.on{pointer-events:auto;cursor:crosshair}
+#v17-fb .v17-fb-strip{position:relative;height:34px;border-radius:8px;background:#1b1b1f;border:1px solid #2a2a2e}
+#v17-fb .v17-fb-track{position:absolute;inset:0}
+#v17-fb .v17-fb-mark{position:absolute;top:6px;height:20px;min-width:8px;transform:translateX(-4px);border:0;border-radius:5px;background:#F72F8E;cursor:pointer;padding:0}
+#v17-fb .v17-fb-mark.done,#v17-fb .v17-fb-mark.answered{background:#51B8A6}
+#v17-fb .v17-fb-head-line{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none}
+#v17-fb .v17-fb-side{border-left:1px solid #2a2a2e;display:flex;flex-direction:column;min-height:0;background:#141417}
+#v17-fb .v17-fb-new{padding:14px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid #2a2a2e}
+#v17-fb .v17-fb-new textarea{width:100%;resize:vertical}
+#v17-fb .v17-fb-time{font-variant-numeric:tabular-nums;background:#232328;border:0;color:#f2f2f2;border-radius:6px;padding:3px 8px;font:inherit;font-size:12px;cursor:pointer}
+#v17-fb .v17-fb-tools{display:flex;gap:4px}
+#v17-fb .v17-fb-tools .active{background:#2B4BD3;color:#fff}
+#v17-fb .v-button[aria-pressed=true]{background:#2B4BD3;color:#fff}
+#v17-fb .v17-fb-list{list-style:none;margin:0;padding:8px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:6px}
+#v17-fb .v17-fb-list li{border:1px solid #2a2a2e;border-radius:10px;padding:10px;font-size:13px}
+#v17-fb .v17-fb-list li.now{border-color:#F72F8E}
+#v17-fb .v17-fb-list li.done,#v17-fb .v17-fb-list li.answered{opacity:.7}
+#v17-fb .v17-fb-list p{margin:6px 0 0}
+#v17-fb .v17-fb-reply{color:#9fe3d6}
+#v17-fb .v17-fb-state{font-size:11px;color:#aaa}
+#v17-fb .v17-fb-acts{margin-top:6px;gap:4px}
+#v17-fb .v17-fb-empty{color:#999;border-style:dashed!important}
+#v17-fb .v17-fb-foot{padding:12px 14px;border-top:1px solid #2a2a2e;display:flex;flex-direction:column;gap:8px}
+#v17-fb .v17-fb-foot .v-button{justify-content:center}
+#v17-fb .v-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}

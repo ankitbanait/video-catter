@@ -151,3 +151,72 @@
 #visor-app .j-packs { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
 #visor-app .j-packs li { display: flex; align-items: center; gap: 10px; }
 #visor-app .j-packs li .v-muted { flex: 1; }
+/* 0.17: Styles with storyboard. Inputs on the left in numbered groups, a fixed summary panel on the right. */
+#visor-app .j17-ask { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; align-items: start; }
+#visor-app .j17-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+#visor-app .j17-group { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--v-panel); padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+#visor-app .j17-group h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 10px; }
+#visor-app .j17-group h3 b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--vc-action, #2B4BD3); color: #fff; font-size: 12px; }
+#visor-app .j17-side { position: sticky; top: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--v-panel); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+#visor-app .j17-side h3 { margin: 4px 0 0; font-size: 15px; }
+#visor-app .j17-prev { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; background: #1d1b19; }
+#visor-app .j17-sum { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
+#visor-app .j17-sum dt { color: var(--v-sub); }
+#visor-app .j17-sum dd { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#visor-app .j17-go { width: 100%; justify-content: center; height: 42px; }
+@media (max-width: 900px) { #visor-app .j17-ask { grid-template-columns: 1fr; } #visor-app .j17-side { position: static; } }
+#visor-app .j17-board .j17-boardhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#visor-app .j17-comment { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+#visor-app .j17-comment textarea, #visor-app .j17-filmnote textarea { resize: vertical; min-height: 34px; }
+#visor-app .j17-remember { font-size: 12px; color: var(--v-sub); display: flex; gap: 6px; align-items: center; }
+#visor-app .j17-filmnote { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 14px; font-size: 13px; }
+#visor-app .j-shot.j17-changed { box-shadow: inset 3px 0 0 var(--vc-pink, #F72F8E); }
+#visor-app .j-shot.j17-changed .j-shotno::after { content: "changed"; display: block; font-size: 10px; color: var(--vc-pink, #F72F8E); }
+#visor-app .j17-replies { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: 13px; }
+#visor-app .j17-replies ul { margin: 6px 0 0; padding-left: 18px; }
+#visor-app .j17-lessons { margin-top: 10px; font-size: 13px; width: 100%; }
+#visor-app .j17-lessons summary { cursor: pointer; display: inline-flex; gap: 6px; align-items: center; color: var(--v-sub); }
+#visor-app .j17-lessons summary svg { width: 15px; height: 15px; }
+#visor-app .j17-lessons ul { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 4px; }
+#visor-app .j17-lessons li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#visor-app .j17-lessons .v-row { margin-top: 6px; flex-wrap: nowrap; }
+#visor-app .j17-lessons input { flex: 1; min-width: 0; }
+#visor-app .j-actions { flex-wrap: wrap; }
+/* Podcast style edit poster, drawn: the style's palette and fonts, no footage */
+#visor-app .j17-poster.pod { background: #F5EBD6; }
+#visor-app .j17-poster.pod .j17-p-bg { position: absolute; inset: 0; background: radial-gradient(circle at 70% 30%, #51B8A6 0 22%, transparent 23%), linear-gradient(160deg, #0B626B 0 55%, #162B36 55%); opacity: .95; }
+#visor-app .j17-poster.pod .j17-p-card { position: absolute; left: 9%; top: 16%; background: #F5EBD6; color: #162B36; padding: 10px 16px 12px; border-radius: 10px; border: 2px dashed #0B626B; box-shadow: 6px 6px 0 #6E214B; transform: rotate(-3deg); }
+#visor-app .j17-poster.pod .j17-p-card b { display: block; font: 400 34px/1 'Lilita One', sans-serif; color: #0B626B; }
+#visor-app .j17-poster.pod .j17-p-card span { font: 500 13px 'Inter', sans-serif; }
+#visor-app .j17-poster.pod .j17-p-label { position: absolute; right: 8%; top: 52%; background: #F58D8D; color: #162B36; padding: 6px 12px; border-radius: 6px; box-shadow: 4px 4px 0 #162B36; transform: rotate(2deg); }
+#visor-app .j17-poster.pod .j17-p-label i { font: 400 15px 'Lilita One', sans-serif; font-style: normal; letter-spacing: .04em; }
+#visor-app .j17-poster.pod .j17-p-cap { position: absolute; left: 0; right: 0; bottom: 9%; text-align: center; font: 400 22px 'Patrick Hand', 'Inter', sans-serif; color: #F5EBD6; }
+#visor-app .j17-poster.pod .j17-p-cap u { text-decoration-color: #F58D8D; text-decoration-thickness: 3px; }
+/* 0.17: Podcast style edit */
+#visor-app .p17-files { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#visor-app .p17-file { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: 10px; }
+#visor-app .p17-file span { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#visor-app .p17-file em { color: var(--v-muted, #999); font-style: normal; font-variant-numeric: tabular-nums; }
+#visor-app .p17-mini { position: relative; height: 150px; border-radius: 12px; overflow: hidden; }
+#visor-app .p17-frames { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+#visor-app .p17-frame { display: grid; grid-template-columns: 150px minmax(0, 1fr) 240px; gap: 16px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-lg, 14px); background: var(--v-panel); }
+#visor-app .p17-frame.changed { border-color: var(--vc-action, #2B4BD3); }
+#visor-app .p17-pic { position: relative; aspect-ratio: 9 / 16; border-radius: 10px; overflow: hidden; background: #0b0b0c; align-self: start; }
+#visor-app .p17-still { width: 100%; height: 100%; object-fit: cover; display: block; }
+#visor-app .p17-over { position: absolute; left: 8%; right: 8%; top: 18%; padding: 6px 8px; background: #F1E9D2; color: #1d2a33; border: 1.5px dashed #6b4a5a; box-shadow: 3px 3px 0 #6b4a5a; transform: rotate(-1.5deg); font-family: 'Lilita One', sans-serif; text-align: center; line-height: 1.05; }
+#visor-app .p17-over b { display: block; font-size: 15px; font-weight: 400; }
+#visor-app .p17-over span { display: block; font: 600 9px/1.2 Inter, sans-serif; letter-spacing: .04em; margin-top: 3px; }
+#visor-app .p17-over.cover { inset: 0; display: grid; place-content: center; background: #2f6f6d; color: #F1E9D2; border: 0; box-shadow: none; transform: none; }
+#visor-app .p17-t { position: absolute; left: 6px; bottom: 6px; padding: 2px 6px; border-radius: 6px; background: #000a; color: #fff; font-size: 11px; font-variant-numeric: tabular-nums; }
+#visor-app .p17-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#visor-app .p17-body .v-grow { flex: 1; }
+#visor-app .p17-line { margin: 0; font-size: 14px; }
+#visor-app .p17-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; align-items: end; }
+#visor-app .p17-note { display: flex; flex-direction: column; gap: 6px; }
+#visor-app .p17-problems { border: 1px solid #8a6a1f; background: #2a2210; border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
+#visor-app .p17-problems h4, #visor-app .j17-replies h4 { margin: 0 0 4px; display: flex; gap: 6px; align-items: center; font-size: 13px; }
+#visor-app .p17-problems ul { margin: 0; padding-left: 18px; font-size: 13px; }
+@media (max-width: 1100px) { #visor-app .p17-frame { grid-template-columns: 120px minmax(0, 1fr); } #visor-app .p17-note { grid-column: 1 / -1; } }
+#visor-app .p17-grid .p17-wide { grid-row: span 2; }
+#visor-app .p17-grid .j-check { align-self: center; }
+#visor-app .j-link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }

@@ -209,3 +209,46 @@ body #vv-editor .v15-cap:is(#v15z,[data-cs]).v15-cap-thumb{font-size:12.5px;whit
 #visor-app .v155-location{margin-top:12px}
 #visor-app .v155-loc-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 #visor-app .v155-path{word-break:break-all;margin:2px 0 0}
+
+/* 0.16.1: slip preview (first and last frame) */
+.v161-slip-peek{position:fixed;z-index:60;display:flex;gap:6px;padding:6px;border-radius:10px;background:var(--vc-panel,#19191B);border:1px solid var(--vc-line,#333);box-shadow:0 8px 24px #0008;pointer-events:none}
+.v161-slip-peek figure{margin:0;display:grid;gap:3px}
+.v161-slip-peek video{width:150px;height:110px;object-fit:contain;background:#000;border-radius:6px}
+.v161-slip-peek figcaption{font-size:11px;opacity:.75;text-align:center}
+
+/* 0.16.1: favourite star next to each font */
+.v161-fontline{display:flex;align-items:stretch}
+.v161-fontline .v155-fontrow{flex:1;min-width:0}
+.v161-fontstar{flex:none;width:30px;border:0;background:none;color:inherit;opacity:.35;cursor:pointer;font-size:14px}
+.v161-fontline:hover .v161-fontstar,.v161-fontstar.on{opacity:1}
+.v161-fontstar.on{color:var(--vc-pink,#F72F8E)}
+/* 0.16.1: beat ticks over the waveform run its full height, faintly */
+#vv-editor .v161-wavebeats{z-index:2}
+#vv-editor .v161-wavebeats i{top:0;bottom:0;height:auto;opacity:.35}
+#vv-editor .v161-wavebeats i.down{height:auto;opacity:.7}
+/* 0.16.1: head lock switch and the lost-head line */
+#vv-editor .v161-hl-on{display:flex;align-items:center;gap:8px;font-weight:600}
+#vv-editor .v161-hl-lost{font-size:12px;opacity:.8;margin:6px 0}
+#vv-editor .v161-hl-lost button{margin-left:6px}
+/* 0.16.1: a locked clip or layer */
+#vv-editor .vt-block.v161-locked{outline:1px dashed rgb(241 233 210 / 45%);outline-offset:-2px}
+#vv-editor .vt-block.v161-locked::after{content:'';position:absolute;right:4px;top:3px;width:9px;height:9px;border-radius:2px;background:rgb(241 233 210 / 70%);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
+/* 0.16.1: text kits in Elements > Titles */
+#vv-editor .v161-kits{margin-top:14px;display:grid;gap:8px}
+#vv-editor .v161-kits h4{margin:0;font-size:12px;opacity:.7;font-weight:600}
+#vv-editor .v161-kitlist{display:flex;flex-wrap:wrap;gap:6px}
+#vv-editor .v161-kit{display:inline-flex;border:1px solid var(--vc-line,#333);border-radius:8px;overflow:hidden}
+#vv-editor .v161-kit button{border:0;background:none;color:inherit;padding:5px 8px;cursor:pointer}
+#vv-editor .v161-kit button:hover{background:rgb(241 233 210 / 8%)}
+#vv-editor .v161-kit small{opacity:.55;margin-left:4px}
+#vv-editor .v161-kitdel{opacity:.6;border-left:1px solid var(--vc-line,#333)!important}
+/* 0.16.1 (A4): what the assistant's current pass changed, with one Undo for all of it */
+#v161-pass,#v161-folder{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:10px;max-width:min(760px,92vw);padding:8px 10px 8px 14px;border-radius:12px;background:var(--vc-panel,#19191B);border:1px solid var(--vc-line,#333);box-shadow:0 10px 30px #0009;font-size:13px}
+#v161-pass .v161-pass-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v161-pass button{border:1px solid var(--vc-line,#333);background:none;color:inherit;border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+#v161-pass #v161-pass-undo{background:var(--vc-action,#2B4BD3);border-color:transparent;color:#fff}
+#v161-pass #v161-pass-x{border:0;opacity:.6;padding:5px 6px}
+.v161-snaps{display:grid;gap:8px}
+.v161-snap{display:flex;align-items:center;gap:8px}
+.v161-snap span{flex:1;display:grid}
+.v161-snap small{opacity:.6}

@@ -17,13 +17,30 @@ const stateOf=p=>p.state?.clips?p.state:D.blank(E().blank());
 // kept (20 steps) so undo_last_edit or "Undo AI edit" in Projects can put it back. The change is worked out
 // first, so a refused request leaves nothing behind.
 function edit(id,label,change){
- const source=project(id),before=stateOf(source),{state,info}=D.apply(before,change);
+ const source=project(id),before=stateOf(source),{state,info}=D.apply(before,x=>{const r=change(x);try{N().snapFrames(before,x,window.exportFpsV15?.(x,'Automatic')||30);}catch{}return r;});
  // 0.15.5 (A3): anything on a locked track stays exactly as it was. (A4): the editor says what changed.
  N().guardLocks(before,state);const changed=N().changeList(before,state);
  W().update(source.id,state,label);
- if(source.active&&changed.length)try{const m='Assistant: '+changed.join(', ')+'.',st=$('#ed-status');if(st)st.textContent=m;S().notify?.(m);}catch{}
+ if(changed.length)passV161(source.id,before,state,changed,label);
  return{project_id:source.id,...info,...(changed.length?{changed}:{}),duration:Math.round(D.duration(state)*100)/100};
 }
+// 0.16.1 (A4): an assistant pass is the run of its edits to one project with nothing changed by hand in between
+// (and less than five minutes apart). The editor shows what the whole pass changed, with one Undo for all of it;
+// undo_last_edit with whole_pass does the same.
+let pass=null;
+const passKey=st=>{const x={...st};for(const k of ['time','selected','panel','active','zoomLevel','scroll'])delete x[k];return JSON.stringify(x);};
+function passV161(id,before,state,changed,label){
+ const now=Date.now();if(!pass||pass.project!==id||now-pass.last>300000||pass.after!==passKey(before))pass={project:id,before:D.clone(before),edits:0,changes:[]};
+ pass.last=now;pass.after=passKey(state);pass.edits++;for(const c of changed)if(!pass.changes.includes(c))pass.changes.push(c);pass.label=label;passBarV161();}
+function undoPassV161(id){if(!pass||pass.project!==id)D.fail('There is no assistant pass to undo in this project.');const p=project(id),cur=stateOf(p);
+ if(passKey(cur)!==pass.after)D.fail('The project was changed by hand after the assistant\'s last edit, so the pass can\'t be undone as one step. Use undo_last_edit.');
+ const st=D.clone(pass.before),n=pass.edits;W().update(id,st,'Assistant pass undone');pass=null;passBarV161();return{project_id:id,undone_edits:n,duration:Math.round(D.duration(st)*100)/100};}
+function passBarV161(){let bar=$('#v161-pass');const active=pass&&W().active()===pass.project&&W().route?.()==='editor';
+ if(!active){bar?.remove();return;}
+ if(!bar){bar=document.createElement('div');bar.id='v161-pass';bar.setAttribute('role','status');document.body.append(bar);const t=setInterval(()=>{if(!bar.isConnected||!pass||W().active()!==pass.project||W().route?.()!=='editor'){clearInterval(t);bar.remove();}},1500);}
+ const list=pass.changes.slice(-6);bar.innerHTML='<span class="v161-pass-t"><b>Assistant</b> '+esc(pass.edits+' edit'+(pass.edits===1?'':'s'))+': '+esc(list.join(', '))+(pass.changes.length>list.length?', …':'')+'</span><button type="button" id="v161-pass-undo">Undo this pass</button><button type="button" id="v161-pass-x" aria-label="Hide">×</button>';
+ bar.querySelector('#v161-pass-undo').onclick=()=>{try{const r=undoPassV161(pass.project);S().notify?.('Undid '+r.undone_edits+' assistant edit'+(r.undone_edits===1?'':'s')+'. Undo in the editor brings them back.');}catch(e){S().notify?.(plain(e));}};
+ bar.querySelector('#v161-pass-x').onclick=()=>bar.remove();}
 // Speech recognition results are kept per media file for this session, so reading a transcript never has
 // to change a project that is not the assistant's own.
 const heard=new Map();
@@ -37,9 +54,10 @@ async function transcribe(state){
 const lucideHas=name=>{const set=window.lucide?.icons;if(!set)return D.ICONS.includes(name);const key=name.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join('');return !!set[key]||!!window.lucide.allNames?.includes(key)||D.ICONS.includes(name);};
 let library=null;const tracks=async()=>library||(library=await native.library());
 
+const draftsV161=[];
 const commands={
  list_projects(){return{projects:W().list().map(p=>{const s=stateOf(p);return{project_id:p.id,name:p.name,ai_draft:p.ai,duration:Math.round(D.duration(s)*100)/100,canvas:D.shapeName(s.ratio),clips:s.clips.filter(c=>c.asset!=='blank').length,...(p.updated?{edited:new Date(p.updated).toISOString()}:{}),...(p.active?{open_in_editor:true}:{})};})};},
- get_project(a){const p=project(a.project_id);return N().read(stateOf(p),p,a.detail||'normal');},
+ get_project(a){const p=project(a.project_id),r=N().read(stateOf(p),p,a.detail||'normal');/* 0.16.1 (M7): only the parts asked for */if(!a.fields?.length)return r;const out={project_id:p.id};for(const k of a.fields)if(k in r)out[k]=r[k];const missing=a.fields.filter(k=>!(k in r));if(missing.length)out.unknown_fields={asked:missing,available:Object.keys(r)};return out;},
  _state(a){const p=project(a.project_id),s=stateOf(p);if(!s.clips.some(c=>c.asset!=='blank'))D.fail('This project has no footage yet.');if(a.time>D.duration(s)+.05)D.fail(`The video is only ${Math.round(D.duration(s)*100)/100} s long.`);return{state:{...s,transcript:linesFor(s)},name:p.name,speed:Number(s.speed)||1};},
  async get_transcript(a){
   let p=project(a.project_id),s=stateOf(p),note;
@@ -56,8 +74,10 @@ const commands={
  create_draft(a){
   const prefs=S().settings()||{},{state,info}=D.create(E().blank(),a.assets,{canvas:a.canvas,preferredRatio:prefs.canvas});
   if(['en','hi'].includes(prefs.captionLanguage))state.captionLanguage={language:prefs.captionLanguage,script:'original'};
-  const id=W().create({name:a.name,state,ai:true});
-  return{project_id:id,...info,...D.summary(state,{id,name:a.name,ai:true}),note:'The draft is in Video Catter under Projects, tagged AI draft. The person can open it there and keep editing.'};
+  /* 0.16.1 (one-project rule): a draft made by an assistant in the last 3 hours that still exists is named in the answer */
+  const earlier=draftsV161.filter(d=>Date.now()-d.at<3*3600e3&&W().list().some(p=>p.id===d.id));
+  const id=W().create({name:a.name,state,ai:true,...(a.style?{style:a.style}:{})});draftsV161.push({id,name:a.name,at:Date.now()});
+  return{project_id:id,...info,...D.summary(state,{id,name:a.name,ai:true}),note:'The draft is in Video Catter under Projects, tagged AI draft. The person can open it there and keep editing.',...(earlier.length?{reminder:`You already made ${earlier.map(d=>'"'+d.name+'" ('+d.id+')').join(', ')} recently. Keep working in one project unless the person asked for a new one: edit it in place, use build_timeline with replace to start its timeline over, and save_snapshot to keep versions. If this new draft was not asked for, tell the person.`}:{})};
  },
  // A draft prepared for "Draft with AI" that the person decided not to send.
  _discard(a){const p=project(a.project_id);if(!p.ai)D.fail('Only AI drafts can be discarded this way.');return{removed:W().remove(p.id)};},
@@ -105,10 +125,37 @@ const CHANGES={
  set_keyframes:(s,a)=>N().setKeyframes(s,a),clear_keyframes:(s,a)=>N().clearKeyframes(s,a.clip_id),add_text:(s,a)=>N().addText(s,a),update_elements:(s,a)=>N().updateElements(s,a.changes),
  add_audio_clip:(s,a)=>N().addAudioClip(s,a),set_audio_clip:(s,a)=>N().setAudioClip(s,a),cut_to_beats:(s,a)=>N().cutToBeats(s,a),
  add_effect:(s,a)=>N().addEffect(s,a),set_effect:(s,a)=>N().setEffect(s,a),add_mask:(s,a)=>N().addMask(s,a),set_mask:(s,a)=>N().setMask(s,a),fix_captions:(s,a)=>N().fixCaptions(s,a.replacements),
+ set_layer_keyframes:(s,a)=>N().setLayerKeyframes(s,a),set_clips:(s,a)=>N().setClips(s,a),set_transitions:(s,a)=>N().setTransitions(s,a),replace_clip:(s,a)=>N().replaceClip(s,a),build_timeline:(s,a)=>N().buildTimeline(s,a),set_caption_timing:(s,a)=>N().captionTiming(s,a),
  set_mix:(s,a)=>N().setMix(s,a),add_note:(s,a)=>N().addNote(s,a),answer_note:(s,a)=>N().answerNote(s,a),add_overlay:(s,a)=>N().addOverlay(s,a),set_overlay:(s,a)=>N().setOverlay(s,a),style_captions:(s,a)=>N().captions(s,a)
 };
-const LABELS={cut_to_beats:'Cut to the beat',set_clip:'Clip changed',split_clip:'Clip split',delete_clips:'Clips deleted',insert_clip:'Clip inserted',set_keyframes:'Clip animated',clear_keyframes:'Clip animation removed',add_text:'Text added',update_elements:'Text changed',add_audio_clip:'Sound added',set_audio_clip:'Sound changed',add_effect:'Effect added',set_effect:'Effect changed',add_mask:'Mask added',set_mask:'Mask changed',fix_captions:'Captions corrected',set_mix:'Sound mix changed',add_overlay:'Video layer added',set_overlay:'Video layer changed',add_note:'Note added',answer_note:'Note answered'};
+const LABELS={set_layer_keyframes:'Video layer animated',set_clips:'Clips changed',set_transitions:'Transitions set',replace_clip:'Clip replaced',build_timeline:'Timeline built',set_caption_timing:'Caption timing changed',cut_to_beats:'Cut to the beat',set_clip:'Clip changed',split_clip:'Clip split',delete_clips:'Clips deleted',insert_clip:'Clip inserted',set_keyframes:'Clip animated',clear_keyframes:'Clip animation removed',add_text:'Text added',update_elements:'Text changed',add_audio_clip:'Sound added',set_audio_clip:'Sound changed',add_effect:'Effect added',set_effect:'Effect changed',add_mask:'Mask added',set_mask:'Mask changed',fix_captions:'Captions corrected',set_mix:'Sound mix changed',add_overlay:'Video layer added',set_overlay:'Video layer changed',add_note:'Note added',answer_note:'Note answered'};
 for(const [name,label] of Object.entries(LABELS))commands[name]=a=>edit(a.project_id,label,s=>CHANGES[name](s,a));
+// 0.16.1 (M1): add_text and update_elements also say how many lines the text takes and whether it fits the frame.
+// Measured with the text's own font in this window (the same fonts the editor draws with), as the editor lays out a
+// title: size in cqw (portrait / 3, landscape / 6), padding 2.5 cqw by 1.5 cqw, line height 1.15. An estimate:
+// templates with extra decoration can differ by a little.
+let fitCanvasV161=null;
+function textFitV161(s,e){
+ if(!e||e.kind==='icon'||!String(e.text||'').trim())return null;
+ const [rw,rh]=String(s.ratio||'16/9').split('/').map(Number),portrait=rw/rh<1,W=1000,H=W*rh/rw,px=(+e.size||40)*10/(portrait?3:6),pad=25,inner=(+e.width||80)/100*W-2*pad;
+ const c=(fitCanvasV161||(fitCanvasV161=document.createElement('canvas'))).getContext('2d');c.font=(+e.weight||700)+' '+px+'px "'+String(e.font||'DM Sans').replace(/"/g,'')+'", "DM Sans", sans-serif';
+ const text=e.upper?String(e.text).toUpperCase():String(e.text);let lines=0,widest=0,tooWide=false;
+ for(const para of text.split('\n')){let line='';for(const w of para.split(/\s+/).filter(Boolean)){const t=line?line+' '+w:w;if(c.measureText(t).width<=inner||!line)line=t;else{lines++;widest=Math.max(widest,c.measureText(line).width);line=w;}if(c.measureText(w).width>inner)tooWide=true;}lines++;widest=Math.max(widest,c.measureText(line).width);}
+ const h=lines*px*1.15+30,x=+e.x||50,y=+e.y||50,hw=(+e.width||80)/2,hh=h/H*50,problems=[];
+ if(tooWide)problems.push('a word is wider than the text box');
+ if(x-hw<0||x+hw>100)problems.push('the box runs past the side of the frame');
+ if(y-hh<0||y+hh>100)problems.push('the text runs past the '+(y-hh<0?'top':'bottom')+' of the frame ('+lines+' lines)');
+ return{lines,height_percent:Math.round(h/H*1000)/10,fits:!problems.length,...(problems.length?{overflow:problems.join('; ')}:{})};
+}
+// 0.16.1 (A10): a font the app does not have is refused with the closest names, instead of silently falling back
+function fontKnownV161(name){const want=String(name||'').trim();if(!want)return;const all=new Set((window.titleModelV11?.fonts||[]).map(f=>f[0]));try{for(const f of document.fonts)all.add(String(f.family).replace(/^["']|["']$/g,''));}catch{}
+ const hit=[...all].find(f=>f.toLowerCase()===want.toLowerCase());if(hit)return hit;
+ const dist=(a,b)=>{a=a.toLowerCase();b=b.toLowerCase();const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t;}}return d[b.length];};
+ const near=[...all].map(f=>[f,f.toLowerCase().includes(want.toLowerCase())||want.toLowerCase().includes(f.toLowerCase())?0:dist(want,f)]).sort((x,y)=>x[1]-y[1]).slice(0,3).map(x=>x[0]);
+ D.fail(`There is no font called "${want}" in Video Catter. Closest: ${near.join(', ')}. list_options lists every font; the person can add a font file in the editor with "Import a font…" in the font menu.`);}
+const withFitV161=(name,ids)=>a=>{if(name==='add_text'&&a.font)a={...a,font:fontKnownV161(a.font)};if(name==='update_elements'&&Array.isArray(a.changes))a={...a,changes:a.changes.map(c=>c.font?{...c,font:fontKnownV161(c.font)}:c)};const r=commands[name+'V161base'](a);try{const p=project(a.project_id),s=stateOf(p);for(const x of ids(r,a)){const e=(s.elements||[]).find(y=>y.id===x.element_id);const fit=textFitV161(s,e);if(fit)x.text_fit=fit;}}catch{}return r;};
+commands.add_textV161base=commands.add_text;commands.add_text=withFitV161('add_text',r=>[r]);
+commands.update_elementsV161base=commands.update_elements;commands.update_elements=withFitV161('update_elements',r=>r.updated||[]);
 // 0.15.5 (M17): sounds from the built-in library by name, and voiceovers spoken by the computer's own voices.
 const libs={};const lib=kind=>libs[kind]||(libs[kind]=native.library(kind).catch(e=>{delete libs[kind];throw e;}));
 async function findSound(name,kind){
@@ -138,12 +185,19 @@ commands.apply_edits=async a=>{
   try{results.push({action:e.action,...((found[i]?withSound(e,found[i]):x=>fn(x,e))(s)||{})});}catch(err){D.fail(`Edit ${i+1} (${e.action}) was refused, so nothing was changed: ${plain(err)}`);}}
  return{edits:results.length,results};
 });};
-commands.undo_last_edit=a=>{const p=project(a.project_id),h=W().history?.(p.id)||[];if(!h.length)D.fail('There is nothing to undo in this project.');W().restore(p.id);const s=stateOf(project(p.id));return{project_id:p.id,undone:h[0].label||'the last edit',steps_left:h.length-1,duration:Math.round(D.duration(s)*100)/100};};
+commands.undo_last_edit=a=>{if(a.whole_pass)return undoPassV161(a.project_id);const p=project(a.project_id),h=W().history?.(p.id)||[];if(!h.length)D.fail('There is nothing to undo in this project.');W().restore(p.id);const s=stateOf(project(p.id));return{project_id:p.id,undone:h[0].label||'the last edit',steps_left:h.length-1,duration:Math.round(D.duration(s)*100)/100};};
 // Beats of a sound in the project: music from set_music (no audio_id) or a sound on an audio track.
 commands.find_beats=async a=>{const p=project(a.project_id),st=stateOf(p),src=a.audio_id?{type:'audioClip',id:a.audio_id}:{type:'music'};
  const asset=src.type==='music'?st.music?.asset:(st.audioClips||[]).find(x=>x.id===a.audio_id)?.asset;if(!asset)D.fail(a.audio_id?`There is no sound with id "${a.audio_id}". get_project with detail "full" lists them.`:'This project has no music. Give audio_id of a sound on an audio track, or add music first.');
  const found=await native.beats(asset);const out=edit(a.project_id,'Beats found',x=>N().setBeats(x,src,found));const line=N().beatLine(stateOf(project(p.id))),sp=Number(st.speed)||1;
  return{...out,first_beats:line.slice(0,16).map(b=>Math.round(b.t/sp*1000)/1000),downbeats:line.filter(b=>b.down).slice(0,8).map(b=>Math.round(b.t/sp*1000)/1000)};};
+// 0.16.1 (B5): the best part of the music for the video's length (or lengths asked for); use:true starts the music there
+commands.find_best_section=async a=>{const p=project(a.project_id),st=stateOf(p),sp=Number(st.speed)||1,clip=a.audio_id?(st.audioClips||[]).find(x=>x.id===a.audio_id):null;
+ const asset=a.audio_id?clip?.asset:st.music?.asset;if(!asset)D.fail(a.audio_id?`There is no sound with id "${a.audio_id}".`:'This project has no music. Give audio_id of a sound on an audio track.');
+ const want=a.seconds==null?[Math.round(D.duration(st)*100)/100]:[].concat(a.seconds);const found=await native.songSection(asset,want);const r=n=>Math.round(n*100)/100;
+ const out={sections:found.map(f=>({seconds:f.seconds,start:r(f.start),end:r(f.end),reason:f.reason,alternates:(f.alternates||[]).map(x=>({start:r(x.start),end:r(x.end),reason:x.reason}))})),note:'Times are in the song file.'};
+ if(a.use){const f=found[0];const res=edit(p.id,'Music starts at its best part',s=>{if(a.audio_id){const x=(s.audioClips||[]).find(y=>y.id===a.audio_id);x.sourceIn=f.start;}else{s.music={...s.music,offset:f.start};}return{starts_at:r(f.start)};});return{...out,...res};}
+ return out;};
 commands.check_project=a=>{const p=project(a.project_id);return N().problems(stateOf(p),a.platform);};
 // 0.15.5 (A2) notes on the timeline
 commands.get_notes=a=>{const p=project(a.project_id);return{notes:N().notes(stateOf(p))};};
@@ -163,6 +217,42 @@ commands.footage_report=async a=>{const p=project(a.project_id),s=stateOf(p),ids
  return{files:out};};
 
 commands.list_options=()=>N().options();
+// 0.16.1 (M15): a tracking blur and a person cut-out, made by the same engines as the editor's buttons
+const clipAtV161=(s,id)=>{const real=(s.clips||[]).filter(c=>c.asset!=='blank');let off=0;for(const c of real){if(c.id===id)return{c,off};off+=c.end-c.start;}D.fail(`There is no clip with id "${id}".`);};
+commands.add_tracking_blur=async a=>{const p=project(a.project_id),s0=stateOf(p),sp=Number(s0.speed)||1,{c,off}=clipAtV161(s0,a.clip_id),asset=(s0.assets||[]).find(x=>x.id===c.asset);
+ if(asset?.kind!=='video')D.fail('Tracking blur works on video clips.');const len=(c.end-c.start)/sp,at=a.time==null?0:Math.max(0,Math.min(len-.1,+a.time||0)),t=c.start+at*sp,until=Math.min(c.end,t+120);
+ const rect={x:+a.x/100,y:+a.y/100,width:+a.width/100,height:+a.height/100};if(!(rect.width>.01&&rect.height>.01&&rect.x>=0&&rect.y>=0&&rect.x+rect.width<=1.001&&rect.y+rect.height<=1.001))D.fail('Give the box as x, y (top left), width and height in percent of the picture, inside it.');
+ const result=await native.track(asset.id,{...rect,start:t,end:until});try{S().closeModal();}catch{}
+ return edit(p.id,'Tracking blur added',s=>{const id=crypto.randomUUID(),st=off+at*sp;s.elements=s.elements||[];s.elements.push({id,kind:'tracking-blur',text:'',font:'DM Sans',size:20,colour:'#fff',x:50,y:50,width:40,start:st,end:st+(until-t),animation:'none',tracking:{...result,asset:asset.id,limitStart:t,limitEnd:until}});
+  return{element_id:id,start:Math.round(st/sp*100)/100,end:Math.round((st+until-t)/sp*100)/100,...(result.lostAt!=null?{note:'Tracking lost the region at '+Math.round(result.lostAt*100)/100+' s (footage time); after that the blur covers the last place it was seen. Check it with get_frames.'}:{})};});};
+commands.cut_out_person=async a=>{if(!['darwin','win32'].includes(native.platform))D.fail('Cut out works on Mac and Windows.');const p=project(a.project_id),s0=stateOf(p),sp=Number(s0.speed)||1;
+ let src;if(a.layer_id){const o=(s0.overlays||[]).find(x=>x.id===a.layer_id);if(!o)D.fail(`There is no video layer with id "${a.layer_id}".`);const as=(s0.assets||[]).find(x=>x.id===o.asset);if(as?.kind!=='video')D.fail('Cut out works on video.');if(as.alpha)D.fail('This layer is already cut out.');src={a:as,from:+o.sourceIn||0,to:Math.min(as.duration||Infinity,(+o.sourceIn||0)+(o.end-o.start)),layer:o.id};}
+ else{const {c,off}=clipAtV161(s0,a.clip_id),as=(s0.assets||[]).find(x=>x.id===c.asset);if(as?.kind!=='video')D.fail('Cut out works on video clips.');if(as.alpha)D.fail('This clip is already cut out.');src={a:as,from:c.start,to:c.end,at:off};}
+ const item=await native.cutout(src.a.id,src.from,src.to);try{S().closeModal();}catch{}if(!item)D.fail('The cut-out could not be made.');
+ return edit(p.id,'Person cut out',s=>{if(!s.assets.some(x=>x.id===item.id))s.assets.push(item);
+  if(src.layer){const o=s.overlays.find(x=>x.id===src.layer);o.asset=item.id;o.name=item.name;o.sourceIn=0;o.end=o.start+Math.min(o.end-o.start,item.duration||o.end-o.start);return{layer_id:o.id};}
+  s.timelineTracks=s.timelineTracks||[];let n=1;while(s.timelineTracks.some(t=>t.id==='video-'+n))n++;const trackId='video-'+n;s.timelineTracks.push({id:trackId,group:'video',name:'Video '+n,manual:true});
+  const id=crypto.randomUUID(),len=Math.min(src.to-src.from,item.duration||src.to-src.from);s.overlays=s.overlays||[];s.overlays.push({id,asset:item.id,name:item.name,start:src.at,end:Math.min(src.at+len,s.clips.filter(c=>c.asset!=='blank').reduce((n,c)=>n+c.end-c.start,0)),sourceIn:0,x:50,y:50,scale:100,trackId});
+  return{layer_id:id,note:'The cut-out person is on a new video track above the clip. Put a background (picture or video) on the main track under it, or move it with set_overlay.'};});};
+commands.set_clip_lut=a=>{let look;try{look=window.looksH.fitLut(String(a.cube_text||''),String(a.lut_name||'LUT').slice(0,60));}catch(e){D.fail('That .cube file could not be read: '+plain(e));}
+ const strength=a.strength==null?100:Math.max(0,Math.min(100,+a.strength||0));
+ return edit(a.project_id,'LUT applied',s=>{const ids=a.clip_ids||[a.clip_id];if(!ids.filter(Boolean).length)D.fail('Give clip_id or clip_ids.');const real=(s.clips||[]).filter(c=>c.asset!=='blank');const id='lut'+Date.now().toString(36);s.lutsH={...(s.lutsH||{}),[id]:look};
+  for(const cid of ids){const c=real.find(x=>x.id===cid);if(!c)D.fail(`There is no clip with id "${cid}".`);c.look={lut:id,strength};}
+  return{lut:look.name,clips:ids.length,...(look.error>6?{note:'The LUT is approximated: colours may differ by about '+look.error+' levels of 255.'}:{})};});};
+// 0.16.1 (M3): speed and freeze frame make a file first (as the editor does), then change the project
+commands.set_clip_speed=async a=>{const p=project(a.project_id),s0=stateOf(p),c=(s0.clips||[]).find(x=>x.id===a.clip_id);if(!c||c.asset==='blank')D.fail(`There is no clip with id "${a.clip_id}".`);
+ const v=Number(a.speed);if(!(v>=.1&&v<=10))D.fail('speed must be between 0.1 and 10.');if(Math.abs(v-1)<1e-3)return edit(p.id,'Clip speed',s=>N().normalSpeed(s,a.clip_id));
+ const src=c.speed?.source||{asset:c.asset,start:c.start,end:c.end},as=(s0.assets||[]).find(x=>x.id===src.asset);if(as?.kind!=='video')D.fail('Speed works on video clips.');
+ const preset={kind:'constant',value:v},item=await native.speedClip(src.asset,src.start,src.end,preset);if(!item)D.fail('The sped-up copy could not be made.');
+ return edit(p.id,'Clip speed',s=>N().speedClip(s,a.clip_id,{...item,speedOf:src.asset},preset,window.speedModelV15.mapTime));};
+commands.freeze_frame=async a=>{const p=project(a.project_id),s0=stateOf(p),c=(s0.clips||[]).find(x=>x.id===a.clip_id);if(!c||c.asset==='blank')D.fail(`There is no clip with id "${a.clip_id}".`);
+ const sp=Number(s0.speed)||1,at=c.start+Math.max(0,Math.min(c.end-c.start-.001,(Number(a.at)||0)*sp)),hold=Math.max(.2,Math.min(10,Number(a.hold)||2))*sp;if((s0.assets||[]).find(x=>x.id===c.asset)?.kind!=='video')D.fail('Freeze frame works on video clips.');
+ const still=await native.freezeFrameH(c.asset,at);return edit(p.id,'Freeze frame',s=>N().freezeClip(s,a.clip_id,at,still,hold));};
+// 0.16.1 (M10): named snapshots inside a project
+commands.save_snapshot=a=>{const p=project(a.project_id),name=W().saveSnapshot(p.id,a.name,stateOf(p));return{project_id:p.id,saved:name,snapshots:W().snapshots(p.id).map(x=>x.name)};};
+commands.list_snapshots=a=>{const p=project(a.project_id);return{project_id:p.id,snapshots:W().snapshots(p.id).map(x=>({name:x.name,saved:new Date(x.at).toISOString()}))};};
+commands.restore_snapshot=a=>{const p=project(a.project_id),snap=W().snapshot(p.id,a.name);if(!snap)D.fail(`There is no snapshot called "${a.name}". Snapshots: ${W().snapshots(p.id).map(x=>x.name).join(', ')||'none yet'}.`);
+ return edit(p.id,'Snapshot "'+a.name+'" restored',s=>{const keep=s.assets||[];for(const k of Object.keys(s))delete s[k];Object.assign(s,snap);s.assets=[...(snap.assets||[]),...keep.filter(x=>!(snap.assets||[]).some(y=>y.id===x.id))];return{restored:a.name};});};
 commands.list_fonts=async a=>{const T=window.titleModelV11,trend=window.trendingFontsV155||[],t=String(a.query||'').toLowerCase(),hit=n=>!t||n.toLowerCase().includes(t);
  let sys=[];try{sys=[...new Set((await window.queryLocalFonts?.()||[]).map(f=>f.family))].filter(n=>n&&!n.startsWith('.')).sort();}catch{}
  const tset=new Set(trend.map(f=>f[0])),app=T.fonts.filter(([k,n])=>!tset.has(k)&&n!=='Your font'),own=T.fonts.filter(([,n])=>n==='Your font').map(f=>f[0]);
@@ -172,13 +262,18 @@ commands.list_fonts=async a=>{const T=window.titleModelV11,trend=window.trending
 commands.get_selection=()=>{const id=W().active();if(!id||!E())return{open_project:null,note:'No project is open in the editor.'};const st=E().get(),sp=Number(st.speed)||1,real=st.clips.filter(c=>c.asset!=='blank'),c=real[st.selected],sel=window.visorSelectionV155?.()||[];
  return{project_id:id,name:W().name(),playhead:Math.round(st.time/sp*100)/100,selected_clip:c?{id:c.id,name:c.name}:null,selected_element:st.active||null,selection:sel};};
 // Never rejects: the main process reads {ok, result} or {ok:false, error}.
-window.visorCommands={run:async(name,args={})=>{try{if(!Object.hasOwn(commands,name))throw Error('Unknown command: '+name);return{ok:true,result:await commands[name](args)};}catch(e){return{ok:false,error:plain(e)};}},names:()=>Object.keys(commands).filter(n=>n[0]!=='_')};
+// 0.16.1 (A11): an edit sent again with the same request_id (a retry after a timeout) returns the first answer and
+// changes nothing. Kept for this session, 200 at most.
+const doneV161=new Map();
+window.visorCommands={run:async(name,args={})=>{try{if(!Object.hasOwn(commands,name))throw Error('Unknown command: '+name);
+ const rid=typeof args.request_id==='string'&&args.request_id?name+'|'+args.request_id:null;if(rid&&doneV161.has(rid))return{ok:true,result:{...doneV161.get(rid),repeated:true}};
+ const a={...args};delete a.request_id;const result=await commands[name](a);if(rid){doneV161.set(rid,result);if(doneV161.size>200)doneV161.delete(doneV161.keys().next().value);}return{ok:true,result};}catch(e){return{ok:false,error:plain(e)};}},names:()=>Object.keys(commands).filter(n=>n[0]!=='_')};
 
 // ---------------------------------------------------------------- render queue
 // One render at a time, in the background. A job holds its own copy of the project as it was when queued.
 const queue={
  jobs:[],running:null,folder:'',count:0,
- report:j=>({job_id:j.id,project:j.name,shape:j.shape,format:j.format,resolution:j.resolution,status:j.status,...(j.status==='rendering'?{percent:j.progress}:{}),...(j.path?{file:j.path}:{}),...(j.error?{problem:j.error}:{}),...(j.note&&j.status==='waiting'?{note:j.note}:{})}),
+ report:j=>({job_id:j.id,project:j.name,shape:j.shape,format:j.format,resolution:j.resolution,status:j.status,...(j.status==='rendering'?{percent:j.progress}:{}),...(j.path?{file:j.path}:{}),...(j.error?{problem:j.error}:{}),...(j.note&&(j.status==='waiting'||j.status==='done')?{note:j.note}:{})}),
  add(projectId,options={}){
   const p=project(projectId),s=stateOf(p);
   if(!s.clips.some(c=>(s.assets||[]).some(a=>a.id===c.asset&&a.url)))D.fail('This project has no footage to render.');
@@ -196,7 +291,7 @@ const queue={
    // a range only: everything outside it is cut from the job's own copy
    if(range){const cut=[];if(range[0]>.01)cut.push({start:0,end:range[0]});if(range[1]<total-.01)cut.push({start:range[1],end:total});if(cut.length)state=D.apply(state,x=>D.removeRanges(x,cut)).state;}
    const name=String(options.file_name||p.name).replace(/[\/\\:*?"<>|\u0000-\u001f]/g,' ').trim().slice(0,80)||p.name;
-   return{id:'r'+(++queue.count)+Date.now().toString(36),projectId:p.id,name,shape,format,resolution,fps:options.fps||null,still:options.still_at??null,status:'waiting',progress:0,state,added:Date.now()};
+   return{id:'r'+(++queue.count)+Date.now().toString(36),projectId:p.id,name:options.preview?name+' preview':name,shape,format,resolution:options.preview?'360p':resolution,fps:options.preview?15:options.fps||null,quality:options.preview?'standard':options.quality||'standard',still:options.still_at??null,status:'waiting',progress:0,state,added:Date.now()};
   });
   queue.jobs.push(...added);queue.draw();queue.pump();return added;
  },
@@ -205,12 +300,12 @@ const queue={
  async pump(){
   if(queue.running)return;const job=queue.jobs.find(j=>j.status==='waiting');if(!job)return;
   queue.running=job;job.status='rendering';job.progress=0;job.note='';queue.draw();
-  const s=job.state,cfg={format:job.format==='PNG'?'Frame':job.format,resolution:job.resolution==='4K'?'4K UHD':job.resolution,fps:job.fps||(window.exportFpsV15?window.exportFpsV15(s,'Automatic'):30),captions:'Burn into video',...(job.still!=null?{time:job.still*(Number(s.speed)||1)}:{})};
+  const s=job.state,cfg={format:job.format==='PNG'?'Frame':job.format,resolution:job.resolution==='4K'?'4K UHD':job.resolution,quality:job.quality||'standard',fps:job.fps||(window.exportFpsV15?window.exportFpsV15(s,'Automatic'):30),captions:'Burn into video',...(job.still!=null?{time:job.still*(Number(s.speed)||1)}:{})};
   let retry=false;
   try{
    const result=await native.exportQueued(s,cfg,job.name+(job.still!=null?'':' '+job.shape.replace(':','x')));
    if(!result?.path)throw Error('The render did not produce a file.');
-   job.status='done';job.path=result.path;job.progress=100;delete job.state;S().addJob('Video export · '+job.format+' · '+job.shape,result.path);
+   job.status='done';job.path=result.path;job.progress=100;if(result.fixed)job.note=result.fixed;delete job.state;S().addJob('Video export · '+job.format+' · '+job.shape,result.path);
   }catch(e){
    const message=plain(e);
    if(job.cancelling||/cancel/i.test(message)){job.status='cancelled';delete job.state;}
@@ -302,4 +397,9 @@ async function targetsV13(box,fail){
 window.connectorSettingsV13=connectorSettings;
 // Startup: remember the export folder for the queue and tell the main process about a saved choice.
 (async()=>{try{const folder=S().settings()?.exportFolder;if(folder)await native.setExportFolder(folder).catch(()=>{});queue.folder=(await native.connectorState()).exportFolder;}catch{}})();
+// 0.16.1 (A12): an assistant asked for media and no folder is allowed yet: offer it here, once a minute at most.
+native.onFolderNeeded?.(()=>{if(document.querySelector('#v161-folder'))return;const bar=document.createElement('div');bar.id='v161-folder';bar.className='v161-pass';bar.setAttribute('role','status');
+ bar.innerHTML='<span>Your assistant wants to use your videos. Allow the folder they are in.</span><button type="button" class="v-button primary" data-a="allow">Allow a folder…</button><button type="button" class="v-button quiet" data-a="close" aria-label="Close">Not now</button>';
+ bar.onclick=ev=>{const a=ev.target.closest('[data-a]')?.dataset.a;if(a==='allow')native.connectorAddFolder().then(r=>{if(r)bar.remove();}).catch(e=>S().notice?.(plain(e)));if(a==='close')bar.remove();};(document.querySelector('#visor-app')||document.body).append(bar);});
+window.cmdV17={commands,edit,project,stateOf};
 })();
