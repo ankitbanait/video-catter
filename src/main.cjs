@@ -326,6 +326,11 @@ event('storageClean',async(used,opts={})=>{
     results=r.calls.map(c=>({id:c.id,name:c.name,text:'Call save_frames with a frames array.',isError:true}));if(!results.length)throw Error(a.service.company+' answered without a storyboard. Try again.');}
    throw Error(a.service.company+' did not return a storyboard. Try again.');}finally{if(podAbortV17===ctl)podAbortV17=null;}});
  event('podcastAiCancel',async()=>{podAbortV17?.abort();return true;});
+ /* 0.18: Chat with AI. The whole chat and the plan so far are sent each turn with the person's own key. The AI answers in
+    words and fills the plan through two tools; the window checks every field again (src/chat-v17.js) before showing it. */
+ const chatV18=require('./ai/chat.cjs').createChat({aiAdapter:()=>aiHost.client()});
+ event('chatAi',async(req={})=>chatV18.reply(req));
+ event('chatAiCancel',async()=>chatV18.cancel());
  const reEditV17=require('./ai/reedit.cjs').createReEdit({aiAdapter:()=>aiHost.client(),execute:(...a)=>commandHost.execute(...a),catalog:require('./connector/tools.cjs'),log:connectorLog});
  event('reEdit',async(req={})=>reEditV17.run({projectId:req?.projectId,comments:req?.comments,duration:+req?.duration||0},step=>{if(win&&!win.isDestroyed())win.webContents.send('reedit-step',step);}));
  event('reEditCancel',async()=>reEditV17.cancel());

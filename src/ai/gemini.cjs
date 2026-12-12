@@ -12,9 +12,9 @@ function plainError(status, body) {
   const g = body?.error || {}, reason = (g.details || []).map(d => d.reason).filter(Boolean).join(' '), text = String(g.message || '');
   const e = Object.assign(Error('Gemini API error ' + status + ' ' + (g.status || '')), { status });
   const plain = t => Object.assign(e, { plain: t });
-  if (/API_KEY_INVALID|API key not valid|API_KEY/i.test(reason + ' ' + text) || status === 401 || g.status === 'UNAUTHENTICATED') return plain('Google did not accept this API key. Check it in Settings → Draft with AI.');
-  if (status === 403 || g.status === 'PERMISSION_DENIED') return plain('This Google key is not allowed to use that model, or the Gemini API is not switched on for its project. Choose another model in Settings → Draft with AI.');
-  if (status === 404 || g.status === 'NOT_FOUND') return plain('Google does not know that model. Press “Check key and load models” in Settings → Draft with AI and choose one from the list.');
+  if (/API_KEY_INVALID|API key not valid|API_KEY/i.test(reason + ' ' + text) || status === 401 || g.status === 'UNAUTHENTICATED') return plain('Google did not accept this API key. Check it in Settings > AI and tools.');
+  if (status === 403 || g.status === 'PERMISSION_DENIED') return plain('This Google key is not allowed to use that model, or the Gemini API is not switched on for its project. Choose another model in Settings > AI and tools.');
+  if (status === 404 || g.status === 'NOT_FOUND') return plain('Google does not know that model. Press “Check key and load models” in Settings > AI and tools and choose one from the list.');
   if (status === 429 || g.status === 'RESOURCE_EXHAUSTED') return plain(/quota|billing/i.test(text) ? 'This Google key has used up its quota. Check billing in Google AI Studio, then try again.' : 'Google is limiting requests for this key right now. Wait a minute and try again.');
   if (status === 400) return plain('Google refused the request: ' + text.slice(0, 240));
   if (status >= 500) return plain('Google is having problems right now. Try again in a few minutes.');

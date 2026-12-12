@@ -184,5 +184,6 @@
     if (a === 'redo') return redo();
     if (a === 'create') return create();
   });
-  globalThis.podcastV17 = { start() { pod = fresh(); ask(); }, state: () => pod };
+  // 0.18: Chat with AI hands over its plan (script, shape, language, name)
+  globalThis.podcastV17 = { start(pre) { pod = fresh(); if (pre && typeof pre === 'object') { if (typeof pre.script === 'string') pod.script = pre.script.slice(0, 12000); if (['9:16', '16:9'].includes(pre.shape)) pod.shape = pre.shape; if (['en', 'hi'].includes(pre.language)) pod.language = pre.language; if (typeof pre.name === 'string') pod.name = pre.name.slice(0, 80); } ask(); }, state: () => pod };
 })();

@@ -65,9 +65,12 @@
   }
 
   // ---------------------------------------------------------------- questions
-  function ask(styleId) {
+  function ask(styleId, pre) {
     const st = (cat?.styles || []).find(s => s.id === styleId); if (!st) { view.screen = 'gallery'; return gallery(); }
-    const d = st.questions || {}, voices = cat?.voices || [];
+    // 0.18: Chat with AI fills the form from its plan; the length snaps to one the style offers
+    const d = { ...(st.questions || {}) };
+    if (pre && typeof pre === 'object') { if (pre.topic) d.topic = String(pre.topic).slice(0, 200); if (pre.script) d.script = String(pre.script).slice(0, 6000); if (st.shapes?.includes(pre.shape)) d.shape = pre.shape; if (+pre.length > 0 && st.lengths?.length) d.length = st.lengths.reduce((b, l) => Math.abs(l - pre.length) < Math.abs(b - pre.length) ? l : b, st.lengths[0]); if (pre.ai) d.ai = pre.ai; }
+    const voices = cat?.voices || [];
     const radio = (name, items, val) => '<div class="j-seg" role="radiogroup">' + items.map(([v, l]) => '<label><input type="radio" name="' + name + '" value="' + esc(v) + '"' + (String(v) === String(val) ? ' checked' : '') + '><span>' + esc(l) + '</span></label>').join('') + '</div>';
     q('#v-content').innerHTML = '<div class="j-back"><button class="v-button quiet" data-j="gallery">' + ic('arrow-left') + ' Styles</button></div>' + window.nativeShell.header(esc(st.name), 'One set of questions. The defaults are filled in; change what you like.')
       + '<form class="j-form j17-ask" id="j-ask" data-style="' + st.id + '"><div class="j17-main"><section class="j17-group"><h3><b>1</b> What the film is about</h3>'
@@ -285,5 +288,5 @@
   }
   new MutationObserver(() => { const b = q('#j-settings'); if (b && !b.dataset.filled) { b.dataset.filled = '1'; settingsBox(); } }).observe(document.body, { childList: true, subtree: true });
 
-  globalThis.stylesJ = { async page() { view = { ...view, screen: 'gallery', jobId: null, editPlan: false, compare: null, version: null }; await load(); gallery(); }, refresh, state: () => ({ view, job, prog }) };
+  globalThis.stylesJ = { async openWith(styleId, pre) { await load(); view = { ...view, screen: 'ask', tab: 'Animated', jobId: null }; if (!(cat?.styles || []).some(s => s.id === styleId)) { view.screen = 'gallery'; gallery(); return false; } ask(styleId, pre); return true; }, page() { view = { ...view, screen: 'gallery', jobId: null, editPlan: false, compare: null, version: null }; return (this.loading = load().then(() => { if (view.screen === 'gallery') gallery(); })); }, refresh, state: () => ({ view, job, prog }) };
 })();

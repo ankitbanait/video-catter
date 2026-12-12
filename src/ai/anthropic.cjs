@@ -15,9 +15,9 @@ const usable = id => { const m = /^claude-(fable|mythos|opus|sonnet|haiku)-(\d+)
 function explain(e) {
   const plain = text => Object.assign(e instanceof Error ? e : Error(String(e)), { plain: text });
   if (e instanceof Anthropic.APIUserAbortError) return plain('Stopped.');
-  if (e instanceof Anthropic.AuthenticationError) return plain('Anthropic did not accept this API key. Check it in Settings → Draft with AI.');
-  if (e instanceof Anthropic.PermissionDeniedError) return plain('This Anthropic key is not allowed to use that model. Choose another model in Settings → Draft with AI.');
-  if (e instanceof Anthropic.NotFoundError) return plain('Anthropic does not know that model. Press “Check key and load models” in Settings → Draft with AI and choose one from the list.');
+  if (e instanceof Anthropic.AuthenticationError) return plain('Anthropic did not accept this API key. Check it in Settings > AI and tools.');
+  if (e instanceof Anthropic.PermissionDeniedError) return plain('This Anthropic key is not allowed to use that model. Choose another model in Settings > AI and tools.');
+  if (e instanceof Anthropic.NotFoundError) return plain('Anthropic does not know that model. Press “Check key and load models” in Settings > AI and tools and choose one from the list.');
   if (e instanceof Anthropic.RateLimitError) return plain('Anthropic is limiting requests for this key right now. Wait a minute and try again.');
   if (e instanceof Anthropic.BadRequestError) return plain('Anthropic refused the request: ' + String(e.error?.error?.message || e.message || '').slice(0, 240));
   if (e instanceof Anthropic.APIConnectionTimeoutError || e instanceof Anthropic.APIConnectionError) return plain('Anthropic could not be reached. Check your internet connection and try again.');

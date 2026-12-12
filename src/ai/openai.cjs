@@ -11,9 +11,9 @@ const usable = id => /^(gpt-|o\d)/.test(id) && !/audio|realtime|tts|transcribe|w
 function explain(e) {
   const plain = text => Object.assign(e instanceof Error ? e : Error(String(e)), { plain: text });
   if (e instanceof OpenAI.APIUserAbortError) return plain('Stopped.');
-  if (e instanceof OpenAI.AuthenticationError) return plain('OpenAI did not accept this API key. Check it in Settings → Draft with AI.');
-  if (e instanceof OpenAI.PermissionDeniedError) return plain('This OpenAI key is not allowed to use that model. Choose another model in Settings → Draft with AI.');
-  if (e instanceof OpenAI.NotFoundError) return plain('OpenAI does not know that model. Press “Check key and load models” in Settings → Draft with AI and choose one from the list.');
+  if (e instanceof OpenAI.AuthenticationError) return plain('OpenAI did not accept this API key. Check it in Settings > AI and tools.');
+  if (e instanceof OpenAI.PermissionDeniedError) return plain('This OpenAI key is not allowed to use that model. Choose another model in Settings > AI and tools.');
+  if (e instanceof OpenAI.NotFoundError) return plain('OpenAI does not know that model. Press “Check key and load models” in Settings > AI and tools and choose one from the list.');
   if (e instanceof OpenAI.RateLimitError) return plain(/quota|billing/i.test(String(e.message)) ? 'Your OpenAI account has no credit left for this key. Add credit on platform.openai.com, then try again.' : 'OpenAI is limiting requests for this key right now. Wait a minute and try again.');
   if (e instanceof OpenAI.BadRequestError) return plain('OpenAI refused the request: ' + String(e.error?.message || e.message || '').slice(0, 240));
   if (e instanceof OpenAI.APIConnectionTimeoutError || e instanceof OpenAI.APIConnectionError) return plain('OpenAI could not be reached. Check your internet connection and try again.');

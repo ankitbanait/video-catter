@@ -8,7 +8,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const plain=e=>String(e?.message||e).replace(/^Error invoking remote method '[^']+': (?:Error: )?/,'').replace(/^Error: /,'');
 const icons=()=>window.lucide?.createIcons();
 
-// ---------------------------------------------------------------- Settings → Draft with AI
+// ---------------------------------------------------------------- Settings > AI and tools
 let modelLists={};
 async function settings(message,isError){
  const box=$('#v14-ai');if(!box)return;

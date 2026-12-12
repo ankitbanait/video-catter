@@ -1,0 +1,213 @@
+/* 0.18: Chat with AI. Brainstorm a video with the person's own AI, then follow it through five stages:
+   Idea, Script, Look, Storyboard, Video. The chat is on the left, the plan fills in on the right; each stage can be
+   locked so the AI leaves it alone. The last stage hands the plan to Podcast style edit, Paper collage, the
+   person's connected video tool, or the screen recorder, and the result opens in the editor.
+   Chats are kept on this computer only (localStorage). Nothing is sent until the person presses Send. */
+(() => {
+  'use strict';
+  const KEY = 'vc-chats-v18', MAX_CHATS = 40;
+  const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const ic = n => '<i data-lucide="' + n + '" aria-hidden="true"></i>';
+  const icons = () => globalThis.lucide?.createIcons?.({ attrs: { width: 17, height: 17 } });
+  const plain = e => String(e?.message || e || '').replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+  const native = window.native, C = () => window.cmdV17;
+  const STAGES = [['idea', 'Idea', 'lightbulb'], ['script', 'Script', 'pen-line'], ['look', 'Look', 'palette'], ['storyboard', 'Storyboard', 'layout-panel-top'], ['video', 'Video', 'clapperboard']];
+  const FIELDS = { idea: ['title', 'idea', 'platform', 'length_seconds', 'shape', 'language'], script: ['script'], look: ['path'], storyboard: ['shots'] };
+  const PATHS = { footage: ['film', 'Use my footage', 'Talking head or any clips you already have'], animated: ['swatch-book', 'Animated explainer', 'Paper collage style, no footage needed'], generate: ['sparkles', 'Generate every shot', 'Made by your connected video or picture tool'], record: ['screen-share', 'I still need to record', 'Record yourself or your screen first'] };
+  const STARTERS = ['I have no idea yet. Help me find one.', 'Explain a topic in 60 seconds', 'Turn my talking-head footage into a reel', 'Promote my product or service'];
+
+  // ---------- storage ----------
+  const loadAll = () => { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter(c => c && c.id) : []; } catch { return []; } };
+  const saveAll = list => { try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX_CHATS))); } catch { status('This chat could not be saved: the browser storage is full. Delete an old chat.'); } };
+  const fresh = () => ({ id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now(), updated: Date.now(), messages: [], plan: { shots: [] }, locked: {}, shotKind: 'video', saved: false });
+  let chats = [], chat = null, busy = false, err = '', ai = null, making = null;
+  function persist() { if (!chat || !chat.messages.length && !chat.plan.idea) return; chat.updated = Date.now(); chats = [chat, ...chats.filter(c => c.id !== chat.id)]; saveAll(chats); }
+  const status = t => { const s = q('#v-status'); if (s) s.textContent = t; };
+
+  // ---------- checking what the AI sends ----------
+  const str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : undefined;
+  function clean(patch) {
+    const out = {}, p = patch && typeof patch === 'object' ? patch : {};
+    for (const [k, n] of [['title', 80], ['idea', 1200], ['platform', 60], ['script', 12000]]) { const v = str(p[k], n); if (v) out[k] = v; }
+    if (+p.length_seconds > 0) out.length_seconds = Math.round(Math.min(600, Math.max(5, +p.length_seconds)));
+    if (['9:16', '16:9', '1:1'].includes(p.shape)) out.shape = p.shape;
+    if (['en', 'hi'].includes(p.language)) out.language = p.language;
+    if (PATHS[p.path]) out.path = p.path;
+    if (Array.isArray(p.shots)) out.shots = p.shots.slice(0, 40).map(s => ({ text: str(s?.text, 400) || '', visual: str(s?.visual, 800) || '', seconds: Math.min(15, Math.max(1, +s?.seconds || 4)) })).filter(s => s.text || s.visual);
+    return out;
+  }
+  const lockedFields = () => Object.entries(FIELDS).filter(([st]) => chat.locked[st]).flatMap(([, f]) => f);
+  function stageNow() { const p = chat.plan; if (!chat.locked.idea) return 'idea'; if (!chat.locked.script) return 'script'; if (!chat.locked.look) return 'look'; if (p.path !== 'record' && !chat.locked.storyboard) return 'storyboard'; return 'video'; }
+  const fmtLen = s => !s ? '' : s < 60 ? s + ' s' : Math.floor(s / 60) + ' min' + (s % 60 ? ' ' + s % 60 + ' s' : '');
+  const words = t => String(t || '').trim().split(/\s+/).filter(Boolean).length;
+
+  // QA: a stand-in AI can be set from the debugging console (globalThis.__chatQaV18 = { reply(req) }); it never reaches the main process
+  const brain = req => globalThis.__chatQaV18 ? globalThis.__chatQaV18.reply(req) : native.chatAi(req);
+  async function aiReady() { if (globalThis.__chatQaV18) return { company: 'Test AI', model: 'stand-in' }; try { const s = await native.aiState(); const sv = (s.services || []).find(x => x.id === s.provider); return sv && sv.saved && sv.model ? { company: sv.company || sv.name, model: sv.model } : null; } catch { return null; } }
+
+  // ---------- page ----------
+  async function page() {
+    chats = loadAll(); ai = await aiReady();
+    // the open chat keeps its place; made shots are kept with it (they were paid for)
+    chat = (chat && chats.find(c => c.id === chat.id)) || chat || (chats[0] && !chats[0].plan?.done ? chats[0] : fresh());
+    render();
+  }
+  function render() {
+    const root = q('#v-content'); if (!root || window.__routeV15 !== 'chat') return;
+    const list = chats.length ? chats.map(c => '<li><button class="c18-item' + (c.id === chat.id ? ' on' : '') + '" data-c="open" data-id="' + esc(c.id) + '"><strong>' + esc(c.plan?.title || firstWords(c) || 'New chat') + '</strong><span>' + esc(new Date(c.updated).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })) + (c.saved ? ' · saved plan' : '') + '</span></button><button class="v-button quiet c18-del" data-c="del" data-id="' + esc(c.id) + '" aria-label="Delete chat">' + ic('trash-2') + '</button></li>').join('') : '<li class="v-muted c18-none">Your chats appear here.</li>';
+    root.innerHTML = '<div class="c18">'
+      + '<aside class="c18-list"><button class="v-button primary" data-c="new">' + ic('plus') + ' New chat</button><ul>' + list + '</ul></aside>'
+      + '<section class="c18-chat" aria-label="Chat">' + (ai ? chatPane() : noAi()) + '</section>'
+      + '<aside class="c18-plan" aria-label="Video plan">' + planPane() + '</aside></div>';
+    icons(); const log = q('.c18-log'); if (log) log.scrollTop = log.scrollHeight;
+    const box = q('#c18-input'); if (box) { box.focus({ preventScroll: true }); box.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } }; box.oninput = () => { box.style.height = 'auto'; box.style.height = Math.min(220, box.scrollHeight) + 'px'; }; }
+  }
+  const firstWords = c => (c.messages?.find(m => m.role === 'you')?.text || '').slice(0, 48);
+  function noAi() {
+    return '<div class="c18-empty"><div class="c18-mark">' + ic('sparkle') + '</div><h2>Chat with your own AI</h2><p>Connect Anthropic, OpenAI or Google with your own key to brainstorm, write the script and plan the video here. Each message is sent with your key and billed to your account.</p><button class="v-button primary" data-c="settings">Open AI and tools</button></div>';
+  }
+  function chatPane() {
+    const msgs = chat.messages.map((m, i) => '<div class="c18-msg ' + m.role + '">' + (m.role === 'ai' ? '<span class="c18-who">' + ic('sparkle') + '</span>' : '') + '<div class="c18-bubble">' + fmtText(m.text) + (m.note ? '<small class="c18-note">' + esc(m.note) + '</small>' : '') + '</div></div>'
+      + (m.role === 'ai' && i === chat.messages.length - 1 && m.choices?.length && !busy ? '<div class="c18-choices">' + m.choices.map(c => '<button class="c18-chip" data-c="choice">' + esc(c) + '</button>').join('') + '</div>' : '')).join('');
+    const welcome = chat.messages.length ? '' : '<div class="c18-hello"><h2>What do you want to make?</h2><p class="v-muted">Start from a rough thought. Your AI (' + esc(ai.company) + ') helps with the idea, the script and the storyboard, and the plan on the right fills in as you talk.</p><div class="c18-choices">' + STARTERS.map(s => '<button class="c18-chip" data-c="choice">' + esc(s) + '</button>').join('') + '</div></div>';
+    return '<div class="c18-log" aria-live="polite">' + welcome + msgs + (busy ? '<div class="c18-msg ai"><span class="c18-who">' + ic('sparkle') + '</span><div class="c18-bubble c18-typing"><span></span><span></span><span></span></div></div>' : '') + '</div>'
+      + (err ? '<p class="j-error c18-err" role="alert">' + esc(err) + '</p>' : '')
+      + '<form class="c18-compose" id="c18-form" onsubmit="return false"><textarea id="c18-input" class="v-input" rows="1" maxlength="6000" placeholder="Describe your idea, paste a script, or answer the question" aria-label="Message"' + (busy ? ' disabled' : '') + '></textarea>'
+      + (busy ? '<button type="button" class="v-button" data-c="stop" aria-label="Stop">' + ic('circle-stop') + '</button>' : '<button type="button" class="v-button primary" data-c="send" aria-label="Send">' + ic('send-horizontal') + '</button>') + '</form>'
+      + '<small class="c18-foot v-muted">' + esc(ai.company) + ' · ' + esc(ai.model) + ' · your key</small>';
+  }
+  // Paragraphs, simple lists and bold; everything else is shown as typed
+  function fmtText(t) {
+    const lines = esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').split('\n'); let html = '', inList = false;
+    for (const l of lines) { const m = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(l); if (m) { if (!inList) { html += '<ul>'; inList = true; } html += '<li>' + m[1] + '</li>'; continue; } if (inList) { html += '</ul>'; inList = false; } if (l.trim()) html += '<p>' + l + '</p>'; }
+    return html + (inList ? '</ul>' : '');
+  }
+
+  // ---------- plan ----------
+  function planPane() {
+    const p = chat.plan, now = stageNow(), at = STAGES.findIndex(s => s[0] === now);
+    const steps = '<ol class="j-steps c18-steps">' + STAGES.map(([id, n], i) => '<li class="' + (i < at ? 'done' : i === at ? 'now' : '') + '">' + (i < at ? ic('check') : '<b>' + (i + 1) + '</b>') + esc(n) + '</li>').join('') + '</ol>';
+    const card = (id, body, ready) => { const [, name, icon] = STAGES.find(s => s[0] === id), locked = !!chat.locked[id], open = STAGES.findIndex(s => s[0] === id) <= at;
+      return '<section class="c18-card' + (locked ? ' locked' : '') + (open ? '' : ' later') + '" data-stage="' + id + '"><header>' + ic(icon) + '<h3>' + name + '</h3>' + (id === 'video' || !open ? '' : locked ? '<button class="v-button quiet" data-c="unlock" data-stage="' + id + '">' + ic('lock') + ' Locked</button>' : '<button class="v-button" data-c="lock" data-stage="' + id + '"' + (ready ? '' : ' disabled') + '>' + ic('check') + ' Looks good</button>') + '</header>' + (open ? body : '<p class="v-muted">Opens after ' + STAGES[STAGES.findIndex(s => s[0] === id) - 1][1].toLowerCase() + '.</p>') + '</section>'; };
+    const ro = id => chat.locked[id] ? ' readonly' : '';
+    const idea = p.idea || p.title ? '<label class="j-mini"><span>Title</span><input class="v-input" data-f="title" maxlength="80" value="' + esc(p.title || '') + '"' + ro('idea') + '></label><label class="j-mini"><span>Idea</span><textarea class="v-input" data-f="idea" rows="3" maxlength="1200"' + ro('idea') + '>' + esc(p.idea || '') + '</textarea></label>'
+      + '<div class="c18-facts">' + seg('shape', [['9:16', '9:16'], ['16:9', '16:9'], ['1:1', '1:1']], p.shape || '9:16', chat.locked.idea) + seg('language', [['en', 'English'], ['hi', 'Hindi']], p.language || 'en', chat.locked.idea) + '<label class="c18-len"><input class="v-input" type="number" min="5" max="600" step="5" data-f="length_seconds" value="' + esc(p.length_seconds || 60) + '"' + ro('idea') + '> s</label></div>' + (p.platform ? '<small class="v-muted">For ' + esc(p.platform) + '</small>' : '')
+      : '<p class="v-muted">Tell the AI what you have in mind, or ask it for ideas.</p>';
+    const script = p.script ? '<textarea class="v-input c18-script" data-f="script" rows="8" maxlength="12000"' + ro('script') + '>' + esc(p.script) + '</textarea><small class="v-muted">' + words(p.script) + ' words · about ' + fmtLen(Math.round(words(p.script) / 2.5)) + (p.length_seconds ? ' (aim ' + fmtLen(p.length_seconds) + ')' : '') + '</small>' : '<p class="v-muted">Ask for a script, or paste your own in the chat.</p>';
+    const look = '<div class="c18-paths" role="radiogroup">' + Object.entries(PATHS).map(([k, [icon, n, d]]) => '<label class="c18-path' + (p.path === k ? ' on' : '') + '"><input type="radio" name="c18-path" value="' + k + '"' + (p.path === k ? ' checked' : '') + (chat.locked.look ? ' disabled' : '') + '>' + ic(icon) + '<span><b>' + n + '</b><small>' + d + '</small></span></label>').join('') + '</div>';
+    const shots = (p.shots || []).length ? '<ol class="c18-shots">' + p.shots.map((s, i) => '<li><b>' + (i + 1) + '</b><div><textarea class="v-input" data-shot="' + i + '" data-k="text" rows="2" maxlength="400" aria-label="Shot ' + (i + 1) + ' words"' + ro('storyboard') + '>' + esc(s.text) + '</textarea><textarea class="v-input c18-visual" data-shot="' + i + '" data-k="visual" rows="2" maxlength="800" aria-label="Shot ' + (i + 1) + ' picture"' + ro('storyboard') + '>' + esc(s.visual) + '</textarea>' + shotMedia(i) + '</div>' + (chat.locked.storyboard ? '' : '<button class="v-button quiet" data-c="delshot" data-i="' + i + '" aria-label="Delete shot ' + (i + 1) + '">' + ic('x') + '</button>') + '</li>').join('') + '</ol>' : '<p class="v-muted">Ask the AI to split the script into shots.</p>';
+    return '<div class="c18-planhead"><h2>' + esc(p.title || 'Your video plan') + '</h2><button class="v-button quiet" data-c="save">' + ic('save') + (chat.saved ? ' Saved' : ' Save plan') + '</button></div>' + steps
+      + card('idea', idea, !!(p.idea || p.title)) + card('script', script, !!p.script) + card('look', look, !!p.path)
+      + (p.path === 'record' ? '' : card('storyboard', shots, (p.shots || []).length > 0)) + card('video', videoCard(), false);
+  }
+  const seg = (f, list, v, dis) => '<div class="j-seg" role="radiogroup">' + list.map(([k, l]) => '<label><input type="radio" name="c18-' + f + '" data-f="' + f + '" value="' + k + '"' + (k === v ? ' checked' : '') + (dis ? ' disabled' : '') + '><span>' + l + '</span></label>').join('') + '</div>';
+  function shotMedia(i) { const m = chat.shotsMedia?.[i]; if (!m) return making?.i === i ? '<small class="c18-making">' + ic('loader') + ' Making…</small>' : ''; return m.kind === 'video' ? '<video class="c18-thumb" src="' + esc(m.url) + '#t=0.1" muted playsinline preload="metadata"></video>' : '<img class="c18-thumb" src="' + esc(m.url) + '" alt="">'; }
+  function videoCard() {
+    const p = chat.plan;
+    if (p.path === 'footage') return '<p class="v-muted">Add your clips, then choose how to cut them.</p><div class="c18-acts"><button class="v-button primary" data-c="go-podcast">' + ic('mic') + ' Podcast style edit</button><button class="v-button" data-c="go-edit">' + ic('film') + ' Edit my footage</button></div>';
+    if (p.path === 'animated') return '<p class="v-muted">Paper collage builds the film from the script; you check its storyboard before it renders.</p><div class="c18-acts"><button class="v-button primary" data-c="go-animated">' + ic('swatch-book') + ' Make it in Paper collage</button></div>';
+    if (p.path === 'record') return '<p class="v-muted">Record with the script beside you, or keep the plan for later.</p><div class="c18-acts"><button class="v-button primary" data-c="go-record">' + ic('screen-share') + ' Open screen recorder</button><button class="v-button" data-c="save">' + ic('save') + ' Save plan</button></div>';
+    if (p.path === 'generate') { const n = (p.shots || []).length, done = (chat.shotsMedia || []).filter(Boolean).length;
+      return '<div class="j-field"><span>Each shot as</span>' + seg('shotkind', [['video', 'Video clip'], ['image', 'Picture']], chat.shotKind || 'video', !!making) + '</div><p class="v-muted">' + (n ? done + ' of ' + n + ' shots made. Each one is made by your connected tool and billed to your account.' : 'The storyboard needs shots first.') + '</p><div class="c18-acts">'
+        + (making ? '<button class="v-button" data-c="stopmake">' + ic('circle-stop') + ' Stop</button>' : '<button class="v-button' + (done < n ? ' primary' : '') + '" data-c="go-generate"' + (n ? '' : ' disabled') + '>' + ic('sparkles') + (done ? ' Make the rest' : ' Make the shots') + '</button>')
+        + '<button class="v-button' + (done && done === n ? ' primary' : '') + '" data-c="go-assemble"' + (done && !making ? '' : ' disabled') + '>' + ic('clapperboard') + ' Create the video</button></div>'; }
+    return '<p class="v-muted">Choose a look first.</p>';
+  }
+
+  // ---------- talking ----------
+  async function send(text) {
+    if (busy || !ai) return; const box = q('#c18-input'); text = String(text ?? box?.value ?? '').trim(); if (!text) return;
+    chat.messages.push({ role: 'you', text: text.slice(0, 6000) }); err = ''; busy = true; render();
+    try {
+      const r = await brain({ history: chat.messages.map(m => ({ role: m.role, text: m.text })), plan: planForAi(), locked: lockedFields() });
+      const patch = clean(r.patch), changed = applyPatch(patch);
+      chat.messages.push({ role: 'ai', text: r.text || (r.choices?.length ? 'Pick one, or write your own.' : 'I updated the plan.'), choices: Array.isArray(r.choices) ? r.choices.slice(0, 4) : [], note: changed.length ? 'Updated in the plan: ' + changed.join(', ') : '' });
+    } catch (e) { err = plain(e); if (err === 'Stopped.') err = ''; }
+    busy = false; persist(); render();
+  }
+  const planForAi = () => { const { shots, ...rest } = chat.plan; return { ...rest, shots: (shots || []).map(({ text, visual, seconds }) => ({ text, visual, seconds })) }; };
+  const NAMES = { title: 'title', idea: 'idea', platform: 'platform', length_seconds: 'length', shape: 'shape', language: 'language', script: 'script', path: 'look', shots: 'storyboard' };
+  function applyPatch(patch) {
+    const locked = lockedFields(), changed = [];
+    for (const [k, v] of Object.entries(patch)) { if (locked.includes(k)) continue; if (JSON.stringify(chat.plan[k]) === JSON.stringify(v)) continue; chat.plan[k] = v; if (k === 'shots') chat.shotsMedia = []; changed.push(NAMES[k] || k); }
+    return [...new Set(changed)];
+  }
+
+  // ---------- handing over ----------
+  async function toStyles(then) {
+    const nav = q('.v-nav [data-route=styles]'); nav?.click(); await globalThis.stylesJ?.loading?.catch?.(() => { }); return then();
+  }
+  const projectName = () => (chat.plan.title || firstWords(chat) || 'AI video').slice(0, 80);
+  async function openProject(id) { await window.nativeShell.workspace.open(id); q('.v-nav [data-route=editor]')?.click(); }
+  async function goEdit() {
+    let got; try { got = await native.pick(['video', 'image', 'audio']); } catch (e) { err = plain(e); return render(); }
+    const list = (got || []).filter(a => ['video', 'image', 'audio'].includes(a.kind)); if (!list.length) return;
+    try { const d = C().commands.create_draft({ name: projectName(), assets: list, canvas: chat.plan.shape || '9:16', style: 'Chat with AI' }); chat.plan.done = true; chat.projectId = d.project_id; persist(); await openProject(d.project_id); }
+    catch (e) { err = plain(e); render(); }
+  }
+  async function generate() {
+    const p = chat.plan, shots = p.shots || []; chat.shotsMedia = chat.shotsMedia || []; err = '';
+    const kind = chat.shotKind === 'image' ? 'image' : 'video', aspect = p.shape || '9:16';
+    for (let i = 0; i < shots.length; i++) {
+      if (chat.shotsMedia[i]) continue; if (!making) making = { i }; making.i = i; render();
+      let r; try { r = await window.toolsV17.make(kind, shots[i].visual || shots[i].text, { aspect, seconds: Math.round(shots[i].seconds || 5) }); }
+      catch (e) { err = 'Shot ' + (i + 1) + ': ' + plain(e); break; }
+      if (!making) break; if (!r) { err = 'Connect a ' + (kind === 'video' ? 'video' : 'picture') + ' tool in Settings > AI and tools to make the shots.'; break; }
+      const m = r.media?.[0]; chat.shotsMedia[i] = m ? { id: m.id, name: m.name, kind: m.kind, url: m.url, duration: m.duration, width: m.width, height: m.height } : null; persist();
+    }
+    making = null; render();
+  }
+  async function assemble() {
+    const list = (chat.shotsMedia || []).filter(Boolean); if (!list.length) return;
+    try {
+      const cmd = C().commands, d = cmd.create_draft({ name: projectName(), assets: list, canvas: chat.plan.shape || '9:16', style: 'Chat with AI' });
+      // a picture shot lasts as long as the storyboard says
+      if (chat.shotKind === 'image') cmd.build_timeline({ project_id: d.project_id, replace: true, shots: list.map((m, i) => ({ asset_id: m.id, seconds: chat.plan.shots[i]?.seconds || 4, transition: i ? 'dissolve' : 'cut' })) });
+      chat.plan.done = true; chat.projectId = d.project_id; persist(); await openProject(d.project_id);
+    } catch (e) { err = plain(e); render(); }
+  }
+  function prompter() {
+    q('#c18-prompter')?.remove(); if (!chat.plan.script) return;
+    const el = document.createElement('aside'); el.id = 'c18-prompter'; el.className = 'c18-prompter'; el.setAttribute('aria-label', 'Script');
+    el.innerHTML = '<header><b>Script</b><button class="v-button quiet" aria-label="Close script">' + ic('x') + '</button></header><div>' + fmtText(chat.plan.script) + '</div>';
+    el.querySelector('button').onclick = () => el.remove(); (q('#visor-app') || document.body).append(el); icons();
+    const gone = () => { if (window.__routeV15 !== 'record') { el.remove(); document.removeEventListener('click', later, true); } }, later = () => setTimeout(gone, 50); document.addEventListener('click', later, true);
+  }
+
+  // ---------- actions ----------
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-c]'); if (!b || !b.closest('#v-content') || window.__routeV15 !== 'chat') return; const a = b.dataset.c;
+    if (a === 'send') return send();
+    if (a === 'choice') return send(b.textContent);
+    if (a === 'stop') { native.chatAiCancel(); return; }
+    if (a === 'new') { if (busy) return; chat = fresh(); err = ''; return render(); }
+    if (a === 'open') { if (busy) return; chat = chats.find(c => c.id === b.dataset.id) || chat; err = ''; return render(); }
+    if (a === 'del') { const c = chats.find(x => x.id === b.dataset.id); if (!c || !confirm('Delete the chat “' + (c.plan?.title || firstWords(c) || 'New chat') + '”? This cannot be undone.')) return; chats = chats.filter(x => x.id !== c.id); saveAll(chats); if (chat.id === c.id) chat = chats[0] || fresh(); return render(); }
+    if (a === 'settings') return window.openSettingsV17?.('ai');
+    if (a === 'lock' || a === 'unlock') { chat.locked[b.dataset.stage] = a === 'lock'; persist(); return render(); }
+    if (a === 'save') { chat.saved = true; persist(); status('Plan saved. It stays under Chat with AI.'); return render(); }
+    if (a === 'delshot') { chat.plan.shots.splice(+b.dataset.i, 1); chat.shotsMedia?.splice(+b.dataset.i, 1); persist(); return render(); }
+    if (a === 'go-podcast') return toStyles(() => globalThis.podcastV17?.start({ script: chat.plan.script, shape: chat.plan.shape === '16:9' ? '16:9' : '9:16', language: chat.plan.language, name: projectName() }));
+    if (a === 'go-edit') return goEdit();
+    if (a === 'go-animated') return toStyles(async () => { const ok = await globalThis.stylesJ.openWith('paper-collage', { topic: chat.plan.title || chat.plan.idea, script: chat.plan.script, shape: chat.plan.shape, length: chat.plan.length_seconds, ai: 'api' }); if (!ok) status('Download Paper collage here first, then come back to your chat.'); });
+    if (a === 'go-record') { q('.v-nav [data-route=record]')?.click(); setTimeout(prompter, 60); return; }
+    if (a === 'go-generate') return generate();
+    if (a === 'stopmake') { making = null; native.toolsCancel?.(); return render(); }
+    if (a === 'go-assemble') return assemble();
+  });
+  // typing in the plan saves it; radio buttons re-draw
+  document.addEventListener('input', e => {
+    const t = e.target; if (!t.closest?.('.c18-plan') || !chat) return;
+    if (t.dataset.shot != null) { const s = chat.plan.shots[+t.dataset.shot]; if (s) s[t.dataset.k] = t.value.slice(0, t.dataset.k === 'text' ? 400 : 800); }
+    else if (t.dataset.f && t.type !== 'radio') { chat.plan[t.dataset.f] = t.type === 'number' ? Math.min(600, Math.max(5, +t.value || 60)) : t.value; }
+    clearTimeout(document.__c18t); document.__c18t = setTimeout(persist, 400);
+  });
+  document.addEventListener('change', e => {
+    const t = e.target; if (!t.closest?.('.c18-plan') || !chat || t.type !== 'radio') return;
+    if (t.name === 'c18-path') chat.plan.path = t.value; else if (t.name === 'c18-shotkind') { chat.shotKind = t.value; chat.shotsMedia = []; } else if (t.dataset.f) chat.plan[t.dataset.f] = t.value;
+    persist(); render();
+  });
+
+  globalThis.chatV18 = { page, state: () => ({ chat, busy, err, making, ai }), _clean: clean };
+})();

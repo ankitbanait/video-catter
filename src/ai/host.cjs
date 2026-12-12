@@ -17,8 +17,8 @@ function createAiHost({ keys, settingsFile, editor, execute, register, dialog, w
   const explain = (e, service) => { log('ai: ' + String(e?.plain || e?.message || e).slice(0, 300)); return Error(e?.plain || `${service.company} could not be reached. Check your internet connection and try again.`); };
   function adapter(id = settings.provider) {
     const service = providers.get(id); if (!service.factory) throw Error(`${service.name} is not available in this build.`);
-    const apiKey = keys.get(id); if (!apiKey) throw Error(`Add your ${service.company} API key in Settings → Draft with AI first.`);
-    const model = modelOf(id); if (!model) throw Error(`Choose a ${service.company} model in Settings → Draft with AI first.`);
+    const apiKey = keys.get(id); if (!apiKey) throw Error(`Add your ${service.company} API key in Settings > AI and tools first.`);
+    const model = modelOf(id); if (!model) throw Error(`Choose a ${service.company} model in Settings > AI and tools first.`);
     return { service, model, client: service.factory({ apiKey, model }) };
   }
   const state = () => { const k = keys.status(); return { provider: settings.provider, keychain: k.keychain, busy: !!active, services: providers.list().map(s => ({ ...s, ...k.keys[s.id], model: modelOf(s.id) })) }; };

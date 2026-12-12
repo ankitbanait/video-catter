@@ -42,7 +42,7 @@ function createKeyStore({ file, safeStorage, managedFile = MANAGED_FILE, provide
     // Main-process use only.
     get(provider) {
       check(provider); if (memory.has(provider)) return memory.get(provider); if (!saved[provider]) return managed[provider] || null;
-      try { return safeStorage.decryptString(Buffer.from(saved[provider].data, 'base64')); } catch { throw Error('The saved API key could not be read from the keychain. Enter it again in Settings → Draft with AI.'); }
+      try { return safeStorage.decryptString(Buffer.from(saved[provider].data, 'base64')); } catch { throw Error('The saved API key could not be read from the keychain. Enter it again in Settings > AI and tools.'); }
     }
   };
 }
