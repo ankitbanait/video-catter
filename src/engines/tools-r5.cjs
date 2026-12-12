@@ -1,3 +1,4 @@
+const {ffTime:ffTimeV155}=require('./fftime.cjs');
 // Round 4, Phase G (section 7): the new Create tools. Video and audio run on the bundled ffmpeg, images on sharp.
 // Each tool gets the same context as the older tools (engines/tools.cjs): files, options, ffmpeg, a save dialog that
 // writes into a staging folder, progress and cancel. Everything runs on this Mac.
@@ -27,11 +28,12 @@ const has = id => Object.prototype.hasOwnProperty.call(KINDS, id);
 // ffmpeg with progress: reads "time=" from its log and reports it against the expected length.
 function ff(ctx, args, seconds, label) {
   let log = '';
-  return ctx.run(ctx.ffmpeg, ['-hide_banner', '-y', ...args], null, null, d => {
+  // 0.15.5: the graphics chip encodes on Windows when there is one (see h264-v155.cjs)
+  return require('./h264-v155.cjs').withHardware(ctx.ffmpeg, args, a => ctx.run(ctx.ffmpeg, ['-hide_banner', '-y', ...a], null, null, d => {
     const s = String(d); log = (log + s).slice(-200000);
     const m = s.match(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g);
     if (m && seconds > 0) { const [h, mi, se] = m[m.length - 1].slice(5).split(':').map(Number); ctx.progress(Math.min(99, (h * 3600 + mi * 60 + se) / seconds * 100), label); }
-  }).then(() => log);
+  })).then(() => log);
 }
 // The same, when the log itself is the result (silence detection, loudness measurement).
 function analyse(ctx, args, seconds, label) {
@@ -282,7 +284,7 @@ async function combine(ctx) {
     });
     // A clip without sound gets silence of the same length (extra inputs after the files), so picture and sound stay together.
     let silent = assets.length;
-    assets.forEach((a, i) => { if (a.hasAudio) parts.push(`[${i}:a:0]aformat=sample_rates=48000:channel_layouts=stereo[a${i}]`); else { inputs.push('-f', 'lavfi', '-t', String(a.duration), '-i', 'anullsrc=r=48000:cl=stereo'); parts.push(`[${silent++}:a]anull[a${i}]`); } });
+    assets.forEach((a, i) => { if (a.hasAudio) parts.push(`[${i}:a:0]aformat=sample_rates=48000:channel_layouts=stereo[a${i}]`); else { inputs.push('-f', 'lavfi', '-t', ffTimeV155(a.duration), '-i', 'anullsrc=r=48000:cl=stereo'); parts.push(`[${silent++}:a]anull[a${i}]`); } });
     const chain = assets.map((_, i) => `[v${i}][a${i}]`).join('') + `concat=n=${assets.length}:v=1:a=1[v][a]`;
     const dest = await ctx.saveDialog(opts['v-outputname'] || 'Joined video.mp4'); if (!dest) return null;
     await ff(ctx, [...inputs, '-filter_complex', parts.join(';') + ';' + chain, '-map', '[v]', '-map', '[a]', ...H264, ...AAC, dest], total, 'Joining ' + assets.length + ' videos');
@@ -311,7 +313,7 @@ async function thumbnail(ctx, a, opts, save) {
   if (a.kind === 'video') {
     const t = Math.max(0, Math.min((a.duration || 1) - 0.1, num(opts['v-time'], (a.duration || 2) / 2)));
     src = path.join(path.dirname(dest), 'frame.png');
-    await ff(ctx, ['-ss', String(t), '-i', a.path, '-frames:v', '1', src], 1, 'Taking the frame');
+    await ff(ctx, ['-ss', ffTimeV155(t), '-i', a.path, '-frames:v', '1', src], 1, 'Taking the frame');
   }
   const title = String(opts['v-title'] || '').trim().slice(0, 90), yellow = String(opts['v-style'] || '').startsWith('Yellow');
   const layers = [];

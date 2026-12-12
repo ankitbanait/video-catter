@@ -130,3 +130,29 @@
 .v11[data-stroke="1"] .v11-main,.v11[data-stroke="1"] .v11-sub,.v11[data-stroke="1"] .v11-kicker{-webkit-text-stroke:var(--v11-stroke-w) var(--v11-stroke-c);paint-order:stroke fill}
 .v11[data-track="1"] .v11-main{letter-spacing:var(--v11-track)!important}
 .v11[data-lh="1"] .v11-main{line-height:var(--v11-lh)!important}
+
+/* 0.15.5: a text layer honours its own width, up to the full frame (the old 85% limit wrapped long lines at width 96) */
+#vv-editor .ed-layer.v11{max-width:100%}
+
+/* 0.15.5: Trending looks. Sticker: a thick outline in the accent colour with a hard drop, like a die-cut sticker.
+   Glow: neon light in the accent colour. */
+.v11[data-legibility=sticker] .v11-main,.v11[data-legibility=sticker] .v11-sub,.v11[data-legibility=sticker] .v11-kicker{-webkit-text-stroke:.14em var(--v11-accent);paint-order:stroke fill}
+.v11[data-legibility=sticker] .v11-box{filter:drop-shadow(.04em .06em 0 rgba(0,0,0,.85))}
+.v11[data-legibility=glow] .v11-box{filter:drop-shadow(0 0 .04em var(--v11-accent)) drop-shadow(0 0 .16em var(--v11-accent)) drop-shadow(0 0 .45em var(--v11-accent))}
+/* 0.15.5 (N3): filled shapes and the progress bar use the accent colour */
+.v11 .v155-shapefill{position:absolute;inset:0;background:var(--v11-accent);transform-origin:0 50%;border-radius:.12em}
+.v11[data-layout=shape-highlight] .v155-shapefill{opacity:.6;border-radius:.2em}
+.v11[data-layout=shape-fill] .v155-shapefill{border-radius:.35em;transform-origin:50% 50%}
+.v11 .v155-track{position:absolute;inset:0;background:rgba(255,255,255,.28);border-radius:99em;overflow:hidden}
+.v11 .v155-track .v155-shapefill{border-radius:0}
+/* 0.15.5 (A9): one app's buttons and caption area, shaded */
+.v11-safe[data-platform]:not([data-platform=""])::before,.v11-safe[data-platform]:not([data-platform=""])::after{display:none}
+.v11-safe .v155-zone{position:absolute;background:rgb(255 64 96 / 18%);border:1px dashed rgb(255 120 140 / 80%)}
+.v11-safe .v155-zone-top{left:0;right:0;top:0;height:var(--z)}
+.v11-safe .v155-zone-bottom{left:0;right:0;bottom:0;height:var(--z)}
+.v11-safe .v155-zone-right{right:0;width:var(--z);top:45%;bottom:22%}
+.v11-safe .v155-zone-tag{position:absolute;left:6px;top:6px;font:600 11px/1.2 system-ui,sans-serif;color:#fff;background:rgb(0 0 0 / 55%);padding:3px 6px;border-radius:5px}
+.v155-safemenu{position:fixed;z-index:9999;display:flex;flex-direction:column;min-width:170px;padding:4px;border-radius:10px;background:var(--vc-surface,#1d1d1f);border:1px solid rgb(255 255 255 / 12%);box-shadow:0 10px 30px rgb(0 0 0 / 40%)}
+.v155-safemenu button{all:unset;cursor:pointer;padding:7px 10px;border-radius:6px;font:500 13px/1.2 inherit;color:inherit}
+.v155-safemenu button:hover,.v155-safemenu button:focus-visible{background:rgb(255 255 255 / 8%)}
+.v155-safemenu button[aria-checked=true]{color:var(--vc-action,#4d8dff)}

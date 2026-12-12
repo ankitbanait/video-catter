@@ -20,3 +20,11 @@ assert.deepStrictEqual(parseWin('Microsoft David Desktop|en-US\r\nMicrosoft Zira
   }
   console.log('tts: all passed');
 })().catch(e => { console.error(e); process.exit(1); });
+// 0.15.5 (W5): the newer Windows voices are listed after the older ones, without duplicates, each with its engine.
+{
+  const T = require('../src/engines/tts.cjs'), assert = require('assert');
+  const m = T.mergeWin(T.parseWin('Microsoft Zira Desktop|en-US'), T.parseWin('Microsoft Zira|en-US\r\nMicrosoft Kalpana|hi-IN'));
+  assert.deepStrictEqual(m.map(v => v.name + ':' + v.engine), ['Microsoft Zira Desktop:sapi', 'Microsoft Kalpana:onecore']);
+  assert.strictEqual(T.oneCoreSpeed(180), '1.00'); assert.strictEqual(T.oneCoreSpeed(1000), '3.00');
+  console.log('tts W5: passed');
+}

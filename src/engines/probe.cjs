@@ -75,5 +75,7 @@ function keyframeRate(ffmpeg, file, spawn = require('node:child_process').spawn)
 const isHdr = info => (info?.streams || []).some(s => s.codec_type === 'video' && !s.disposition?.attached_pic && /arib-std-b67|smpte2084/.test(s.color_transfer || ''));
 // A direct conversion at a 100-nit reference matched the original picture best in tests (29.5 dB PSNR against the SDR
 // source of a synthetic HLG clip; 15.7 dB unconverted, 13–18 dB with hable / mobius tone curves, which darkened it).
-const toneMap = 'zscale=p=bt709:t=bt709:m=bt709:r=tv:npl=100,format=yuv420p';
+// 0.15.5: real iPhone HLG footage (a sunny road, Dec 2026) came out blown out and yellow with that direct conversion, as
+// people reported. A tone curve at the HLG reference white (203 nits, ITU-R BT.2408) keeps the sky and the skin natural.
+const toneMap = 'zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:param=0.3:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p';
 module.exports = { parse, probe, keyframeRate, isHdr, toneMap };

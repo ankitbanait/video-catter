@@ -1,4 +1,5 @@
 'use strict';
+const {ffTime:ffTimeV155}=require('../engines/fftime.cjs');
 // Round 4, Phase J: renders a style film on this computer. The pack's page draws every frame in a hidden
 // window (Electron's own Chromium), frames go to the bundled ffmpeg as raw pixels, one file per shot.
 // A shot is rendered again only when it, or a shot next to it (the sheets slide over each other), changed.
@@ -124,14 +125,14 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
     const list = path.join(folder, 'shots.txt'), silent = path.join(folder, 'silent.mp4');
     await fsp.writeFile(list, shots.map(s => "file '" + path.join(shotsDir, s.id + '-' + keys[s.id] + '.mp4').replace(/'/g, "'\\''") + "'").join('\n'));
     await ff(ffmpeg, ['-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', silent], { cancelled });
-    const duration = timing[shots.at(-1).id].end, sfxDir = await sounds(), inputs = ['-i', silent, '-f', 'lavfi', '-t', String(duration), '-i', 'anullsrc=r=48000:cl=stereo'], parts = [], labels = ['[1:a]'];
+    const duration = timing[shots.at(-1).id].end, sfxDir = await sounds(), inputs = ['-i', silent, '-f', 'lavfi', '-t', ffTimeV155(duration), '-i', 'anullsrc=r=48000:cl=stereo'], parts = [], labels = ['[1:a]'];
     let n = 2;
     if (voiceFile) { inputs.push('-i', voiceFile); parts.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:${duration}[vo]`); labels.push('[vo]'); n++; }
     const cues = (info?.cues || []).filter(c => SFX[c[1]] && c[0] < duration - 0.05).slice(0, 180);
     cues.forEach(([t, name, gain], i) => { inputs.push('-i', path.join(sfxDir, name + '.wav')); const ms = Math.max(0, Math.round(t * 1000)); parts.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${(gain * (voiceFile ? 0.28 : 0.4)).toFixed(3)},adelay=${ms}|${ms}[s${i}]`); labels.push(`[s${i}]`); n++; });
     parts.push(`${labels.join('')}amix=inputs=${labels.length}:duration=first:normalize=0,atrim=0:${duration},loudnorm=I=-14:TP=-1:LRA=9[a]`);
     const out = path.join(folder, 'film.mp4');
-    await ff(ffmpeg, [...inputs, '-filter_complex', parts.join(';'), '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', String(duration), '-movflags', '+faststart', out], { cancelled });
+    await ff(ffmpeg, [...inputs, '-filter_complex', parts.join(';'), '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', ffTimeV155(duration), '-movflags', '+faststart', out], { cancelled });
     await fsp.unlink(silent).catch(() => { }); await fsp.unlink(list).catch(() => { });
     return { file: out, keys, rendered: todo.map(s => s.id), duration, warnings: info?.warnings || [], cues: cues.length };
   }

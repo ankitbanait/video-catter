@@ -4,7 +4,7 @@
 // project without opening the editor, through nativeShell.workspace and the pure model in engines/draft-v13.js.
 // The hidden window that draws export frames loads the same scripts but has no app services: nothing here applies to it.
 if(new URLSearchParams(location.search).has('render'))return;
-const $=s=>document.querySelector(s),E=()=>window.visorEditor,S=()=>window.nativeShell,W=()=>S().workspace,D=window.draftModelV13;
+const N=()=>window.draftModelV155,$=s=>document.querySelector(s),E=()=>window.visorEditor,S=()=>window.nativeShell,W=()=>S().workspace,D=window.draftModelV13;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const plain=e=>String(e?.message||e).replace(/^Error invoking remote method '[^']+': (?:Error: )?/,'').replace(/^Error: /,'');
 const icons=()=>window.lucide?.createIcons();
@@ -12,14 +12,17 @@ const icons=()=>window.lucide?.createIcons();
 // ---------------------------------------------------------------- projects
 function project(id){const p=W().get(id);if(!p)D.fail(`There is no project with id "${id}". Use list_projects to see the ids.`);return p;}
 const stateOf=p=>p.state?.clips?p.state:D.blank(E().blank());
-// Rule for every change an assistant makes: its own drafts are edited in place (the previous state is kept
-// so the edit can be undone from Projects); the person's own projects are never changed, the result goes
-// to a copy. The change is worked out first, so a refused request leaves nothing behind.
+// 0.15.5: one project per editing session. An assistant's change goes into the project it names, in place
+// (live in the editor when that project is open, where Undo also works). The state from before each change is
+// kept (20 steps) so undo_last_edit or "Undo AI edit" in Projects can put it back. The change is worked out
+// first, so a refused request leaves nothing behind.
 function edit(id,label,change){
- const source=project(id),{state,info}=D.apply(stateOf(source),change);let target=source.id,note;
- if(source.ai)W().update(source.id,state,label);
- else{target=W().create({name:(source.name+' (AI draft)').slice(0,80),state,ai:true,from:source.id});note=`"${source.name}" is the person's own project, so it was left as it is. The change was made on a copy tagged AI draft: use project_id "${target}" from now on.`;}
- return{project_id:target,...(note?{note}:{}),...info,duration:Math.round(D.duration(state)*100)/100};
+ const source=project(id),before=stateOf(source),{state,info}=D.apply(before,change);
+ // 0.15.5 (A3): anything on a locked track stays exactly as it was. (A4): the editor says what changed.
+ N().guardLocks(before,state);const changed=N().changeList(before,state);
+ W().update(source.id,state,label);
+ if(source.active&&changed.length)try{const m='Assistant: '+changed.join(', ')+'.',st=$('#ed-status');if(st)st.textContent=m;S().notify?.(m);}catch{}
+ return{project_id:source.id,...info,...(changed.length?{changed}:{}),duration:Math.round(D.duration(state)*100)/100};
 }
 // Speech recognition results are kept per media file for this session, so reading a transcript never has
 // to change a project that is not the assistant's own.
@@ -36,7 +39,7 @@ let library=null;const tracks=async()=>library||(library=await native.library())
 
 const commands={
  list_projects(){return{projects:W().list().map(p=>{const s=stateOf(p);return{project_id:p.id,name:p.name,ai_draft:p.ai,duration:Math.round(D.duration(s)*100)/100,canvas:D.shapeName(s.ratio),clips:s.clips.filter(c=>c.asset!=='blank').length,...(p.updated?{edited:new Date(p.updated).toISOString()}:{}),...(p.active?{open_in_editor:true}:{})};})};},
- get_project(a){const p=project(a.project_id);return D.summary(stateOf(p),p);},
+ get_project(a){const p=project(a.project_id);return N().read(stateOf(p),p,a.detail||'normal');},
  _state(a){const p=project(a.project_id),s=stateOf(p);if(!s.clips.some(c=>c.asset!=='blank'))D.fail('This project has no footage yet.');if(a.time>D.duration(s)+.05)D.fail(`The video is only ${Math.round(D.duration(s)*100)/100} s long.`);return{state:{...s,transcript:linesFor(s)},name:p.name,speed:Number(s.speed)||1};},
  async get_transcript(a){
   let p=project(a.project_id),s=stateOf(p),note;
@@ -76,7 +79,7 @@ const commands={
  async set_captions(a){
   const p=project(a.project_id),s=stateOf(p);let lines=null;
   if(a.enabled&&!s.transcript?.length)lines=await transcribe(s);
-  return edit(a.project_id,a.enabled?'Captions turned on':'Captions turned off',x=>{if(lines)x.transcript=lines;return D.setCaptions(x,a);});
+  return edit(a.project_id,a.enabled===undefined?'Captions styled':a.enabled?'Captions turned on':'Captions turned off',x=>{if(lines)x.transcript=lines;return N().captions(x,a);});
  },
  async set_music(a){
   if(a.track===null)return edit(a.project_id,'Music removed',s=>D.setMusic(s,null));
@@ -87,9 +90,87 @@ const commands={
  set_canvas(a){return edit(a.project_id,'Frame shape changed',s=>D.setCanvas(s,a.shape,a.fit));},
  add_camera(a){return edit(a.project_id,'Camera circle added',s=>D.addCamera(s,a.asset,{shape:a.shape,corner:a.corner}));},
  render(a){const jobs=queue.add(a.project_id,a);return{jobs:jobs.map(queue.report),folder:queue.folder,note:'Rendering runs in the background in Video Catter. Use render_status to follow it.'};},
- render_status(a){if(a.job_id){const job=queue.jobs.find(j=>j.id===a.job_id);if(!job)D.fail(`There is no render with id "${a.job_id}".`);return queue.report(job);}return{jobs:queue.jobs.map(queue.report)};},
+ async render_status(a){
+  // wait_seconds: answers as soon as the job (or the whole queue) finishes, or after that many seconds, so the assistant does not poll
+  const busy=()=>a.job_id?['waiting','rendering'].includes(queue.jobs.find(j=>j.id===a.job_id)?.status):queue.jobs.some(j=>['waiting','rendering'].includes(j.status));
+  const until=Date.now()+Math.min(120,Math.max(0,+a.wait_seconds||0))*1000;while(Date.now()<until&&busy())await new Promise(r=>setTimeout(r,500));
+  if(a.job_id){const job=queue.jobs.find(j=>j.id===a.job_id);if(!job)D.fail(`There is no render with id "${a.job_id}".`);return queue.report(job);}return{jobs:queue.jobs.map(queue.report)};},
  cancel_render(a){const job=queue.jobs.find(j=>j.id===a.job_id);if(!job)D.fail(`There is no render with id "${a.job_id}".`);if(!['waiting','rendering'].includes(job.status))D.fail('That render already finished ('+job.status+').');queue.cancel(job.id);return queue.report(job);}
 };
+// 0.15.5: edits that need nothing from outside the project. Each is a tool of its own and an action of apply_edits.
+const CHANGES={
+ remove_ranges:(s,a)=>D.removeRanges(s,a.ranges),reorder_clips:(s,a)=>D.reorder(s,a.order),add_title:(s,a)=>D.addTitle(s,a),add_icon:(s,a)=>D.addIcon(s,a,lucideHas),
+ remove_element:(s,a)=>D.removeElement(s,a.element_id),set_canvas:(s,a)=>D.setCanvas(s,a.shape,a.fit),set_captions:(s,a)=>N().captions(s,a),
+ set_clip:(s,a)=>N().setClip(s,a),split_clip:(s,a)=>N().split(s,a.time),delete_clips:(s,a)=>N().deleteClips(s,a.clip_ids),insert_clip:(s,a)=>N().insertClip(s,a),
+ set_keyframes:(s,a)=>N().setKeyframes(s,a),clear_keyframes:(s,a)=>N().clearKeyframes(s,a.clip_id),add_text:(s,a)=>N().addText(s,a),update_elements:(s,a)=>N().updateElements(s,a.changes),
+ add_audio_clip:(s,a)=>N().addAudioClip(s,a),set_audio_clip:(s,a)=>N().setAudioClip(s,a),cut_to_beats:(s,a)=>N().cutToBeats(s,a),
+ add_effect:(s,a)=>N().addEffect(s,a),set_effect:(s,a)=>N().setEffect(s,a),add_mask:(s,a)=>N().addMask(s,a),set_mask:(s,a)=>N().setMask(s,a),fix_captions:(s,a)=>N().fixCaptions(s,a.replacements),
+ set_mix:(s,a)=>N().setMix(s,a),add_note:(s,a)=>N().addNote(s,a),answer_note:(s,a)=>N().answerNote(s,a),add_overlay:(s,a)=>N().addOverlay(s,a),set_overlay:(s,a)=>N().setOverlay(s,a),style_captions:(s,a)=>N().captions(s,a)
+};
+const LABELS={cut_to_beats:'Cut to the beat',set_clip:'Clip changed',split_clip:'Clip split',delete_clips:'Clips deleted',insert_clip:'Clip inserted',set_keyframes:'Clip animated',clear_keyframes:'Clip animation removed',add_text:'Text added',update_elements:'Text changed',add_audio_clip:'Sound added',set_audio_clip:'Sound changed',add_effect:'Effect added',set_effect:'Effect changed',add_mask:'Mask added',set_mask:'Mask changed',fix_captions:'Captions corrected',set_mix:'Sound mix changed',add_overlay:'Video layer added',set_overlay:'Video layer changed',add_note:'Note added',answer_note:'Note answered'};
+for(const [name,label] of Object.entries(LABELS))commands[name]=a=>edit(a.project_id,label,s=>CHANGES[name](s,a));
+// 0.15.5 (M17): sounds from the built-in library by name, and voiceovers spoken by the computer's own voices.
+const libs={};const lib=kind=>libs[kind]||(libs[kind]=native.library(kind).catch(e=>{delete libs[kind];throw e;}));
+async function findSound(name,kind){
+ const want=String(name||'').trim().toLowerCase();if(!want)D.fail('Give the sound\'s name from list_sounds.');
+ for(const k of kind?[kind]:['sfx','music']){const list=await lib(k),hit=list.find(t=>t.name.toLowerCase()===want)||list.find(t=>t.name.toLowerCase().includes(want));if(hit)return{...hit,libraryKind:k};}
+ D.fail(`There is no sound called "${name}". Use list_sounds to see the names.`);
+}
+const withSound=(a,item)=>s=>{if(!(s.assets||[]).some(x=>x.id===item.id)){const {libraryKind,mood,bpm,category,artist,...asset}=item;s.assets.push(D.clone(asset));}return N().addAudioClip(s,{...a,asset_id:item.id,role:a.role||(item.libraryKind==='music'?'music':'sfx')});};
+commands.list_sounds=async a=>{const kind=a.kind==='music'?'music':'sfx',t=String(a.query||'').toLowerCase(),list=await lib(kind);
+ const hits=list.filter(x=>!t||[x.name,x.category,x.mood].some(v=>String(v||'').toLowerCase().includes(t)));
+ return{kind,count:hits.length,sounds:hits.slice(0,a.limit||60).map(x=>({name:x.name,...(x.category?{category:x.category}:{}),...(x.mood?{mood:x.mood}:{}),...(x.bpm?{bpm:x.bpm}:{}),duration:Math.round((x.duration||0)*100)/100}))};};
+commands.add_audio_clip=async a=>{if(!a.sound)return edit(a.project_id,'Sound added',s=>N().addAudioClip(s,a));const item=await findSound(a.sound,a.kind);return edit(a.project_id,'Sound added',withSound(a,item));};
+commands.list_voices=async a=>{const t=String(a.language||'').toLowerCase(),list=await native.ttsVoicesV153();return{voices:list.filter(v=>!t||String(v.lang||'').toLowerCase().startsWith(t)).map(v=>({name:v.name,language:v.lang}))};};
+commands.add_voiceover=async a=>{
+ const text=String(a.text||'').trim();if(!text)D.fail('Give the words to say.');const list=await native.ttsVoicesV153();
+ const voice=a.voice?list.find(v=>v.name.toLowerCase()===String(a.voice).toLowerCase()):list.find(v=>/^en/i.test(v.lang))||list[0];
+ if(!voice)D.fail(`There is no voice called "${a.voice}". Use list_voices.`);
+ const asset=await native.ttsSpeakV153({text,voice:voice.name,rate:a.words_per_minute||180});
+ return edit(a.project_id,'Voiceover added',s=>{if(!s.assets.some(x=>x.id===asset.id))s.assets.push({...asset});return{voice:voice.name,...N().addAudioClip(s,{asset_id:asset.id,start:a.start||0,role:'voice',volume:a.volume})};});
+};
+commands.apply_edits=async a=>{
+ // sounds named from the library are looked up before the edit, which then runs in one go
+ const found=[];for(const e of a.edits)found.push(e.action==='add_audio_clip'&&e.sound?await findSound(e.sound,e.kind):null);
+ return edit(a.project_id,String(a.label||a.edits.length+' edits').slice(0,60),s=>{
+ const results=[];
+ for(const [i,e] of a.edits.entries()){const fn=CHANGES[e.action];if(!fn)D.fail(`Edit ${i+1}: "${e.action}" is not an action apply_edits can run.`);
+  try{results.push({action:e.action,...((found[i]?withSound(e,found[i]):x=>fn(x,e))(s)||{})});}catch(err){D.fail(`Edit ${i+1} (${e.action}) was refused, so nothing was changed: ${plain(err)}`);}}
+ return{edits:results.length,results};
+});};
+commands.undo_last_edit=a=>{const p=project(a.project_id),h=W().history?.(p.id)||[];if(!h.length)D.fail('There is nothing to undo in this project.');W().restore(p.id);const s=stateOf(project(p.id));return{project_id:p.id,undone:h[0].label||'the last edit',steps_left:h.length-1,duration:Math.round(D.duration(s)*100)/100};};
+// Beats of a sound in the project: music from set_music (no audio_id) or a sound on an audio track.
+commands.find_beats=async a=>{const p=project(a.project_id),st=stateOf(p),src=a.audio_id?{type:'audioClip',id:a.audio_id}:{type:'music'};
+ const asset=src.type==='music'?st.music?.asset:(st.audioClips||[]).find(x=>x.id===a.audio_id)?.asset;if(!asset)D.fail(a.audio_id?`There is no sound with id "${a.audio_id}". get_project with detail "full" lists them.`:'This project has no music. Give audio_id of a sound on an audio track, or add music first.');
+ const found=await native.beats(asset);const out=edit(a.project_id,'Beats found',x=>N().setBeats(x,src,found));const line=N().beatLine(stateOf(project(p.id))),sp=Number(st.speed)||1;
+ return{...out,first_beats:line.slice(0,16).map(b=>Math.round(b.t/sp*1000)/1000),downbeats:line.filter(b=>b.down).slice(0,8).map(b=>Math.round(b.t/sp*1000)/1000)};};
+commands.check_project=a=>{const p=project(a.project_id);return N().problems(stateOf(p),a.platform);};
+// 0.15.5 (A2) notes on the timeline
+commands.get_notes=a=>{const p=project(a.project_id);return{notes:N().notes(stateOf(p))};};
+// (A5) cut by transcript: the transcript is fetched first when the project has none yet
+commands.cut_by_transcript=async a=>{const p=project(a.project_id),s=stateOf(p);let lines=null;if(!s.transcript?.length){lines=linesFor(s);if(!lines.length)lines=await transcribe(s);}
+ return edit(a.project_id,'Cut by transcript',x=>{if(lines)x.transcript=lines;return N().cutByTranscript(x,a);});};
+// (A8) text style kits, kept on this computer
+const KITS='vc-text-kits';const kits=()=>{try{const k=JSON.parse(localStorage.getItem(KITS)||'[]');return Array.isArray(k)?k:[];}catch{return[];}};
+commands.list_text_kits=()=>({kits:kits().map(k=>({name:k.name,items:k.items.length,texts:k.items.map(i=>i.text??'')}))});
+commands.save_text_kit=a=>{const p=project(a.project_id),k=N().kitFrom(stateOf(p),a.element_ids||[],a.name||'Kit');const list=kits().filter(x=>x.name.toLowerCase()!==k.name.toLowerCase());if(list.length>=50)D.fail('50 kits at most. Remove one in the editor first.');list.push(k);localStorage.setItem(KITS,JSON.stringify(list));return{saved:k.name,items:k.items.length};};
+commands.add_text_kit=a=>{const k=kits().find(x=>x.name.toLowerCase()===String(a.name||'').toLowerCase());if(!k)D.fail(`There is no kit called "${a.name}". Kits: ${kits().map(x=>x.name).join(', ')||'none yet'}.`);return edit(a.project_id,'Text kit added',s=>N().placeKit(s,k,a));};
+// (A6) footage report: the file's own numbers plus shot changes, sharpness, loudness and silence
+commands.footage_report=async a=>{const p=project(a.project_id),s=stateOf(p),ids=a.asset_ids?.length?a.asset_ids:(s.assets||[]).filter(x=>x.kind!=='audio'||true).map(x=>x.id);const out=[];
+ for(const id of ids.slice(0,20)){const x=(s.assets||[]).find(v=>v.id===id);if(!x){out.push({asset_id:id,problem:'not in this project'});continue;}
+  const base={asset_id:x.id,name:x.name,kind:x.kind,duration:Math.round((x.duration||0)*100)/100,...(x.width?{size:x.width+'x'+x.height,shape:D.shapeName(x.width+'/'+x.height)}:{}),...(x.fps?{fps:x.fps}:{}),...(x.hdr?{hdr:true}:{}),has_sound:!!x.hasAudio};
+  if(x.kind==='image'){out.push(base);continue;}try{out.push({...base,...await native.footage(x.id)});}catch(e){out.push({...base,problem:plain(e)});}}
+ return{files:out};};
+
+commands.list_options=()=>N().options();
+commands.list_fonts=async a=>{const T=window.titleModelV11,trend=window.trendingFontsV155||[],t=String(a.query||'').toLowerCase(),hit=n=>!t||n.toLowerCase().includes(t);
+ let sys=[];try{sys=[...new Set((await window.queryLocalFonts?.()||[]).map(f=>f.family))].filter(n=>n&&!n.startsWith('.')).sort();}catch{}
+ const tset=new Set(trend.map(f=>f[0])),app=T.fonts.filter(([k,n])=>!tset.has(k)&&n!=='Your font'),own=T.fonts.filter(([,n])=>n==='Your font').map(f=>f[0]);
+ const by={};for(const [k,c] of trend)if(hit(k))(by[c]||(by[c]=[])).push(k);
+ return{trending:by,app:app.filter(([k])=>hit(k)).map(([k,n])=>({font:k,style:n})),your_fonts:own.filter(hit),on_this_computer:sys.filter(n=>hit(n)&&!tset.has(n)).slice(0,t?200:400),note:'Fonts on this computer show and export here; on another computer they fall back to a similar font.'};};
+// What the person has open, selected and where the playhead is, so "change this clip" can be understood.
+commands.get_selection=()=>{const id=W().active();if(!id||!E())return{open_project:null,note:'No project is open in the editor.'};const st=E().get(),sp=Number(st.speed)||1,real=st.clips.filter(c=>c.asset!=='blank'),c=real[st.selected],sel=window.visorSelectionV155?.()||[];
+ return{project_id:id,name:W().name(),playhead:Math.round(st.time/sp*100)/100,selected_clip:c?{id:c.id,name:c.name}:null,selected_element:st.active||null,selection:sel};};
 // Never rejects: the main process reads {ok, result} or {ok:false, error}.
 window.visorCommands={run:async(name,args={})=>{try{if(!Object.hasOwn(commands,name))throw Error('Unknown command: '+name);return{ok:true,result:await commands[name](args)};}catch(e){return{ok:false,error:plain(e)};}},names:()=>Object.keys(commands).filter(n=>n[0]!=='_')};
 
@@ -101,12 +182,21 @@ const queue={
  add(projectId,options={}){
   const p=project(projectId),s=stateOf(p);
   if(!s.clips.some(c=>(s.assets||[]).some(a=>a.id===c.asset&&a.url)))D.fail('This project has no footage to render.');
-  const own=D.shapeName(s.ratio),shapes=options.shapes?.length?options.shapes:[own],format=options.format||'MP4',resolution=options.resolution||'1080p';
+  const PRESETS={reels:['9:16','1080p'],shorts:['9:16','1080p'],tiktok:['9:16','1080p'],youtube:['16:9','1080p'],square:['1:1','1080p']};
+  if(options.preset&&!PRESETS[options.preset])D.fail(`Presets: ${Object.keys(PRESETS).join(', ')}.`);
+  const own=D.shapeName(s.ratio),shapes=options.shapes?.length?options.shapes:options.preset?[PRESETS[options.preset][0]]:[own],format=options.still_at!=null?'PNG':options.format||'MP4',resolution=options.resolution||(options.preset?PRESETS[options.preset][1]:'1080p');
+  const total=D.duration(s)/(Number(s.speed)||1);let range=null;
+  if(options.range){const st=+options.range.start||0,en=options.range.end==null?total:+options.range.end;if(!(st>=0&&en<=total+.01&&en-st>=.5))D.fail(`range must be inside 0 to ${Math.round(total*100)/100} s and at least 0.5 s long.`);range=[st,Math.min(en,total)];}
+  if(options.still_at!=null&&!(options.still_at>=0&&options.still_at<=total))D.fail(`still_at must be between 0 and ${Math.round(total*100)/100} s.`);
+  if(options.fps!=null&&![24,25,30,50,60].includes(options.fps))D.fail('fps must be 24, 25, 30, 50 or 60.');
   if(queue.jobs.filter(j=>['waiting','rendering'].includes(j.status)).length+shapes.length>30)D.fail('The render queue is full (30 videos). Wait for some to finish.');
   const added=shapes.map(shape=>{
    // The project's own shape is rendered exactly as it is; another shape is the same edit in a new frame.
-   const state=shape===own?D.clone({...s,transcript:linesFor(s)}):D.apply({...s,transcript:linesFor(s)},x=>D.setCanvas(x,shape)).state;
-   return{id:'r'+(++queue.count)+Date.now().toString(36),projectId:p.id,name:p.name,shape,format,resolution,status:'waiting',progress:0,state,added:Date.now()};
+   let state=shape===own?D.clone({...s,transcript:linesFor(s)}):D.apply({...s,transcript:linesFor(s)},x=>D.setCanvas(x,shape)).state;
+   // a range only: everything outside it is cut from the job's own copy
+   if(range){const cut=[];if(range[0]>.01)cut.push({start:0,end:range[0]});if(range[1]<total-.01)cut.push({start:range[1],end:total});if(cut.length)state=D.apply(state,x=>D.removeRanges(x,cut)).state;}
+   const name=String(options.file_name||p.name).replace(/[\/\\:*?"<>|\u0000-\u001f]/g,' ').trim().slice(0,80)||p.name;
+   return{id:'r'+(++queue.count)+Date.now().toString(36),projectId:p.id,name,shape,format,resolution,fps:options.fps||null,still:options.still_at??null,status:'waiting',progress:0,state,added:Date.now()};
   });
   queue.jobs.push(...added);queue.draw();queue.pump();return added;
  },
@@ -115,10 +205,10 @@ const queue={
  async pump(){
   if(queue.running)return;const job=queue.jobs.find(j=>j.status==='waiting');if(!job)return;
   queue.running=job;job.status='rendering';job.progress=0;job.note='';queue.draw();
-  const s=job.state,cfg={format:job.format,resolution:job.resolution==='4K'?'4K UHD':job.resolution,fps:window.exportFpsV15?window.exportFpsV15(s,'Automatic'):30,captions:'Burn into video'};
+  const s=job.state,cfg={format:job.format==='PNG'?'Frame':job.format,resolution:job.resolution==='4K'?'4K UHD':job.resolution,fps:job.fps||(window.exportFpsV15?window.exportFpsV15(s,'Automatic'):30),captions:'Burn into video',...(job.still!=null?{time:job.still*(Number(s.speed)||1)}:{})};
   let retry=false;
   try{
-   const result=await native.exportQueued(s,cfg,job.name+' '+job.shape.replace(':','x'));
+   const result=await native.exportQueued(s,cfg,job.name+(job.still!=null?'':' '+job.shape.replace(':','x')));
    if(!result?.path)throw Error('The render did not produce a file.');
    job.status='done';job.path=result.path;job.progress=100;delete job.state;S().addJob('Video export · '+job.format+' · '+job.shape,result.path);
   }catch(e){
@@ -169,7 +259,7 @@ native.onProgress(p=>{const job=queue.running;if(!job||p?.source!=='queue')retur
 new MutationObserver(()=>{const body=$('#v-dialog-body');if(!body||!body.querySelector('#v-export-format')||body.querySelector('#v13-export-queue'))return;const b=document.createElement('button');b.id='v13-export-queue';b.type='button';b.className='v-button v-full v15-shapes-button';b.innerHTML='<span class="v15-mini-shapes" aria-hidden="true"><i style="aspect-ratio:9/16"></i><i style="aspect-ratio:1"></i><i style="aspect-ratio:4/5"></i></span>Also make vertical, square or portrait versions…';b.onclick=()=>{const id=W().active();if(!id)return S().notify('Save this video as a project first.');S().closeModal();queue.dialog(id);};body.append(b);}).observe($('#v-dialog-body')||document.body,{childList:true,subtree:true});
 
 // ---------------------------------------------------------------- settings: Connect an AI assistant
-const groups=[['read','See projects, transcripts and frames','The assistant can read what is in your projects and look at single frames.'],['edit','Create and edit drafts','New work is tagged AI draft. Your own projects are never changed: the assistant works on a copy.'],['render','Render videos','Finished videos are saved to your export folder.']];
+const groups=[['read','See projects, transcripts and frames','The assistant can read what is in your projects and look at single frames.'],['edit','Create and edit projects','The assistant edits the project you point it to, live if it is open. Every change can be undone: Undo in the editor, or Undo AI edit in Projects.'],['render','Render videos','Finished videos are saved to your export folder.']];
 async function connectorSettings(message){
  const box=$('#v13-connector');if(!box)return;
  let st;try{st=await native.connectorState();}catch(e){box.innerHTML='<h2>Connect an AI assistant</h2><p class="v-muted">'+esc(plain(e))+'</p>';return;}

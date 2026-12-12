@@ -1,4 +1,5 @@
 'use strict';
+const {ffTime:ffTimeV155}=require('./fftime.cjs');
 // 0.15 (Phase 33): Windows (and any non-Mac) versions of the tools the macOS helper (native-bin/visor-utilities, built
 // on Vision and PDFKit) provides. Same interface as the helper: run([command, input, output], opts, ctx) resolves to the
 // JSON text the helper would print, so tools.cjs and main.cjs only choose which one to call.
@@ -210,7 +211,7 @@ async function track(input, opts, ctx) {
   const probe = await exec(ctx.ffmpeg, ['-hide_banner', '-i', input], { ok: [0, 1] }).catch(e => e.message);
   const m = /, (\d{2,5})x(\d{2,5})[, ]/.exec(probe), aspect = m ? +m[2] / +m[1] : 9 / 16, H = Math.max(2, Math.round(W * aspect / 2) * 2);
   const raw = await new Promise((resolve, reject) => {
-    const p = spawn(ctx.ffmpeg, ['-v', 'error', '-ss', String(start), '-t', String(end - start), '-i', input, '-vf', `fps=${FPS},scale=${W}:${H}`, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { windowsHide: true });
+    const p = spawn(ctx.ffmpeg, ['-v', 'error', '-ss', ffTimeV155(start), '-t', ffTimeV155(end - start), '-i', input, '-vf', `fps=${FPS},scale=${W}:${H}`, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { windowsHide: true });
     const chunks = []; p.stdout.on('data', d => chunks.push(d)); p.on('error', reject); p.on('close', c => c === 0 ? resolve(Buffer.concat(chunks)) : reject(Error('Could not read the video for tracking.')));
   });
   const size = W * H, count = Math.floor(raw.length / size); if (!count) throw Error('Could not read the video for tracking.');

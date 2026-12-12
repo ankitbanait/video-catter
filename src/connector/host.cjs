@@ -8,7 +8,7 @@ const kindOf = name => /\.(png|jpe?g|webp|gif|tiff?|avif|heic)$/i.test(name) ? '
 const STYLE_TOOLS = new Set(['list_styles', 'get_style', 'get_style_job', 'start_style_job', 'save_plan', 'add_generated_image', 'set_shot', 'get_review_notes', 'reply_to_note', 'render_shot', 'render_film', 'publish_version']);
 const SETTINGS = 'The person can allow a folder in Video Catter → Settings → Connect an AI assistant.';
 
-function createHost({ window: getWindow, root, register, job, exportProject, styles, log = () => {} }) {
+function createHost({ window: getWindow, root, register, job, exportProject, styles, log = () => {}, importDone = () => {} }) {
   // Asks the editor window to run a command. The window answers {ok, result} or {ok:false, error}.
   async function editor(name, args) {
     const win = getWindow(); if (!win || win.isDestroyed()) throw Error('The Video Catter window is not open.');
@@ -28,8 +28,12 @@ function createHost({ window: getWindow, root, register, job, exportProject, sty
   async function assets(files, folders) {
     const targets = []; for (const file of files) targets.push(await allowed(file, folders)); // every path is checked before anything is read
     const out = [], problems = [];
-    for (const [i, target] of targets.entries()) { try { out.push(await register(target)); } catch (e) { problems.push(path.basename(files[i]) + ': ' + e.message); } }
-    if (problems.length) throw Error('Some files could not be read. ' + problems.join(' '));
+    // 0.15.5: the "Preparing footage" dialog that HEVC/HDR files open is closed when the batch ends (it stayed at 99%),
+    // and files that did import are kept when others fail; the answer lists the ones that were skipped.
+    try { for (const [i, target] of targets.entries()) { try { out.push(await register(target)); } catch (e) { problems.push(path.basename(files[i]) + ': ' + e.message); } } }
+    finally { try { importDone(); } catch {} }
+    if (!out.length) throw Error('No file could be imported. ' + problems.join(' '));
+    out.problems = problems;
     return out;
   }
   async function listMedia(args, folders) {
@@ -47,7 +51,34 @@ function createHost({ window: getWindow, root, register, job, exportProject, sty
     files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     return { data: { folder, files: files.slice(0, 300), ...(files.length > 300 ? { note: 'Only the first 300 files are listed.' } : {}), subfolders: subfolders.sort().slice(0, 100) } };
   }
-  async function frame(args) {
+  // 0.15.5: frames are rendered one at a time (parallel get_frame calls used to fail with "busy").
+  let frameChain = Promise.resolve();
+  const oneAtATime = fn => { const run = frameChain.then(fn, fn); frameChain = run.catch(() => {}); return run; };
+  async function still(state, time, speed, width) {
+    const file = path.join(root, 'frame-' + randomUUID() + '.png');
+    try {
+      await job(() => exportProject(state, { format: 'Frame', resolution: '720p', time: time * (speed || 1), captions: 'Burn into video' }, async () => file));
+      const sharp = require('sharp'); sharp.cache(false);
+      return await sharp(file).resize({ width, height: width, fit: 'inside', withoutEnlargement: true }).png().toBuffer();
+    } finally { await fs.unlink(file).catch(() => {}); }
+  }
+  // A contact sheet: several moments in one picture, each labelled with its time. Far fewer tokens than one image each.
+  function frames(args) {
+    return oneAtATime(async () => {
+      const times = [...new Set(args.times.map(t => Math.round(t * 100) / 100))].slice(0, 12);
+      const { state, name, speed } = await editor('_state', { project_id: args.project_id, time: Math.max(...times) });
+      const sharp = require('sharp'); sharp.cache(false);
+      const cell = times.length <= 4 ? 480 : 360, cols = times.length <= 4 ? Math.min(2, times.length) : times.length <= 9 ? 3 : 4, shots = [];
+      for (const t of times) { const buf = await still(state, t, speed, cell); const m = await sharp(buf).metadata(); shots.push({ buf, w: m.width, h: m.height, t }); }
+      const w = Math.max(...shots.map(x => x.w)), h = Math.max(...shots.map(x => x.h)), rows = Math.ceil(shots.length / cols), gap = 6;
+      const label = t => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="26"><rect width="96" height="26" rx="4" fill="#000" fill-opacity="0.7"/><text x="48" y="18" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#fff" text-anchor="middle">${String(t)} s</text></svg>`);
+      const layers = shots.flatMap((x, i) => { const left = (i % cols) * (w + gap), top = Math.floor(i / cols) * (h + gap); return [{ input: x.buf, left, top }, { input: label(x.t), left: left + 6, top: top + 6 }]; });
+      const image = await sharp({ create: { width: cols * w + (cols - 1) * gap, height: rows * h + (rows - 1) * gap, channels: 3, background: '#202020' } }).composite(layers).jpeg({ quality: 72 }).toBuffer();
+      return { text: `${shots.length} frames of "${name}" at ${times.join(', ')} s, left to right, top to bottom.`, image: { data: image.toString('base64'), mimeType: 'image/jpeg' } };
+    });
+  }
+  async function frame(args) { return oneAtATime(() => frameNow(args)); }
+  async function frameNow(args) {
     const { state, name, speed } = await editor('_state', { project_id: args.project_id, time: args.time });
     const file = path.join(root, 'frame-' + randomUUID() + '.png');
     try {
@@ -62,7 +93,14 @@ function createHost({ window: getWindow, root, register, job, exportProject, sty
       if (name === 'list_media') return await listMedia(args, context.folders);
       if (STYLE_TOOLS.has(name)) { const s = typeof styles === 'function' ? styles() : styles; if (!s) throw Error('The Styles studio is not ready yet.'); return await s.execute(name, args, context); }
       if (name === 'get_frame') return await frame(args);
-      if (name === 'create_draft' || name === 'import_media') { const { files, ...rest } = args; return { data: await editor(name, { ...rest, assets: await assets(files, context.folders) }) }; }
+      if (name === 'get_frames') return await frames(args);
+      // 0.15.5: a file given to insert_clip or add_audio_clip is imported into the project first
+      if ((name === 'insert_clip' || name === 'add_audio_clip' || name === 'add_overlay') && args.file) {
+        const { file, ...rest } = args; const list = await assets([file], context.folders);
+        await editor('import_media', { project_id: args.project_id, assets: [...list], add_to_timeline: false });
+        return { data: await editor(name, { ...rest, asset_id: list[0].id }) };
+      }
+      if (name === 'create_draft' || name === 'import_media') { const { files, ...rest } = args; const list = await assets(files, context.folders), data = await editor(name, { ...rest, assets: [...list] }); return { data: list.problems?.length && data && typeof data === 'object' ? { ...data, skipped: list.problems } : data }; }
       if (name === 'add_camera') { const { file, ...rest } = args; return { data: await editor(name, { ...rest, asset: (await assets([file], context.folders))[0] }) }; }
       return { data: await editor(name, args) };
     } catch (e) {

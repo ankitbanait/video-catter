@@ -1,4 +1,5 @@
 'use strict';
+const {ffTime:ffTimeV155}=require('./fftime.cjs');
 // 0.15 (Phase 14, E1): stretches of the timeline where nothing is drawn over the footage are decoded and scaled by
 // FFmpeg and fed straight to the encoder, instead of being drawn in the export window frame by frame (seek, draw,
 // capture: about 26 ms a frame at 1080p). Everything else (titles, captions, zooms, transitions, overlays, clip
@@ -13,9 +14,9 @@ const MARGIN_FRAMES = 2;    // kept away from anything drawn on top, so its firs
 const plainClip = c => c.kind === 'video' && !c.gap
   && !['x', 'y', 'rotation'].some(k => c.transform?.[k]) && (c.transform?.scale ?? 100) === 100 && (c.transform?.opacity ?? 100) === 100
   && !['l', 'r', 't', 'b'].some(k => c.crop?.[k]) && (!c.motion || c.motion === 'none') && !c.fadeIn && !c.fadeOut
-  && !Object.values(c.adjustments || {}).some(v => +v) // exposure / contrast / saturation / warmth (Adjustments)
+  && (c._lutV155 || !Object.values(c.adjustments || {}).some(v => +v)) // exposure / contrast / saturation / warmth (Adjustments)
   && !Object.values(c.keyframes || {}).some(k => k?.length) // animated position / scale / rotation / opacity
-  && !c.look && !c.flip && !c.chroma; // Phase H: filters, LUTs, flips and green screen are drawn by the page
+  && (c._lutV155 || !c.look) && !c.flip && !c.chroma; // Phase H: flips and green screen are drawn by the page; 0.15.5 (W4): colour is a 3D LUT (_lutV155) when export.cjs made one
 
 // Frame ranges [n0, n1) that can be decoded directly, each inside one clip.
 //  kind 'plain': nothing on top of the footage. kind 'overlay' (with { overlay: true }): only titles, graphics, solid
@@ -85,11 +86,11 @@ function plan(state, { fps, frames, speed, captions, overlay = false, camera = f
 // Timing: output frame k shows the last source frame that started at or before its time, as a video element does
 // (round=up with a hair subtracted, so a frame starting exactly on the time counts). Colour: Chrome treats untagged
 // HD video as BT.709; `matrix` is 'bt709' or 'auto' (the file's own tag).
-function placeFilter({ width, height, fit, pad, speed, fps, skip, matrix = 'bt709', source }) {
+function placeFilter({ width, height, fit, pad, speed, fps, skip, matrix = 'bt709', source, lut }) {
   const sw = source?.width || width, sh = source?.height || height;
   const k = fit === 'cover' ? Math.max(width / sw, height / sh) : Math.min(width / sw, height / sh);
   const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k)), flags = k < 1 ? 'area' : 'bicubic';
-  const scale = `scale=${w}:${h}:flags=${flags}:in_color_matrix=${matrix},format=bgra`;
+  const scale = `scale=${w}:${h}:flags=${flags}:in_color_matrix=${matrix},format=bgra` + (lut ? `,lut3d=file='${String(lut).replace(/\\/g, '/').replace(/([:'\\])/g, '\\$1')}':interp=tetrahedral` : '');
   const place = fit === 'cover'
     ? `crop=${width}:${height}:${Math.round((w - width) / 2)}:${Math.round((h - height) / 2)}`
     : `pad=${width}:${height}:${Math.round((width - w) / 2)}:${Math.round((height - h) / 2)}:color=${pad || 'black'}`;
@@ -103,8 +104,8 @@ function decodeArgs({ asset, clip, stretch, fps, speed, width, height, fit, pad,
   // Seek a little earlier than needed and drop the lead-in in the filter, so the first frame is exact.
   const lead = Math.min(1, source);
   return {
-    input: ['-nostdin', '-ss', String(source - lead), '-i', asset.previewPath || asset.path, '-map', '0:v:0', '-an'],
-    filter: placeFilter({ width, height, fit, pad, speed, fps, skip: lead, matrix, source: asset }) + ',tpad=stop_mode=clone:stop=-1',
+    input: ['-nostdin', '-ss', ffTimeV155(source - lead), '-i', asset.previewPath || asset.path, '-map', '0:v:0', '-an'],
+    filter: placeFilter({ width, height, fit, pad, speed, fps, skip: lead, matrix, source: asset, lut: clip._lutV155 }) + ',tpad=stop_mode=clone:stop=-1',
     count: stretch.n1 - stretch.n0,
   };
 }

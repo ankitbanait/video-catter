@@ -22,6 +22,7 @@ asarUnpack:
   - node_modules/@img/**
   - src/connector/**
   - src/music/*.m4a
+  - src/sfx/*.m4a
   # Phase 33: Windows tools (pdf.js, canvas, onnxruntime, Tesseract) load native code, workers and data from disk
   - node_modules/pdfjs-dist/**
   - node_modules/@napi-rs/**

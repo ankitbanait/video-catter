@@ -49,8 +49,8 @@ async function preparePicture({ sharp, input, folder, id, mode = 'auto', liftBin
   const small = path.join(folder, id + '-small.png'); await sharp(original).rotate().resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true }).png().toFile(small);
   const out = path.join(folder, id + '.png');
   if (mode === 'none' || mode === 'photo') { await fsp.rename(small, out); return { file: out, kind: 'photo', width: meta.width, height: meta.height }; }
-  if (mode === 'lift') {
-    if (!liftBin) throw Error('Lifting a subject out of a photo needs macOS.');
+  /* 0.15.5: without the macOS subject lift (Windows), 'lift' falls back to the plain-background cutout below */
+  if (mode === 'lift' && liftBin) {
     await lift(liftBin, small, out); await fsp.unlink(small).catch(() => { });
     const m = await sharp(out).metadata(); return { file: out, kind: 'cutout', lifted: true, width: m.width, height: m.height };
   }

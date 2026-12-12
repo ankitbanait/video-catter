@@ -472,12 +472,20 @@
       $(b, '#png').onclick = async () => { if (!code) return; const c = document.createElement('canvas'); draw(c, +val(b, 'px'), val(b, 'fg')); await native.saveFileR5('QR code.png', c.toDataURL('image/png').split(',')[1], 'base64').catch(e => S().notify(plain(e))); };
       $(b, '#svg').onclick = async () => { if (!code) return; const n = code.size + 8; let p = ''; for (let y = 0; y < code.size; y++) for (let x = 0; x < code.size; x++) if (code.mod[y][x]) p += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z'; await native.saveFileR5('QR code.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges"><rect width="' + n + '" height="' + n + '" fill="#fff"/><path fill="' + val(b, 'fg') + '" d="' + p + '"/></svg>', 'utf8').catch(e => S().notify(plain(e))); };
     },
-    filesize: b => formTool(b, '<h3 class="r5-sub">How big will the file be?</h3>' + field('Length (h:m:s)', input('len', '10:00')) + field('Video bitrate', select('preset', [['8', 'YouTube 1080p, 8 Mbps'], ['5', 'Good 1080p, 5 Mbps'], ['2.5', 'Instagram/TikTok, 2.5 Mbps'], ['16', '4K, 16 Mbps'], ['35', '4K high quality, 35 Mbps'], ['custom', 'Other']], '8')) + field('Other (Mbps)', input('mbps', '12', 'type="number" step="any" min="0"')) + field('Sound (kbps)', select('ab', ['128', '192', '256', '320'], '192'))
-      + '<h3 class="r5-sub">What bitrate fits a size?</h3>' + field('Fit under (MB)', input('target', '25', 'type="number" min="1"')), o => {
-      const sec = hms(o('len')); if (!(sec > 0)) return [['', 'Write the length like 10:00 or 1:02:30']];
-      const v = o('preset') === 'custom' ? +o('mbps') : +o('preset'), ab = +o('ab'), bytes = (v * 1e6 + ab * 1e3) * sec / 8, fit = (+o('target') * 1e6 * 8 / sec - ab * 1000) / 1e6;
-      return [['File size', bytesOut(bytes), true], ['Per minute', bytesOut(bytes / sec * 60)], ['Bitrate to fit ' + o('target') + ' MB', fit > 0.1 ? fmt(fit, 2) + ' Mbps for the picture' : 'Too long for this size', true]];
-    }),
+    // 0.15.5 (S1, S2): the size depends on the codec. Typical bitrates for good quality at each size, per codec.
+    filesize: b => {
+      const RES = { '720': 0.444, '1080': 1, '1440': 1.778, '2160': 4 }, CODECS = [['h264', 'H.264', 1], ['h265', 'H.265 (HEVC)', 0.6], ['vp9', 'VP9', 0.65], ['av1', 'AV1', 0.5], ['prores', 'ProRes 422', 0], ['proreshq', 'ProRes 422 HQ', 0]];
+      const rate = (codec, res, fps) => { const px = RES[res], f = fps > 30 ? 1.5 : 1; if (codec === 'prores') return 147 * px * fps / 30; if (codec === 'proreshq') return 220 * px * fps / 30; return 8 * Math.pow(px, 0.85) * f * CODECS.find(c => c[0] === codec)[2]; };
+      const mac = window.native?.platform === 'darwin', note = mac ? 'This Mac: Apple chips encode H.264 and H.265 in hardware; M1 Pro, Max and later also ProRes. AV1 is played back in hardware on M3 and later but encoded slowly.' : 'Windows: NVIDIA (GTX 10 and later), Intel (6th gen and later) and AMD (RX 400 and later) graphics encode H.264 and H.265 in hardware; AV1 needs NVIDIA RTX 40, Intel Arc or AMD RX 7000. ProRes is encoded by the processor only.';
+      return formTool(b, '<h3 class="r5-sub">How big will the file be?</h3>' + field('Length (h:m:s)', input('len', '10:00')) + field('Resolution', select('res', [['720', '720p'], ['1080', '1080p'], ['1440', '1440p'], ['2160', '4K']], '1080')) + field('Frame rate', select('fps', ['24', '25', '30', '50', '60'], '30')) + field('Codec', select('codec', [...CODECS.map(c => [c[0], c[1]]), ['custom', 'My own bitrate']], 'h264')) + field('My own bitrate (Mbps)', input('mbps', '12', 'type="number" step="any" min="0"')) + field('Sound (kbps)', select('ab', ['128', '192', '256', '320'], '192'))
+      + '<h3 class="r5-sub">What bitrate fits a size?</h3>' + field('Fit under (MB)', input('target', '25', 'type="number" min="1"')) + '<p class="v-small v-muted r5-codec-note">' + esc(note) + '</p>', o => {
+        const sec = hms(o('len')); if (!(sec > 0)) return [['', 'Write the length like 10:00 or 1:02:30']];
+        const res = o('res'), fps = +o('fps'), codec = o('codec'), ab = +o('ab'), v = codec === 'custom' ? +o('mbps') : rate(codec, res, fps), size = m => (m * 1e6 + ab * 1e3) * sec / 8, fit = (+o('target') * 1e6 * 8 / sec - ab * 1000) / 1e6;
+        return [['File size', bytesOut(size(v)), true], ['Video bitrate', fmt(v, 1) + ' Mbps'], ['Per minute', bytesOut(size(v) / sec * 60)],
+          ...CODECS.filter(c => c[0] !== codec).map(c => [c[1], bytesOut(size(rate(c[0], res, fps)))]),
+          ['Bitrate to fit ' + o('target') + ' MB', fit > 0.1 ? fmt(fit, 2) + ' Mbps for the picture' : 'Too long for this size', true]];
+      });
+    },
     timecode: b => formTool(b, field('Frame rate', select('fps', FPS, '30')) + field('Timecode (HH:MM:SS:FF)', input('tc', '00:01:30:15')) + field('Or frames', input('fr', '', 'type="number" min="0" placeholder="optional"')) + field('Or seconds', input('sec', '', 'type="number" step="any" min="0" placeholder="optional"')), o => {
       const fps = +o('fps'), nom = Math.round(fps), fr = o('fr'), sec = o('sec'); let frames;
       if (fr !== '' && fr != null) frames = Math.round(+fr); else if (sec !== '' && sec != null) frames = Math.round(+sec * fps); else frames = tcParse(o('tc'), fps);

@@ -1,0 +1,1656 @@
+[
+ {
+  "family": "Inter",
+  "category": "Clean",
+  "weights": "100..900",
+  "licence": "OFL-Inter.txt",
+  "files": [
+   {
+    "file": "Inter-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "67278d9f80ca49fbd23c1be15a0e541eb8fd4480ef4b48a4594ee48cf181039b",
+    "bytes": 84800,
+    "source": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa25L7W0Q5n-wU.woff2"
+   },
+   {
+    "file": "Inter-latin.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "b7d69bafd0704aab5f420a560e89d7d1d9794670d298c0f9c643313cc15fbe38",
+    "bytes": 48260,
+    "source": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Manrope",
+  "category": "Clean",
+  "weights": "200..800",
+  "licence": "OFL-Manrope.txt",
+  "files": [
+   {
+    "file": "Manrope-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "200 800",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "27eccb1f8944bc26f6511601bac9284786feb5e5bbb0c8035ff09ac63aaf7c52",
+    "bytes": 15212,
+    "source": "https://fonts.gstatic.com/s/manrope/v23/xn7gYHE41ni1AdIRggmxSvfedN62Zw.woff2"
+   },
+   {
+    "file": "Manrope-latin.woff2",
+    "subset": "latin",
+    "weight": "200 800",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "8bd97e6bbbc1f602a8f791530eed1064c9a357d5731bbc76e3fc587fb068728f",
+    "bytes": 24436,
+    "source": "https://fonts.gstatic.com/s/manrope/v23/xn7gYHE41ni1AdIRggexSvfedN4.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Plus Jakarta Sans",
+  "category": "Clean",
+  "weights": "200..800",
+  "licence": "OFL-PlusJakartaSans.txt",
+  "files": [
+   {
+    "file": "PlusJakartaSans-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "200 800",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "0303e02b53b0298fb26a0193941a2e8754f0f9a9fce50d90b178d8da3424873f",
+    "bytes": 21688,
+    "source": "https://fonts.gstatic.com/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko40yygg_vbd-E.woff2"
+   },
+   {
+    "file": "PlusJakartaSans-latin.woff2",
+    "subset": "latin",
+    "weight": "200 800",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "cd8db90cd950e26bc8761f65d323588bd5cd112d326d6d322bc7c8ea86771215",
+    "bytes": 27272,
+    "source": "https://fonts.gstatic.com/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yygg_vb.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Outfit",
+  "category": "Clean",
+  "weights": "100..900",
+  "licence": "OFL-Outfit.txt",
+  "files": [
+   {
+    "file": "Outfit-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "9e38b3f1575daba3435ef09d33a202585ed5bd204bd0a8c744955c750c2b9091",
+    "bytes": 14760,
+    "source": "https://fonts.gstatic.com/s/outfit/v15/QGYvz_MVcBeNP4NJuktqUYLkn8BJ.woff2"
+   },
+   {
+    "file": "Outfit-latin.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "92684e4acde79ef07758cd09380b7e01e9824d8b061eddeda046f78c166d7b12",
+    "bytes": 32228,
+    "source": "https://fonts.gstatic.com/s/outfit/v15/QGYvz_MVcBeNP4NJtEtqUYLknw.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Sora",
+  "category": "Clean",
+  "weights": "100..800",
+  "licence": "OFL-Sora.txt",
+  "files": [
+   {
+    "file": "Sora-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "100 800",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "df4fca18912e29202b16286ab514798de8357c416b5e1f2dd31703994bec7a78",
+    "bytes": 15556,
+    "source": "https://fonts.gstatic.com/s/sora/v17/xMQbuFFYT72XzQspDqW1KX7wmA.woff2"
+   },
+   {
+    "file": "Sora-latin.woff2",
+    "subset": "latin",
+    "weight": "100 800",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "d2909123a6a8ed2f928055f002c32f63ee93496b470c1a344873f955111fca53",
+    "bytes": 33672,
+    "source": "https://fonts.gstatic.com/s/sora/v17/xMQbuFFYT72XzQUpDqW1KX4.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Urbanist",
+  "category": "Clean",
+  "weights": "100..900",
+  "licence": "OFL-Urbanist.txt",
+  "files": [
+   {
+    "file": "Urbanist-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "2abe1ed29084b56909d14e0e3097ac292b513d4a2761241bb6267505ebf77145",
+    "bytes": 16464,
+    "source": "https://fonts.gstatic.com/s/urbanist/v18/L0x-DF02iFML4hGCyMqrbS1miXK2Z7s.woff2"
+   },
+   {
+    "file": "Urbanist-latin.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "ce6e0dd89c3ffa4de97bda85f9b08bcb775bea4df456b3dbb7e819c1c879be50",
+    "bytes": 27812,
+    "source": "https://fonts.gstatic.com/s/urbanist/v18/L0x-DF02iFML4hGCyMqlbS1miXK2.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Lexend",
+  "category": "Clean",
+  "weights": "100..900",
+  "licence": "OFL-Lexend.txt",
+  "files": [
+   {
+    "file": "Lexend-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "368c86e96b024720e4a7910af4bc4447d8b5f011bbb894c357dc02c3ca282d89",
+    "bytes": 34548,
+    "source": "https://fonts.gstatic.com/s/lexend/v26/wlpwgwvFAVdoq2_v9aQU82RHaBBX.woff2"
+   },
+   {
+    "file": "Lexend-latin.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "1ec8f6ee2750554b4bc59ff0b507d316a82a7ba37e0e5bebc41d3bd9b9faad46",
+    "bytes": 39692,
+    "source": "https://fonts.gstatic.com/s/lexend/v26/wlpwgwvFAVdoq2_v-6QU82RHaA.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Figtree",
+  "category": "Clean",
+  "weights": "300..900",
+  "licence": "OFL-Figtree.txt",
+  "files": [
+   {
+    "file": "Figtree-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "300 900",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "f153aa07c1b16fbb12391c2512860c97819a0a9fd014f338b2b3f12496479d13",
+    "bytes": 10228,
+    "source": "https://fonts.gstatic.com/s/figtree/v9/_Xms-HUzqDCFdgfMm4q9DaRvziissg.woff2"
+   },
+   {
+    "file": "Figtree-latin.woff2",
+    "subset": "latin",
+    "weight": "300 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "8330490a01c60c196eae00b823de8102275aaa5862e7b76a7af21b8745338928",
+    "bytes": 20184,
+    "source": "https://fonts.gstatic.com/s/figtree/v9/_Xms-HUzqDCFdgfMm4S9DaRvzig.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Instrument Sans",
+  "category": "Clean",
+  "weights": "400..700",
+  "licence": "OFL-InstrumentSans.txt",
+  "files": [
+   {
+    "file": "InstrumentSans-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400 700",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "21fac8da552a915e7a9fb84c5afaeb85d35507b2616346d592e78128c1cfe3e0",
+    "bytes": 11092,
+    "source": "https://fonts.gstatic.com/s/instrumentsans/v4/pxiTypc9vsFDm051Uf6KVwgkfoSxQ0GsQv8ToedPibnr0She1ZuWi3hKpA.woff2"
+   },
+   {
+    "file": "InstrumentSans-latin.woff2",
+    "subset": "latin",
+    "weight": "400 700",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "6219bc4bfdfc5d9b2201dcdf046218b122a758f932e25ed5f168f929b7ca2311",
+    "bytes": 29904,
+    "source": "https://fonts.gstatic.com/s/instrumentsans/v4/pxiTypc9vsFDm051Uf6KVwgkfoSxQ0GsQv8ToedPibnr0SZe1ZuWi3g.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Work Sans",
+  "category": "Clean",
+  "weights": "100..900",
+  "licence": "OFL-WorkSans.txt",
+  "files": [
+   {
+    "file": "WorkSans-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "fe0af300ce56932381af82ed960d8582dc8308ac2b7b48dd505dd49573a83ada",
+    "bytes": 35776,
+    "source": "https://fonts.gstatic.com/s/worksans/v24/QGYsz_wNahGAdqQ43Rh_cqDptfpA4cD3.woff2"
+   },
+   {
+    "file": "WorkSans-latin.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "72cd8f67849cc714f3364eeeb378df9a49f4aff00e6a3640fad36c9c93a9b197",
+    "bytes": 50524,
+    "source": "https://fonts.gstatic.com/s/worksans/v24/QGYsz_wNahGAdqQ43Rh_fKDptfpA4Q.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Rubik",
+  "category": "Clean",
+  "weights": "300..900",
+  "licence": "OFL-Rubik.txt",
+  "files": [
+   {
+    "file": "Rubik-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "300 900",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "b11446f4d0b897435488492cdc6cd612f33748e2b010ac79eff74ea861cf8970",
+    "bytes": 19288,
+    "source": "https://fonts.gstatic.com/s/rubik/v31/iJWKBXyIfDnIV7nPrXyw023e1Ik.woff2"
+   },
+   {
+    "file": "Rubik-latin.woff2",
+    "subset": "latin",
+    "weight": "300 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "99ec7ccb40cf143f977c893649deece6cc2dcc7c0ff82ebf84b6584090f207ea",
+    "bytes": 35324,
+    "source": "https://fonts.gstatic.com/s/rubik/v31/iJWKBXyIfDnIV7nBrXyw023e.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Nunito",
+  "category": "Rounded",
+  "weights": "200..900",
+  "licence": "OFL-Nunito.txt",
+  "files": [
+   {
+    "file": "Nunito-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "200 900",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "511ce967375fd2d924483d798f1086a533259fc675181f62944ec1176fe8786d",
+    "bytes": 35464,
+    "source": "https://fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofIO-aBTMnFcQIG.woff2"
+   },
+   {
+    "file": "Nunito-latin.woff2",
+    "subset": "latin",
+    "weight": "200 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "20fc9b6fc618e7c3c68d3ac750a2a5dfbceb8521675458d2cea580b5693e4798",
+    "bytes": 39152,
+    "source": "https://fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofINeaBTMnFcQ.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Fredoka",
+  "category": "Rounded",
+  "weights": "400..700",
+  "licence": "OFL-Fredoka.txt",
+  "files": [
+   {
+    "file": "Fredoka-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400 700",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "337681f6b85d3ea22d9dd48c593d32a3a2588755a76ad9e3a4c64d014db51db1",
+    "bytes": 4564,
+    "source": "https://fonts.gstatic.com/s/fredoka/v17/X7n64b87HvSqjb_WIi2yDCRwoQ_k7367_DWg89XgHPyhRMw.woff2"
+   },
+   {
+    "file": "Fredoka-latin.woff2",
+    "subset": "latin",
+    "weight": "400 700",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "27d49d7c8362279bf81267c615481f4be9548d7568d58889aeb1a6395dd6c070",
+    "bytes": 29704,
+    "source": "https://fonts.gstatic.com/s/fredoka/v17/X7n64b87HvSqjb_WIi2yDCRwoQ_k7367_DWu89XgHPyh.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Unbounded",
+  "category": "Display",
+  "weights": "200..900",
+  "licence": "OFL-Unbounded.txt",
+  "files": [
+   {
+    "file": "Unbounded-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "200 900",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "ed84482df7b95e6a56a113de1ba2a8d54337f499ba19d54ca697a7e15427ff5f",
+    "bytes": 117648,
+    "source": "https://fonts.gstatic.com/s/unbounded/v12/Yq6W-LOTXCb04q32xlpwtcZfvRIkSYZH.woff2"
+   },
+   {
+    "file": "Unbounded-latin.woff2",
+    "subset": "latin",
+    "weight": "200 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "d7f07f8a308ce0a7287d79a65a85cfbc0f4741ef426bf1a3902d24392cc71723",
+    "bytes": 50892,
+    "source": "https://fonts.gstatic.com/s/unbounded/v12/Yq6W-LOTXCb04q32xlpwu8ZfvRIkSQ.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Syne",
+  "category": "Display",
+  "weights": "400..800",
+  "licence": "OFL-Syne.txt",
+  "files": [
+   {
+    "file": "Syne-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400 800",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "79bc839264c4a3c9b988de4acbc0dcf0d9ca4b41e2df523940f81b78e3d6fdb3",
+    "bytes": 14652,
+    "source": "https://fonts.gstatic.com/s/syne/v24/8vIH7w4qzmVxm25L9G78HEZnMg.woff2"
+   },
+   {
+    "file": "Syne-latin.woff2",
+    "subset": "latin",
+    "weight": "400 800",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "cfff412005eed2f0152d1c110c78ac564642b943e64322fbd687083177d6fa70",
+    "bytes": 34560,
+    "source": "https://fonts.gstatic.com/s/syne/v24/8vIH7w4qzmVxm2BL9G78HEY.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Bricolage Grotesque",
+  "category": "Display",
+  "weights": "200..800",
+  "licence": "OFL-BricolageGrotesque.txt",
+  "files": [
+   {
+    "file": "BricolageGrotesque-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "200 800",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "27bc082766aee0254a54d9eb03c5b7c64ad81d55f660156c32cc8f98f0f8af96",
+    "bytes": 18568,
+    "source": "https://fonts.gstatic.com/s/bricolagegrotesque/v10/3y9H6as8bTXq_nANBjzKo3IeZx8z6up5BeSl5jBNz_19PpbpMXuECpwUxJBOm_OJWiawDVXphjhQYrcK.woff2"
+   },
+   {
+    "file": "BricolageGrotesque-latin.woff2",
+    "subset": "latin",
+    "weight": "200 800",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "9e9260d98367c5e3c371ada6b27740f6e34508431b749c9a1ea60ecd949fae50",
+    "bytes": 40908,
+    "source": "https://fonts.gstatic.com/s/bricolagegrotesque/v10/3y9H6as8bTXq_nANBjzKo3IeZx8z6up5BeSl5jBNz_19PpbpMXuECpwUxJBOm_OJWiawA1XphjhQYg.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Archivo",
+  "category": "Display",
+  "weights": "100..900",
+  "licence": "OFL-Archivo.txt",
+  "files": [
+   {
+    "file": "Archivo-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "a999e009fdcd0f939c138e04043b3b2ad083b26252b644e8f94c083d48b77af0",
+    "bytes": 32672,
+    "source": "https://fonts.gstatic.com/s/archivo/v25/k3kPo8UDI-1M0wlSV9XAw6lQkqWY8Q82sLyTOxKsv4RnUPU.woff2"
+   },
+   {
+    "file": "Archivo-latin.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "7150c0ec5ad356453013d11affec1fbab95de0dd2dcecb043b4f1cb7f87c4ba4",
+    "bytes": 34940,
+    "source": "https://fonts.gstatic.com/s/archivo/v25/k3kPo8UDI-1M0wlSV9XAw6lQkqWY8Q82sLydOxKsv4Rn.woff2"
+   }
+  ]
+ },
+ {
+  "family": "League Spartan",
+  "category": "Display",
+  "weights": "100..900",
+  "licence": "OFL-LeagueSpartan.txt",
+  "files": [
+   {
+    "file": "LeagueSpartan-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "5e6cf5d25476fd3046c7741864a891cfc3fc193ac6a593907e604069e2727fb5",
+    "bytes": 19936,
+    "source": "https://fonts.gstatic.com/s/leaguespartan/v15/kJEqBuEW6A0lliaV_m88ja5TwvZ-LZmXD4ZhoJo.woff2"
+   },
+   {
+    "file": "LeagueSpartan-latin.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "bf980237df2699b573fb9360bf10ee5d3adc2a3c90bc20a8115b6b344a4769ae",
+    "bytes": 23884,
+    "source": "https://fonts.gstatic.com/s/leaguespartan/v15/kJEqBuEW6A0lliaV_m88ja5TwvZwLZmXD4Zh.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Kanit",
+  "category": "Display",
+  "weights": "400;600;800",
+  "licence": "OFL-Kanit.txt",
+  "files": [
+   {
+    "file": "Kanit-400-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "8930113c78a12fe560c02fc804146d2d17b7df88372cbb9651cbd4cc68ad4586",
+    "bytes": 9908,
+    "source": "https://fonts.gstatic.com/s/kanit/v17/nKKZ-Go6G5tXcrabGwCKd6xBDFs.woff2"
+   },
+   {
+    "file": "Kanit-400-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "13ec464db8bcf2979accb5818fe39534c56c4b80764466440ace81ce706f0e6f",
+    "bytes": 10688,
+    "source": "https://fonts.gstatic.com/s/kanit/v17/nKKZ-Go6G5tXcraVGwCKd6xB.woff2"
+   },
+   {
+    "file": "Kanit-600-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "600",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "69cb356f7cbe96fec6c4782549dcecc9c6db8eb7c487cf05b4bf431aec6c17cc",
+    "bytes": 9868,
+    "source": "https://fonts.gstatic.com/s/kanit/v17/nKKU-Go6G5tXcr5KPxWpVaFrNlJzIu4.woff2"
+   },
+   {
+    "file": "Kanit-600-latin.woff2",
+    "subset": "latin",
+    "weight": "600",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "03fb9ed80640ac2225e944957aa60fefa230bff703e6113aa08f901ec2265b15",
+    "bytes": 10752,
+    "source": "https://fonts.gstatic.com/s/kanit/v17/nKKU-Go6G5tXcr5KPxWnVaFrNlJz.woff2"
+   },
+   {
+    "file": "Kanit-800-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "800",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "7dcd43f9a6a004057c6be5e5b06d78922ad30c1362d47d5ef395d1266662d863",
+    "bytes": 9936,
+    "source": "https://fonts.gstatic.com/s/kanit/v17/nKKU-Go6G5tXcr4yPRWpVaFrNlJzIu4.woff2"
+   },
+   {
+    "file": "Kanit-800-latin.woff2",
+    "subset": "latin",
+    "weight": "800",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "ffd719318ec179b1d038ea7312497245ad36fde9539fd216c81cad3046c9527a",
+    "bytes": 10620,
+    "source": "https://fonts.gstatic.com/s/kanit/v17/nKKU-Go6G5tXcr4yPRWnVaFrNlJz.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Raleway",
+  "category": "Display",
+  "weights": "100..900",
+  "licence": "OFL-Raleway.txt",
+  "files": [
+   {
+    "file": "Raleway-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "5730d3e0b43947bf35e7816fdbc1564a3017ba4f9f3e185e91f4095ed6af8838",
+    "bytes": 26520,
+    "source": "https://fonts.gstatic.com/s/raleway/v37/1Ptug8zYS_SKggPNyCMIT4ttDfCmxA.woff2"
+   },
+   {
+    "file": "Raleway-latin.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "10f1a0ef3f3497901c1c3e9987d0cb97d092a6ce1ff45669a1aed503cf67e6ef",
+    "bytes": 43120,
+    "source": "https://fonts.gstatic.com/s/raleway/v37/1Ptug8zYS_SKggPNyC0IT4ttDfA.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Barlow Condensed",
+  "category": "Condensed",
+  "weights": "400;600;800",
+  "licence": "OFL-BarlowCondensed.txt",
+  "files": [
+   {
+    "file": "BarlowCondensed-400-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "ed8618e86bffee6caa69d0aa5c08339fa886d878962444348b09b2e5ec2d516c",
+    "bytes": 9264,
+    "source": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTx3L3I-JCGChYJ8VI-L6OO_au7B6x_T2lv0tKk7aw.woff2"
+   },
+   {
+    "file": "BarlowCondensed-400-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "0e2a408159b32d8105bcd1a0a4d6222fcee375a84fb62703c614ce34d8bb68bb",
+    "bytes": 14672,
+    "source": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTx3L3I-JCGChYJ8VI-L6OO_au7B6xHT2lv0tKk.woff2"
+   },
+   {
+    "file": "BarlowCondensed-600-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "600",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "a2f92ada1d0eaf10dd83b11392ea389c039aa78f6e17418fc062c23f0ba78438",
+    "bytes": 9236,
+    "source": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4873z3jWuYMBYrp0xg.woff2"
+   },
+   {
+    "file": "BarlowCondensed-600-latin.woff2",
+    "subset": "latin",
+    "weight": "600",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "5bc49d41f32810a114765314392332ce2acae2276635eee265a50319a12c1b49",
+    "bytes": 14844,
+    "source": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4873z3bWuYMBYro.woff2"
+   },
+   {
+    "file": "BarlowCondensed-800-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "800",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "14480fbcd1bfa4ccfa6849f37004c1e985487034e9816c0157645cccdda53836",
+    "bytes": 9228,
+    "source": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B47b1z3jWuYMBYrp0xg.woff2"
+   },
+   {
+    "file": "BarlowCondensed-800-latin.woff2",
+    "subset": "latin",
+    "weight": "800",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "89eec21b1a1d6fd579d3e3c518901c5a6e3579e0e7a4f8b2f17b1473117bc30d",
+    "bytes": 14764,
+    "source": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B47b1z3bWuYMBYro.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Big Shoulders Display",
+  "category": "Condensed",
+  "weights": "100..900",
+  "licence": "OFL-BigShouldersDisplay.txt",
+  "files": [
+   {
+    "file": "BigShouldersDisplay-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "8a2768ca71f8db60855e512408d497853be30eddb011d9845d25e62944457972",
+    "bytes": 29464,
+    "source": "https://fonts.gstatic.com/s/bigshouldersdisplay/v24/fC1_PZJEZG-e9gHhdI4-NBbfd2ys3SjJCx1cwtDuDJAM23AZ.woff2"
+   },
+   {
+    "file": "BigShouldersDisplay-latin.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "203dd8ba4ae61b19cd2e00c66708f0d0f6d8484cdfdb1d7e8be37260d36a99b1",
+    "bytes": 35520,
+    "source": "https://fonts.gstatic.com/s/bigshouldersdisplay/v24/fC1_PZJEZG-e9gHhdI4-NBbfd2ys3SjJCx1czNDuDJAM2w.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Teko",
+  "category": "Condensed",
+  "weights": "400..700",
+  "licence": "OFL-Teko.txt",
+  "files": [
+   {
+    "file": "Teko-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400 700",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "2613e78c802bc151cd441fd3e2b68b686c178b734a79b4a1790d78be3282e256",
+    "bytes": 7404,
+    "source": "https://fonts.gstatic.com/s/teko/v23/LYjNdG7kmE0gfa19pQlCpVoXVQ.woff2"
+   },
+   {
+    "file": "Teko-latin.woff2",
+    "subset": "latin",
+    "weight": "400 700",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "58eb58732f86b38c8d7e3943eff11f189a4bc77094ee77a6c2040a99b6bd2a6a",
+    "bytes": 15256,
+    "source": "https://fonts.gstatic.com/s/teko/v23/LYjNdG7kmE0gfaN9pQlCpVo.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Instrument Serif",
+  "category": "Serif",
+  "weights": "400",
+  "licence": "OFL-InstrumentSerif.txt",
+  "files": [
+   {
+    "file": "InstrumentSerif-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "a8c4bd7cd7073180e740d2d83a616b5cb0845579b73207eeafeae8532e70c901",
+    "bytes": 7828,
+    "source": "https://fonts.gstatic.com/s/instrumentserif/v5/jizBRFtNs2ka5fXjeivQ4LroWlx-6zsTjnTLgNuZ5w.woff2"
+   },
+   {
+    "file": "InstrumentSerif-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "60c06664b5a95c7de6cc3e00d1f9034d78bd1e40b564016b241674449a067d4d",
+    "bytes": 15040,
+    "source": "https://fonts.gstatic.com/s/instrumentserif/v5/jizBRFtNs2ka5fXjeivQ4LroWlx-6zUTjnTLgNs.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Playfair Display",
+  "category": "Serif",
+  "weights": "400..900",
+  "licence": "OFL-PlayfairDisplay.txt",
+  "files": [
+   {
+    "file": "PlayfairDisplay-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400 900",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "5628567856d60d714e7a35bcac9e3de08b336d63b12138f61b970990a1ee9547",
+    "bytes": 20980,
+    "source": "https://fonts.gstatic.com/s/playfairdisplay/v40/nuFiD-vYSZviVYUb_rj3ij__anPXDTLYgEM86xRbPQ.woff2"
+   },
+   {
+    "file": "PlayfairDisplay-latin.woff2",
+    "subset": "latin",
+    "weight": "400 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "5d91eb5d522a03081946c44c8ca17c902230dfed5f0f9b5014262135d47b15b2",
+    "bytes": 38460,
+    "source": "https://fonts.gstatic.com/s/playfairdisplay/v40/nuFiD-vYSZviVYUb_rj3ij__anPXDTzYgEM86xQ.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Fraunces",
+  "category": "Serif",
+  "weights": "100..900",
+  "licence": "OFL-Fraunces.txt",
+  "files": [
+   {
+    "file": "Fraunces-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "100 900",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "29ae7c6a3247c8b7b5021fb17102fdde85b856d3d6075b67319bf643a7e49c62",
+    "bytes": 33448,
+    "source": "https://fonts.gstatic.com/s/fraunces/v40/6NUu8FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0K7iN7hzFUPJH58nib14c1qv8oRcTnaIM.woff2"
+   },
+   {
+    "file": "Fraunces-latin.woff2",
+    "subset": "latin",
+    "weight": "100 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "9234dcb19905a7b7e4c47de77050026151bea7f79372688ae3bc5f16d6aec746",
+    "bytes": 36472,
+    "source": "https://fonts.gstatic.com/s/fraunces/v40/6NUu8FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0K7iN7hzFUPJH58nib14c7qv8oRcTn.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Cormorant Garamond",
+  "category": "Serif",
+  "weights": "400..700",
+  "licence": "OFL-CormorantGaramond.txt",
+  "files": [
+   {
+    "file": "CormorantGaramond-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400 700",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "9dc38267bdee93a653200ef3c1e8060e3f1399073432c415c683b419d3b50464",
+    "bytes": 33740,
+    "source": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYp3tKky2F7i6C.woff2"
+   },
+   {
+    "file": "CormorantGaramond-latin.woff2",
+    "subset": "latin",
+    "weight": "400 700",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "5d618c462b7a5b74f442e1548880086af71764d9cc7d35c16ab45353da934621",
+    "bytes": 37776,
+    "source": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtKky2F7g.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Abril Fatface",
+  "category": "Serif",
+  "weights": "400",
+  "licence": "OFL-AbrilFatface.txt",
+  "files": [
+   {
+    "file": "AbrilFatface-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "4c1e76d54254d01e4b157bb6faf19d27431f423bf7c755ca08c3140af0afba76",
+    "bytes": 7732,
+    "source": "https://fonts.gstatic.com/s/abrilfatface/v25/zOL64pLDlL1D99S8g8PtiKchq-lmjcDidBeT5g.woff2"
+   },
+   {
+    "file": "AbrilFatface-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "804040b2e060e7ed0a1fbddadf8b1abbdab085b1e66b4523714c7e26839e9ed4",
+    "bytes": 13128,
+    "source": "https://fonts.gstatic.com/s/abrilfatface/v25/zOL64pLDlL1D99S8g8PtiKchq-dmjcDidBc.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Alfa Slab One",
+  "category": "Serif",
+  "weights": "400",
+  "licence": "OFL-AlfaSlabOne.txt",
+  "files": [
+   {
+    "file": "AlfaSlabOne-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "db8e6dcb98eb01910258842310bfc693c9d0bbca482bc4cb2209ddbff88bc0a2",
+    "bytes": 12080,
+    "source": "https://fonts.gstatic.com/s/alfaslabone/v21/6NUQ8FmMKwSEKjnm5-4v-4Jh2dxhe_escmAm9w.woff2"
+   },
+   {
+    "file": "AlfaSlabOne-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "8835f53d4e16899bbe66799b5f9275ca07d897dcf9f4db4131449bde5eee6fbf",
+    "bytes": 11580,
+    "source": "https://fonts.gstatic.com/s/alfaslabone/v21/6NUQ8FmMKwSEKjnm5-4v-4Jh2dJhe_escmA.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Righteous",
+  "category": "Fun",
+  "weights": "400",
+  "licence": "OFL-Righteous.txt",
+  "files": [
+   {
+    "file": "Righteous-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "6373d7c7c2332b016d6c3757032dc1e75ede1da36c8efec5a507d16076ea31d3",
+    "bytes": 9080,
+    "source": "https://fonts.gstatic.com/s/righteous/v18/1cXxaUPXBpj2rGoU7C9WhnGFq8Kk1doH.woff2"
+   },
+   {
+    "file": "Righteous-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "17bb3e21ead29ad20cb4e9ffbfa6eac5dbed184836ae13e5c14cbd6e85ddcce6",
+    "bytes": 12136,
+    "source": "https://fonts.gstatic.com/s/righteous/v18/1cXxaUPXBpj2rGoU7C9WiHGFq8Kk1Q.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Bungee",
+  "category": "Fun",
+  "weights": "400",
+  "licence": "OFL-Bungee.txt",
+  "files": [
+   {
+    "file": "Bungee-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "e095f12a7654a2e60ea214fa1ea99c858c9c944b32018fe8d6e9b82dcbd45515",
+    "bytes": 10700,
+    "source": "https://fonts.gstatic.com/s/bungee/v17/N0bU2SZBIuF2PU_0A3R1C9zfme_Q.woff2"
+   },
+   {
+    "file": "Bungee-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "12967d744bb0811af26a8bed1f6734238ba9bbca6e2e70dfdc677fcffa882905",
+    "bytes": 14296,
+    "source": "https://fonts.gstatic.com/s/bungee/v17/N0bU2SZBIuF2PU_0DXR1C9zfmQ.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Rubik Mono One",
+  "category": "Fun",
+  "weights": "400",
+  "licence": "OFL-RubikMonoOne.txt",
+  "files": [
+   {
+    "file": "RubikMonoOne-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "79ed121f3755309af3e3a0e710abeaacc93428555f03a8c260af3238473401a9",
+    "bytes": 4020,
+    "source": "https://fonts.gstatic.com/s/rubikmonoone/v20/UqyJK8kPP3hjw6ANTdfRk9YSN985TKUJcOj89zQ.woff2"
+   },
+   {
+    "file": "RubikMonoOne-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "e96bdd4d6e609556463390481b07b9e6b8daf8af40265dd3e78cdb226532f201",
+    "bytes": 7032,
+    "source": "https://fonts.gstatic.com/s/rubikmonoone/v20/UqyJK8kPP3hjw6ANTdfRk9YSN983TKUJcOj8.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Luckiest Guy",
+  "category": "Fun",
+  "weights": "400",
+  "licence": "Apache-LuckiestGuy.txt",
+  "files": [
+   {
+    "file": "LuckiestGuy-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "af70abe13304ab70ab2be6213ffe1f623d74b00838faee04e10f5c059ae26945",
+    "bytes": 7364,
+    "source": "https://fonts.gstatic.com/s/luckiestguy/v25/_gP_1RrxsjcxVyin9l9n_j2hQ952ijl7aSqP.woff2"
+   },
+   {
+    "file": "LuckiestGuy-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "e463777d6d8013e06e5571ffe7c1c401858600d21d5081288337813fb3b94b2e",
+    "bytes": 17112,
+    "source": "https://fonts.gstatic.com/s/luckiestguy/v25/_gP_1RrxsjcxVyin9l9n_j2hTd52ijl7aQ.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Titan One",
+  "category": "Fun",
+  "weights": "400",
+  "licence": "OFL-TitanOne.txt",
+  "files": [
+   {
+    "file": "TitanOne-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "afcf08467f24f4cb4b7b70c6892495c8795d0cf189d51f845a66017816e3605e",
+    "bytes": 6040,
+    "source": "https://fonts.gstatic.com/s/titanone/v17/mFTzWbsGxbbS_J5cQcjCmjgm-khyk-RW.woff2"
+   },
+   {
+    "file": "TitanOne-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "f5f3f60e9246f7e78242697ef18f1fa78467dc4135312208b693e33678e78c4c",
+    "bytes": 10732,
+    "source": "https://fonts.gstatic.com/s/titanone/v17/mFTzWbsGxbbS_J5cQcjClDgm-khykw.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Chewy",
+  "category": "Fun",
+  "weights": "400",
+  "licence": "Apache-Chewy.txt",
+  "files": [
+   {
+    "file": "Chewy-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "cc67b3104c8098976c6a9e4275c54864e0628505086b5f01c8f231b9bdd4b0b2",
+    "bytes": 17292,
+    "source": "https://fonts.gstatic.com/s/chewy/v18/uK_94ruUb-k-wn52KjI9OPec.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Lilita One",
+  "category": "Fun",
+  "weights": "400",
+  "licence": "OFL-LilitaOne.txt",
+  "files": [
+   {
+    "file": "LilitaOne-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "159522b82d65463b0dfef9905c4efee76090b21db5546aa7344b0e7587bd4de6",
+    "bytes": 1376,
+    "source": "https://fonts.gstatic.com/s/lilitaone/v17/i7dPIFZ9Zz-WBtRtedDbYE98RXi4EwSsbg.woff2"
+   },
+   {
+    "file": "LilitaOne-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "8d6cd0f298738a92ca9bf6e13f54a9191afd06ce04ea00ebbf24499c017191b7",
+    "bytes": 10676,
+    "source": "https://fonts.gstatic.com/s/lilitaone/v17/i7dPIFZ9Zz-WBtRtedDbYEF8RXi4EwQ.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Monoton",
+  "category": "Fun",
+  "weights": "400",
+  "licence": "OFL-Monoton.txt",
+  "files": [
+   {
+    "file": "Monoton-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "051f2fc38206318075362cd7ea44085d53b71cf299886052132380bc86e78e71",
+    "bytes": 7768,
+    "source": "https://fonts.gstatic.com/s/monoton/v22/5h1aiZUrOngCibe4Tk_LQka4BU5xpg.woff2"
+   },
+   {
+    "file": "Monoton-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "b7967c18b0fd51c816ac0e631b9f9c9adab68bcde045c2ae0f7430515faf5de7",
+    "bytes": 16492,
+    "source": "https://fonts.gstatic.com/s/monoton/v22/5h1aiZUrOngCibe4TkHLQka4BU4.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Black Ops One",
+  "category": "Fun",
+  "weights": "400",
+  "licence": "OFL-BlackOpsOne.txt",
+  "files": [
+   {
+    "file": "BlackOpsOne-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "5b6e39ae068ffc1659baf933f53fe970c7f850ab2fd6bbbad322d38e28dc64b2",
+    "bytes": 18000,
+    "source": "https://fonts.gstatic.com/s/blackopsone/v21/qWcsB6-ypo7xBdr6Xshe96H3aDXbtxsis4IxXw.woff2"
+   },
+   {
+    "file": "BlackOpsOne-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "2c01e8cf3b7655931e2fb0cb5eb6ea94387c72c3ffb404c3a03195631c7177f1",
+    "bytes": 23988,
+    "source": "https://fonts.gstatic.com/s/blackopsone/v21/qWcsB6-ypo7xBdr6Xshe96H3aDvbtxsis4I.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Russo One",
+  "category": "Fun",
+  "weights": "400",
+  "licence": "OFL-RussoOne.txt",
+  "files": [
+   {
+    "file": "RussoOne-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "3d27bea878fc4351c18c064c38aa2574c85debbc8e128580575bf1cb94ca1e4c",
+    "bytes": 4368,
+    "source": "https://fonts.gstatic.com/s/russoone/v18/Z9XUDmZRWg6M1LvRYsHOwcmJvLuL9BLT.woff2"
+   },
+   {
+    "file": "RussoOne-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "53c9adb058b01d0143a6f23ada52a6719800bf0253edb1439285010eaaca5284",
+    "bytes": 7360,
+    "source": "https://fonts.gstatic.com/s/russoone/v18/Z9XUDmZRWg6M1LvRYsHOz8mJvLuL9A.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Orbitron",
+  "category": "Tech",
+  "weights": "400..900",
+  "licence": "OFL-Orbitron.txt",
+  "files": [
+   {
+    "file": "Orbitron-latin.woff2",
+    "subset": "latin",
+    "weight": "400 900",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "967b3909a7d6a5cc6365e9947775060fca15efdb62bc70099aef2e7d86e10205",
+    "bytes": 11768,
+    "source": "https://fonts.gstatic.com/s/orbitron/v35/yMJRMIlzdpvBhQQL_Qq7dy1biN15.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Space Mono",
+  "category": "Tech",
+  "weights": "400",
+  "licence": "OFL-SpaceMono.txt",
+  "files": [
+   {
+    "file": "SpaceMono-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "b4f90459adf4851575a46d9a492c17ee34c97fe40d56979521de67d1ee77d75a",
+    "bytes": 9752,
+    "source": "https://fonts.gstatic.com/s/spacemono/v17/i7dPIFZifjKcF5UAWdDRYE98RXi4EwSsbg.woff2"
+   },
+   {
+    "file": "SpaceMono-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "e0c8e616bda27642f4c3cebaecff6525d901e73afc8a227cbbb0f2af4810f300",
+    "bytes": 9464,
+    "source": "https://fonts.gstatic.com/s/spacemono/v17/i7dPIFZifjKcF5UAWdDRYEF8RXi4EwQ.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Press Start 2P",
+  "category": "Tech",
+  "weights": "400",
+  "licence": "OFL-PressStart2P.txt",
+  "files": [
+   {
+    "file": "PressStart2P-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "3e1ea894dba11389007b78e4f6ce1a1c70542fe66cda38f7de48deff0d89c372",
+    "bytes": 3704,
+    "source": "https://fonts.gstatic.com/s/pressstart2p/v16/e3t4euO8T-267oIAQAu6jDQyK3nbivNm4I81PZQ.woff2"
+   },
+   {
+    "file": "PressStart2P-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "42144b97bd2942ea606e5d880684eae0f7be5c804bdd57b1faac5a8d7699ae6e",
+    "bytes": 4704,
+    "source": "https://fonts.gstatic.com/s/pressstart2p/v16/e3t4euO8T-267oIAQAu6jDQyK3nVivNm4I81.woff2"
+   }
+  ]
+ },
+ {
+  "family": "VT323",
+  "category": "Tech",
+  "weights": "400",
+  "licence": "OFL-VT323.txt",
+  "files": [
+   {
+    "file": "VT323-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "dcbaf698a44537496c6d2774f775af8b6f382d9f1773f1b408bd01fe515ae8bc",
+    "bytes": 7172,
+    "source": "https://fonts.gstatic.com/s/vt323/v18/pxiKyp0ihIEF2isRFJXUdVNFKPY.woff2"
+   },
+   {
+    "file": "VT323-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "043a60145af2ddbcd0a6452625cb0bfc4e18b222c76dcd1d4a0106715472faba",
+    "bytes": 7192,
+    "source": "https://fonts.gstatic.com/s/vt323/v18/pxiKyp0ihIEF2isfFJXUdVNF.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Silkscreen",
+  "category": "Tech",
+  "weights": "400",
+  "licence": "OFL-Silkscreen.txt",
+  "files": [
+   {
+    "file": "Silkscreen-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "5ae60a8bb15c2065126fdf5af9912cd548be48fd43f19d543b69b95ee0314240",
+    "bytes": 1116,
+    "source": "https://fonts.gstatic.com/s/silkscreen/v6/m8JXjfVPf62XiF7kO-i9YL1la0GA1dOkDw.woff2"
+   },
+   {
+    "file": "Silkscreen-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "17bb6d80eeea10c69887aa64a1b48e70a3f540de50480da9ec933fac1996bf97",
+    "bytes": 3528,
+    "source": "https://fonts.gstatic.com/s/silkscreen/v6/m8JXjfVPf62XiF7kO-i9YLNla0GA1dM.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Pacifico",
+  "category": "Script",
+  "weights": "400",
+  "licence": "OFL-Pacifico.txt",
+  "files": [
+   {
+    "file": "Pacifico-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "e2cf42a047ffeafe0033c918bed9421b8b8def505e9c57c54b113b99a7742ea7",
+    "bytes": 20184,
+    "source": "https://fonts.gstatic.com/s/pacifico/v23/FwZY7-Qmy14u9lezJ-6J6MmBp0u-zK4.woff2"
+   },
+   {
+    "file": "Pacifico-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "1a47a54e53bbfd3cfb4673636eac5edc98a7ecbf36c41340f48086a4f4796b18",
+    "bytes": 22296,
+    "source": "https://fonts.gstatic.com/s/pacifico/v23/FwZY7-Qmy14u9lezJ-6H6MmBp0u-.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Lobster",
+  "category": "Script",
+  "weights": "400",
+  "licence": "OFL-Lobster.txt",
+  "files": [
+   {
+    "file": "Lobster-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "7456e9b9f2446aa32bb2b1b985dba5935d2c4e5bd12b6fc7866203c65757d228",
+    "bytes": 13016,
+    "source": "https://fonts.gstatic.com/s/lobster/v32/neILzCirqoswsqX9zoymM4MwWJXNqA.woff2"
+   },
+   {
+    "file": "Lobster-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "91f29167fda1cb9227c5197c473b9f4b7604d2356f096908c31deb8b1cd10159",
+    "bytes": 17068,
+    "source": "https://fonts.gstatic.com/s/lobster/v32/neILzCirqoswsqX9zoKmM4MwWJU.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Dancing Script",
+  "category": "Script",
+  "weights": "400..700",
+  "licence": "OFL-DancingScript.txt",
+  "files": [
+   {
+    "file": "DancingScript-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400 700",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "0be22fbaae6716f7b55ce24268c86381589d31fc8f5f43a9295b740a1c54a457",
+    "bytes": 22608,
+    "source": "https://fonts.gstatic.com/s/dancingscript/v29/If2RXTr6YS-zF4S-kcSWSVi_szLuiuEHiC4Wl-8.woff2"
+   },
+   {
+    "file": "DancingScript-latin.woff2",
+    "subset": "latin",
+    "weight": "400 700",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "5e08eb55c88b8658453e2ba916023964e0f67b98cd7abfa436eb8150968ee19e",
+    "bytes": 42604,
+    "source": "https://fonts.gstatic.com/s/dancingscript/v29/If2RXTr6YS-zF4S-kcSWSVi_szLgiuEHiC4W.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Satisfy",
+  "category": "Script",
+  "weights": "400",
+  "licence": "Apache-Satisfy.txt",
+  "files": [
+   {
+    "file": "Satisfy-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "a690e9f39fdd13e0aecee046d1682f32ea0f15aa4f3d8c02df809fe0550af3e0",
+    "bytes": 22436,
+    "source": "https://fonts.gstatic.com/s/satisfy/v22/rP2Hp2yn6lkG50LoCZOIHTWEBlw.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Shadows Into Light",
+  "category": "Script",
+  "weights": "400",
+  "licence": "OFL-ShadowsIntoLight.txt",
+  "files": [
+   {
+    "file": "ShadowsIntoLight-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "7b3465e88e547870c9002095e346dc0075ee4cb45b18f112910ad5ce4c52522d",
+    "bytes": 9112,
+    "source": "https://fonts.gstatic.com/s/shadowsintolight/v22/UqyNK9UOIntux_czAvDQx_ZcHqZXBNQze8D55TecYeIo.woff2"
+   },
+   {
+    "file": "ShadowsIntoLight-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "61cb1fd4967e283a8934136558ba07abbc2e228a52a5904de18d1c37529b0b69",
+    "bytes": 15988,
+    "source": "https://fonts.gstatic.com/s/shadowsintolight/v22/UqyNK9UOIntux_czAvDQx_ZcHqZXBNQzdcD55TecYQ.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Rock Salt",
+  "category": "Script",
+  "weights": "400",
+  "licence": "Apache-RockSalt.txt",
+  "files": [
+   {
+    "file": "RockSalt-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "4db33f33d887ad22d9bc8069cebe80986f26d8fbef533aa7d96c19466746a498",
+    "bytes": 52040,
+    "source": "https://fonts.gstatic.com/s/rocksalt/v24/MwQ0bhv11fWD6QsAVOZrt0M6p7NGrQ.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Mukta",
+  "category": "Hindi",
+  "weights": "400;700;800",
+  "licence": "OFL-Mukta.txt",
+  "files": [
+   {
+    "file": "Mukta-400-devanagari.woff2",
+    "subset": "devanagari",
+    "weight": "400",
+    "unicodeRange": "U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A",
+    "sha256": "a1adf148123a99960e67baac33f370be96adc2f8a9df771411d561aa6b10053e",
+    "bytes": 61928,
+    "source": "https://fonts.gstatic.com/s/mukta/v17/iJWKBXyXfDDVXbnArXyw023e1Ik.woff2"
+   },
+   {
+    "file": "Mukta-400-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "c64687739f925cb3ae7bfd0defba17fd8de05f3d4d1e8f801dd6038243120555",
+    "bytes": 8116,
+    "source": "https://fonts.gstatic.com/s/mukta/v17/iJWKBXyXfDDVXbnPrXyw023e1Ik.woff2"
+   },
+   {
+    "file": "Mukta-400-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "585cf3b69625c652a9ef37a7c67817010f03cbecb1841243157ca76b8209f99c",
+    "bytes": 13500,
+    "source": "https://fonts.gstatic.com/s/mukta/v17/iJWKBXyXfDDVXbnBrXyw023e.woff2"
+   },
+   {
+    "file": "Mukta-700-devanagari.woff2",
+    "subset": "devanagari",
+    "weight": "700",
+    "unicodeRange": "U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A",
+    "sha256": "10b75c3bc99b1b71b277f87835ef0453d5d9125c97c04d9aca2559107ecfef7a",
+    "bytes": 68208,
+    "source": "https://fonts.gstatic.com/s/mukta/v17/iJWHBXyXfDDVXbF6iGmc8WD07oB-98o.woff2"
+   },
+   {
+    "file": "Mukta-700-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "2717a8edcdd52afa496d9355ca8ae5e1199373b642685000aa7395414de53dfc",
+    "bytes": 8476,
+    "source": "https://fonts.gstatic.com/s/mukta/v17/iJWHBXyXfDDVXbF6iGmT8WD07oB-98o.woff2"
+   },
+   {
+    "file": "Mukta-700-latin.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "76ce968da88b901185cf700e73e8dddc9c68bce9b0f9c76d36aea3877e7657cb",
+    "bytes": 14052,
+    "source": "https://fonts.gstatic.com/s/mukta/v17/iJWHBXyXfDDVXbF6iGmd8WD07oB-.woff2"
+   },
+   {
+    "file": "Mukta-800-devanagari.woff2",
+    "subset": "devanagari",
+    "weight": "800",
+    "unicodeRange": "U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A",
+    "sha256": "cc851accfed95b3383a57668c58e88cebba06d59d4b693a55125a14fe427f0e8",
+    "bytes": 62360,
+    "source": "https://fonts.gstatic.com/s/mukta/v17/iJWHBXyXfDDVXbFmi2mc8WD07oB-98o.woff2"
+   },
+   {
+    "file": "Mukta-800-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "800",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "a4633ab42212190876b7e546ddb6fe899c2e10a719bbed979f598ae92c9990f7",
+    "bytes": 8008,
+    "source": "https://fonts.gstatic.com/s/mukta/v17/iJWHBXyXfDDVXbFmi2mT8WD07oB-98o.woff2"
+   },
+   {
+    "file": "Mukta-800-latin.woff2",
+    "subset": "latin",
+    "weight": "800",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "60f6c565c2fce2e4d97ebb69acd8d34ce66d80cbf9568ddd06eb3d8f7fd0b2dc",
+    "bytes": 13592,
+    "source": "https://fonts.gstatic.com/s/mukta/v17/iJWHBXyXfDDVXbFmi2md8WD07oB-.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Hind",
+  "category": "Hindi",
+  "weights": "400;600;700",
+  "licence": "OFL-Hind.txt",
+  "files": [
+   {
+    "file": "Hind-400-devanagari.woff2",
+    "subset": "devanagari",
+    "weight": "400",
+    "unicodeRange": "U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A",
+    "sha256": "b9e15d0250ece31a4f72f12ab46952ff61404f3389403909c492b76105fc15e9",
+    "bytes": 38072,
+    "source": "https://fonts.gstatic.com/s/hind/v18/5aU69_a8oxmIdGh4BDGwgDJm_A.woff2"
+   },
+   {
+    "file": "Hind-400-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "e5655f34628b4ec0319733de5f361302fe8a33638505941c5385151f0abf7591",
+    "bytes": 4456,
+    "source": "https://fonts.gstatic.com/s/hind/v18/5aU69_a8oxmIdGd4BDGwgDJm_A.woff2"
+   },
+   {
+    "file": "Hind-400-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "fefb6f5586faf95189a26bb14ef1afa6195114f91709bd960deefac8887adf94",
+    "bytes": 8632,
+    "source": "https://fonts.gstatic.com/s/hind/v18/5aU69_a8oxmIdGl4BDGwgDI.woff2"
+   },
+   {
+    "file": "Hind-600-devanagari.woff2",
+    "subset": "devanagari",
+    "weight": "600",
+    "unicodeRange": "U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A",
+    "sha256": "0e0e776c2868d9988f5fd76733fb91be6a345f9e8420f9b6b52e12816bd37b33",
+    "bytes": 37384,
+    "source": "https://fonts.gstatic.com/s/hind/v18/5aU19_a8oxmIfLZcER2SjRhc9V11uQ.woff2"
+   },
+   {
+    "file": "Hind-600-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "600",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "b4ad24741e5e9b40bd00c16f7854ca94fdd0c77632b9f420e67374eed15e50eb",
+    "bytes": 4540,
+    "source": "https://fonts.gstatic.com/s/hind/v18/5aU19_a8oxmIfLZcERKSjRhc9V11uQ.woff2"
+   },
+   {
+    "file": "Hind-600-latin.woff2",
+    "subset": "latin",
+    "weight": "600",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "9cf5fe64658d72fb7805233550babc5edb20b9dd3caf63b4f7f7e23c3b6c1f45",
+    "bytes": 8728,
+    "source": "https://fonts.gstatic.com/s/hind/v18/5aU19_a8oxmIfLZcERySjRhc9V0.woff2"
+   },
+   {
+    "file": "Hind-700-devanagari.woff2",
+    "subset": "devanagari",
+    "weight": "700",
+    "unicodeRange": "U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A",
+    "sha256": "acbb435fa03dbbc4386dad07601011540f9ef7c0e4335e8fdafd23d8aca2a8d7",
+    "bytes": 35660,
+    "source": "https://fonts.gstatic.com/s/hind/v18/5aU19_a8oxmIfNJdER2SjRhc9V11uQ.woff2"
+   },
+   {
+    "file": "Hind-700-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "700",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "6d23ff1646b90461133a70aeebe7083ff82fcaa77ffa3d7a966c239bdd9bf148",
+    "bytes": 4336,
+    "source": "https://fonts.gstatic.com/s/hind/v18/5aU19_a8oxmIfNJdERKSjRhc9V11uQ.woff2"
+   },
+   {
+    "file": "Hind-700-latin.woff2",
+    "subset": "latin",
+    "weight": "700",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "d9a06a15e256b89035ada98b675b187e909e64760e2b3736860367bf6c5caa6f",
+    "bytes": 8368,
+    "source": "https://fonts.gstatic.com/s/hind/v18/5aU19_a8oxmIfNJdERySjRhc9V0.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Rozha One",
+  "category": "Hindi",
+  "weights": "400",
+  "licence": "OFL-RozhaOne.txt",
+  "files": [
+   {
+    "file": "RozhaOne-devanagari.woff2",
+    "subset": "devanagari",
+    "weight": "400",
+    "unicodeRange": "U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A",
+    "sha256": "60cef1c6bd13e7453a81a85a1a5055607a100f7f252714e0f04ac59b579cc783",
+    "bytes": 38208,
+    "source": "https://fonts.gstatic.com/s/rozhaone/v17/AlZy_zVFtYP12Zncg2kRc335fh4DolH3.woff2"
+   },
+   {
+    "file": "RozhaOne-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "992e7dfc736f00b3fff040b3462e0d97995cd728c648b2eef36fef63bdfbe275",
+    "bytes": 6464,
+    "source": "https://fonts.gstatic.com/s/rozhaone/v17/AlZy_zVFtYP12Zncg2kRfH35fh4DolH3.woff2"
+   },
+   {
+    "file": "RozhaOne-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "34bee9547f0804454bf7ca3444aa59b99329b5bd0e297ac095f9c51f1f0d87b8",
+    "bytes": 10136,
+    "source": "https://fonts.gstatic.com/s/rozhaone/v17/AlZy_zVFtYP12Zncg2kRcn35fh4Dog.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Yatra One",
+  "category": "Hindi",
+  "weights": "400",
+  "licence": "OFL-YatraOne.txt",
+  "files": [
+   {
+    "file": "YatraOne-devanagari.woff2",
+    "subset": "devanagari",
+    "weight": "400",
+    "unicodeRange": "U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A",
+    "sha256": "e425fab426064248f9f02128e56d8c6854e7d572954797b2c0d81d1874332a40",
+    "bytes": 47688,
+    "source": "https://fonts.gstatic.com/s/yatraone/v16/C8ch4copsHzj8p7NaF0BxVmATxP_XtIa.woff2"
+   },
+   {
+    "file": "YatraOne-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "13e530b52816da3f8619312f3a392c9008d43b2932486002be4bcfebe13ba83f",
+    "bytes": 5440,
+    "source": "https://fonts.gstatic.com/s/yatraone/v16/C8ch4copsHzj8p7NaF0BylmATxP_XtIa.woff2"
+   },
+   {
+    "file": "YatraOne-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "e095af3fd97a28ae1d7cc06d492ba66d3c1b0a726cfef611695a1adb65205f87",
+    "bytes": 10796,
+    "source": "https://fonts.gstatic.com/s/yatraone/v16/C8ch4copsHzj8p7NaF0BxFmATxP_Xg.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Kalam",
+  "category": "Hindi",
+  "weights": "400",
+  "licence": "OFL-Kalam.txt",
+  "files": [
+   {
+    "file": "Kalam-devanagari.woff2",
+    "subset": "devanagari",
+    "weight": "400",
+    "unicodeRange": "U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A",
+    "sha256": "2e8e8d463f7877c5725d45735f52b720a2808bf3b9aebcd50b4b95a588bb763d",
+    "bytes": 53104,
+    "source": "https://fonts.gstatic.com/s/kalam/v18/YA9dr0Wd4kDdMthQOCfhsCkAj7g.woff2"
+   },
+   {
+    "file": "Kalam-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "409a1c973bba365895b897c14604383b7e3df4e400f43dfb07af64a77e973232",
+    "bytes": 6784,
+    "source": "https://fonts.gstatic.com/s/kalam/v18/YA9dr0Wd4kDdMthfOCfhsCkAj7g.woff2"
+   },
+   {
+    "file": "Kalam-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "257f0129d54c60cda0f8856ad1de05e760a219c9365fb19cd50b0cc8fdb2c9d1",
+    "bytes": 14040,
+    "source": "https://fonts.gstatic.com/s/kalam/v18/YA9dr0Wd4kDdMthROCfhsCkA.woff2"
+   }
+  ]
+ },
+ {
+  "family": "Tiro Devanagari Hindi",
+  "category": "Hindi",
+  "weights": "400",
+  "licence": "OFL-TiroDevanagariHindi.txt",
+  "files": [
+   {
+    "file": "TiroDevanagariHindi-devanagari.woff2",
+    "subset": "devanagari",
+    "weight": "400",
+    "unicodeRange": "U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A",
+    "sha256": "14a059162826d1ba7dba7e2fc0cce05725612c6295e3ee116d47b435f0b49d82",
+    "bytes": 63604,
+    "source": "https://fonts.gstatic.com/s/tirodevanagarihindi/v7/55xyezN7P8T4e0_CfIJrwdodg9HoYw0i-M9vTuMPXm4I3X_o.woff2"
+   },
+   {
+    "file": "TiroDevanagariHindi-latin-ext.woff2",
+    "subset": "latin-ext",
+    "weight": "400",
+    "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    "sha256": "7d899d61d9f6492892e3f4aabaf787687fc530fe143b2ef4daf9d152efaeea27",
+    "bytes": 8932,
+    "source": "https://fonts.gstatic.com/s/tirodevanagarihindi/v7/55xyezN7P8T4e0_CfIJrwdodg9HoYw0i-M9vQeMPXm4I3X_o.woff2"
+   },
+   {
+    "file": "TiroDevanagariHindi-latin.woff2",
+    "subset": "latin",
+    "weight": "400",
+    "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    "sha256": "8c8ac731804cb049f504d100a770b3adda1defb4b34c0bdf6f0b293bc0cadaff",
+    "bytes": 19772,
+    "source": "https://fonts.gstatic.com/s/tirodevanagarihindi/v7/55xyezN7P8T4e0_CfIJrwdodg9HoYw0i-M9vT-MPXm4I3Q.woff2"
+   }
+  ]
+ }
+]

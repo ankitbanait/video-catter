@@ -63,7 +63,7 @@
       + '<div class="j-field"><span>Length</span>' + radio('j-length', st.lengths.map(l => [l, l < 60 ? l + ' s' : l / 60 + ' min']), d.length) + '</div>'
       + '<div class="j-field"><span>Shape</span>' + radio('j-shape', st.shapes.map(s => [s, s === '9:16' ? '9:16 Reel' : s === '16:9' ? '16:9 Wide' : '1:1 Square']), d.shape) + '</div>'
       + '<div class="j-field"><span>Look</span>' + radio('j-look', st.looks.map(l => [l.id, l.name]), d.look) + '<small class="v-muted" id="j-looknote">' + esc(st.looks.find(l => l.id === d.look)?.note || '') + '</small></div>'
-      + '<div class="j-field"><span>Narration</span>' + radio('j-narration', [...(window.native.platform === 'darwin' ? [['mac', 'Mac voice']] : []), ['file', 'My recording'], ['none', 'No narration']], window.native.platform === 'darwin' ? d.narration : 'none')
+      + '<div class="j-field"><span>Narration</span>' + radio('j-narration', [['mac', 'Computer voice'], ['file', 'My recording'], ['none', 'No narration']], window.native.platform === 'darwin' ? d.narration : 'none')
       + '<div class="j-sub" data-for="mac"><select class="v-select" id="j-voice" aria-label="Voice"><option value="">System voice</option>' + voices.map(v => '<option value="' + esc(v.name) + '">' + esc(v.name) + ' (' + esc(v.lang.replace('_', '-')) + ')</option>').join('') + '</select></div>'
       + '<div class="j-sub" data-for="file" hidden><button type="button" class="v-button" data-j="pick-voice">' + ic('file-audio') + ' Choose recording</button> <span id="j-voicefile" class="v-muted"></span></div></div>'
       + '<label class="j-check"><input type="checkbox" id="j-captions"' + (d.captions !== false ? ' checked' : '') + '> Captions on the film</label>'

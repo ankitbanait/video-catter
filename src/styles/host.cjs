@@ -9,7 +9,7 @@
 const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path'), crypto = require('node:crypto'), { execFile } = require('node:child_process');
 const { createPacks } = require('./packs.cjs'), { createJobs } = require('./jobs.cjs'), { createRenderer } = require('./render.cjs'), { preparePicture } = require('./cutout.cjs');
 
-function createStylesHost({ dir, feed, pins, liftBin: appLift, BrowserWindow, ffmpeg, fontsDir, sharp, speechWords, aiAdapter, register, editor, allowed, notify = () => { }, log = () => { }, fetch }) {
+function createStylesHost({ dir, feed, pins, liftBin: appLift, BrowserWindow, ffmpeg, fontsDir, sharp, speechWords, tts = () => null, aiAdapter, register, editor, allowed, notify = () => { }, log = () => { }, fetch }) {
   const packs = createPacks({ dir, feed, pins, fetch, log }), jobs = createJobs({ dir }), renderer = createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir: dir, log });
   let busy = null; // one render or plan at a time: { jobId, stage, controller }
   const send = (jobId, data) => notify({ jobId, ...data });
@@ -21,7 +21,8 @@ function createStylesHost({ dir, feed, pins, liftBin: appLift, BrowserWindow, ff
   // ---- voice ----
   const run = (bin, args, timeout = 120000) => new Promise((resolve, reject) => execFile(bin, args, { timeout }, (e, so, se) => e ? reject(Object.assign(e, { stderr: String(se) })) : resolve(String(so))));
   async function voices() {
-    if (process.platform !== 'darwin') return [];
+    // 0.15.5: other systems use the same computer voices as Generate voiceover in the editor (Windows speech)
+    if (process.platform !== 'darwin') { try { const t = tts(); return t ? (await t.voices()).filter(v => /^(en|hi)-/i.test(v.lang)).map(v => ({ name: v.name, lang: v.lang.replace('-', '_') })) : []; } catch { return []; } }
     try { return (await run('/usr/bin/say', ['-v', '?'], 15000)).split('\n').map(l => /^(.+?)\s{2,}([a-z]{2}_[A-Z]{2,3})\s+#/.exec(l)).filter(Boolean).map(m => ({ name: m[1].trim(), lang: m[2] })).filter(v => /^(en|hi)_/.test(v.lang)); } catch { return []; }
   }
   async function makeVoice(job, folder) {
@@ -31,7 +32,14 @@ function createStylesHost({ dir, feed, pins, liftBin: appLift, BrowserWindow, ff
     const wav = path.join(vdir, 'voice-' + key + '.wav'), wordsFile = path.join(vdir, 'words-' + key + '.json');
     if (fs.existsSync(wav) && fs.existsSync(wordsFile)) return { wav, words: JSON.parse(await fsp.readFile(wordsFile, 'utf8')) };
     if (a.narration === 'mac') {
-      if (process.platform !== 'darwin') throw Error('The built-in voice needs macOS. Choose "My recording" or "No narration".');
+      if (process.platform !== 'darwin') {
+        const t = tts(); if (!t) throw Error('The computer voice is not ready yet. Try again in a moment.');
+        const list = await t.voices(), v = list.find(x => x.name === a.voice) || list.find(x => /^en-IN/i.test(x.lang)) || list.find(x => /^en-/i.test(x.lang)) || list[0];
+        if (!v) throw Error('This computer has no speaking voices installed. Choose "My recording" or "No narration".');
+        const m4a = await t.speak({ text: script.slice(0, 5000), voice: v.name, rate: 180 });
+        try { await require('./render.cjs').ff(ffmpeg, ['-i', m4a, '-ar', '48000', '-ac', '2', wav]); } finally { await fsp.unlink(m4a).catch(() => { }); }
+        const words = await speechWords(wav); await fsp.writeFile(wordsFile, JSON.stringify(words)); return { wav, words };
+      }
       const txt = path.join(vdir, 'script.txt'), aiff = path.join(vdir, 'voice.aiff'); await fsp.writeFile(txt, script);
       await run('/usr/bin/say', [...(a.voice ? ['-v', a.voice] : []), '-o', aiff, '-f', txt]);
       await require('./render.cjs').ff(ffmpeg, ['-i', aiff, '-ar', '48000', '-ac', '2', wav]); await fsp.unlink(aiff).catch(() => { });

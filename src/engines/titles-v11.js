@@ -14,8 +14,8 @@ const ease={
  back:x=>{x=clamp(x);const c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2);}
 };
 const fonts=[['Graphik','Company'],['DM Sans','Clean sans'],['Space Grotesk','Modern'],['DM Serif Display','Editorial serif'],['Oswald','Condensed bold'],['DM Mono','Mono'],['Caveat','Handwritten'],['Montserrat','Heavy sans'],['Poppins','Round bold'],['Anton','Tall display'],['Bebas Neue','Tall caps'],['Archivo Black','Wide heavy'],['Baloo 2','Rounded'],['Bangers','Comic'],['Permanent Marker','Marker']];
-const categories=[['titles','Titles'],['lower','Lower thirds'],['chapters','Chapters'],['callouts','Callouts'],['numbers','Numbers']]; /* 0.15: Quotes merged into Titles and Lower thirds */
-const legibility=[['soft','Soft shadow'],['strong','Strong shadow'],['outline','Outline'],['scrim','Dark glow behind'],['none','None']];
+const categories=[['trending','Trending'],['titles','Classic'],['lower','Lower thirds'],['chapters','Chapters'],['callouts','Callouts'],['numbers','Numbers']]; /* 0.15: Quotes merged into Titles and Lower thirds */
+const legibility=[['soft','Soft shadow'],['strong','Strong shadow'],['outline','Outline'],['sticker','Sticker outline'],['glow','Neon glow'],['scrim','Dark glow behind'],['none','None']];
 
 // Motion recipes. Per piece: d = delay (s), t = duration (s), e = easing, from = starting offsets
 // (o opacity, x/y in % of the piece, s/sx/sy scale, r degrees), mask = slide out from behind an edge,
@@ -29,6 +29,10 @@ const motions={
  'spring-pop':{label:'Spring pop',all:{d:0,t:.7,e:'spring',from:{s:.72,o:0}},frame:{d:0,t:.8,e:'inOut'},sub:{d:.2,t:.5,e:'out',from:{o:0,y:30}},badge:{d:0,t:.6,e:'spring',from:{s:0}}},
  'type-on':{label:'Type on',panel:{d:0,t:.4,e:'expo',from:{o:0}},bar:{d:0,t:.4,e:'expo',from:{sx:0,sy:0}},frame:{d:0,t:.8,e:'inOut'},mark:{d:0,t:.4,e:'out',from:{o:0}},kicker:{d:0,t:.4,e:'out',from:{o:0}},main:{d:.1,t:.02,e:'linear',from:{o:0},split:'char',st:.045,caret:1},num:{d:.1,t:.02,e:'linear',from:{o:0},split:'char',st:.08},sub:{d:.2,t:.5,e:'out',from:{o:0},after:'main'},hl:{d:.3,t:.6,e:'expo',from:{sx:0}},badge:{d:0,t:.6,e:'spring',from:{s:0}}},
  'count-up':{label:'Number count',panel:{d:0,t:.55,e:'expo',from:{sx:0}},bar:{d:.1,t:.6,e:'expo',from:{sx:0,sy:0}},frame:{d:0,t:.8,e:'inOut'},mark:{d:0,t:.6,e:'spring',from:{s:.4,o:0}},kicker:{d:.05,t:.5,e:'out',from:{o:0,y:40}},main:{d:.1,t:.6,e:'expo',from:{o:0,y:40}},num:{d:.05,t:.5,e:'expo',from:{o:0,y:30},count:1.1},sub:{d:.45,t:.6,e:'out',from:{o:0,y:40}},hl:{d:.3,t:.6,e:'expo',from:{sx:0}},badge:{d:0,t:.6,e:'spring',from:{s:0}}},
+ // 0.15.5: Reels-style motions
+ 'slam':{label:'Slam in',all:{d:0,t:.38,e:'back',from:{s:1.9,o:0}},frame:{d:0,t:.8,e:'inOut'},sub:{d:.22,t:.45,e:'out',from:{o:0,y:30}},badge:{d:0,t:.4,e:'back',from:{s:0}}},
+ 'word-pop':{label:'Word pop',panel:{d:0,t:.45,e:'spring',from:{s:.6,o:0}},bar:{d:0,t:.5,e:'expo',from:{sx:0}},frame:{d:0,t:.8,e:'inOut'},mark:{d:0,t:.5,e:'spring',from:{s:.4,o:0}},kicker:{d:0,t:.4,e:'spring',from:{s:.5,o:0}},main:{d:.05,t:.42,e:'spring',from:{s:.35,o:0},split:'word',st:.11},num:{d:.05,t:.45,e:'spring',from:{s:.4,o:0}},sub:{d:.4,t:.5,e:'spring',from:{s:.6,o:0}},hl:{d:.3,t:.5,e:'expo',from:{sx:0}},badge:{d:0,t:.5,e:'spring',from:{s:0}}},
+ 'bounce':{label:'Bounce letters',panel:{d:0,t:.5,e:'expo',from:{o:0}},bar:{d:0,t:.5,e:'expo',from:{sx:0}},frame:{d:0,t:.8,e:'inOut'},mark:{d:0,t:.5,e:'spring',from:{s:.4,o:0}},kicker:{d:0,t:.4,e:'out',from:{o:0}},main:{d:.02,t:.55,e:'spring',from:{y:-160,o:0},split:'char',st:.035},num:{d:.02,t:.55,e:'spring',from:{y:-160,o:0},split:'char',st:.05},sub:{d:.45,t:.5,e:'out',from:{o:0,y:30}},hl:{d:.3,t:.5,e:'expo',from:{sx:0}},badge:{d:0,t:.5,e:'spring',from:{s:0}}},
  'fade':{label:'Soft fade',all:{d:0,t:.6,e:'out',from:{o:0,y:8}},frame:{d:0,t:.8,e:'inOut'}},
  'none':{label:'None'}
 };
@@ -39,6 +43,23 @@ const P=(id,category,name,layout,motion,text,subtitle,o={})=>({id,category,name,
 const catalog=[
  // Round 4 (section 10.1): plain text, like CapCut's "Add text": white, soft shadow, no panel, fades in and out.
  P('x-text','text','Text','plain','fade','Your text','',{font:'DM Sans',weight:600,size:30,legibility:'soft',width:60}),
+ // 0.15.5: Trending, the text styles seen most in Reels and Shorts in 2026, made with the bundled fonts.
+ P('r-classic','trending','Classic','plain','fade','Wait for it…','',{font:'Inter',weight:800,size:40,legibility:'strong',width:80}),
+ P('r-strong','trending','Strong','plain','slam','DON’T SKIP THIS','',{font:'Anton',weight:400,size:64,upper:true,legibility:'strong',width:86}),
+ P('r-label','trending','Label','pill','spring-pop','POV: you finally get it','',{font:'Plus Jakarta Sans',weight:700,size:30,background:'#ffffff',colour:'#111111',legibility:'none',width:70}),
+ P('r-typewriter','trending','Typewriter','pill','type-on','day 1 of learning to edit','',{font:'Space Mono',weight:400,size:26,background:'#111111cc',colour:'#ffffff',legibility:'none',width:76}),
+ P('r-elegant','trending','Elegant','stack','word-rise','the little things','',{font:'Instrument Serif',weight:400,size:52,legibility:'soft',width:80}),
+ P('r-editorial','trending','Serif italic','stack','mask-up','A story worth telling','',{font:'Fraunces',weight:600,size:46,legibility:'soft',width:80}),
+ P('r-neon','trending','Neon','plain','fade','late night vibes','',{font:'Monoton',weight:400,size:44,colour:'#ffffff',accent:'#ff3ea5',legibility:'glow',width:86}),
+ P('r-sticker','trending','Sticker','plain','word-pop','NO WAY!','',{font:'Luckiest Guy',weight:400,size:60,upper:true,colour:'#ffe14d',accent:'#111111',legibility:'sticker',width:80}),
+ P('r-hook','trending','Hook','highlight','word-pop','This changed everything','',{font:'Montserrat',weight:900,size:34,upper:true,colour:'#111111',accent:'#ffe14d',legibility:'none',width:86}),
+ P('r-bold-word','trending','Big word','plain','bounce','WOW','',{font:'Unbounded',weight:900,size:56,upper:true,legibility:'strong',width:90}),
+ P('r-minimal','trending','Minimal','plain','word-rise','slow mornings','',{font:'Syne',weight:600,size:34,legibility:'soft',width:70}),
+ P('r-retro','trending','Retro','plain','slam','LEVEL UP','',{font:'Bungee',weight:400,size:54,colour:'#ffffff',accent:'#ff6b2c',legibility:'sticker',width:86}),
+ P('r-script','trending','Script','plain','fade','summer diaries','',{font:'Pacifico',weight:400,size:48,colour:'#ffffff',legibility:'soft',width:86}),
+ P('r-pixel','trending','Pixel','plain','type-on','GAME ON','',{font:'Press Start 2P',weight:400,size:30,colour:'#7dff7a',accent:'#0a3d0a',legibility:'sticker',width:86}),
+ P('r-count','trending','Countdown','metric','count-up','3','reasons you need this',{font:'Unbounded',weight:900,size:96,accent:'#ffe14d',legibility:'strong',width:60}),
+ P('r-hindi','trending','Hindi bold','plain','word-pop','बस एक बात','',{font:'Rozha One',weight:400,size:58,legibility:'strong',width:86}),
  P('t-clean','titles','Clean','stack','mask-up','A clearer way to work','Ideas, made simple',{kicker:'INTRODUCING',size:34}),
  P('t-editorial','titles','Editorial','rule','word-rise','Less, but better.','Make room for what matters',{font:'DM Serif Display',weight:400,size:42}),
  P('t-impact','titles','Impact','underbar','letters','Make it count','Your next big idea starts here',{font:'Oswald',weight:700,size:54,upper:true,accent:'#ffc233'}),
@@ -56,6 +77,13 @@ const catalog=[
  P('k-box','callouts','Highlight box','shape-box','fade','','',{size:20,width:30,h:26,accent:'#ffc233',legibility:'none',x:50,y:50}),
  P('k-circle','callouts','Highlight circle','shape-circle','fade','','',{size:20,width:22,h:34,accent:'#ff5a5f',legibility:'none',x:50,y:50}),
  P('k-spotlight','callouts','Spotlight','shape-spot','fade','','',{size:20,width:34,h:40,dim:62,legibility:'none',x:50,y:50}),
+ // 0.15.5 (N3): more shapes. Lines draw on; the highlight and box wipe in; the progress bar fills across the layer's length.
+ P('k-line','callouts','Line','shape-line','fade','','',{size:20,width:40,h:4,accent:'#ffffff',legibility:'none',x:50,y:60}),
+ P('k-underline','callouts','Underline','shape-underline','fade','','',{size:20,width:36,h:7,accent:'#ffd400',legibility:'none',x:50,y:58}),
+ P('k-arrow-line','callouts','Arrow line','shape-arrow','fade','','',{size:20,width:30,h:10,accent:'#ffffff',legibility:'none',x:50,y:50}),
+ P('k-marker','callouts','Marker highlight','shape-highlight','fade','','',{size:20,width:40,h:8,accent:'#ffe14d',legibility:'none',x:50,y:50}),
+ P('k-fill','callouts','Filled box','shape-fill','fade','','',{size:20,width:40,h:20,accent:'#111111',legibility:'none',x:50,y:50}),
+ P('k-progress','callouts','Progress bar','shape-progress','fade','','',{size:20,width:90,h:1.6,accent:'#ffffff',legibility:'none',x:50,y:96}),
  P('k-step','callouts','Step badge','step','mask-up','Import your clip','Drag a file onto the timeline',{kicker:'1',size:24,align:'left',width:48}),
  P('k-tip','callouts','Tip card','card','mask-up','A little tip','Keep it clear. Keep it simple.',{kicker:'TIP',size:22,align:'left',width:40,background:'#ffffff',colour:'#10233a',legibility:'none'}),
  P('k-pill','callouts','Highlight pill','pill','spring-pop','Good to know','',{size:22,width:34,background:'#2f6fe4',legibility:'none'}),
@@ -66,7 +94,7 @@ const catalog=[
  P('n-stat','numbers','Statistic card','metric-card','count-up','3×','Faster to share',{font:'Space Grotesk',weight:700,size:52,background:'#2f6fe4',accent:'#ffffff',legibility:'none',width:34}),
  P('n-milestone','numbers','Milestone','rule','count-up','1,000','Moments that matter',{font:'DM Serif Display',weight:400,size:60,accent:'#ffc233',numberMain:true})
 ];
-const shapes=['shape-box','shape-circle','shape-spot'],geometric=['pointer','arrow'],numberLayouts=['metric','metric-card'];
+const shapes=['shape-box','shape-circle','shape-spot','shape-line','shape-underline','shape-arrow','shape-highlight','shape-fill','shape-progress'],geometric=['pointer','arrow'],numberLayouts=['metric','metric-card'];
 const preset=id=>catalog.find(p=>p.id===id);
 
 function create(id,start,end,ratio='16/9',context={}){
