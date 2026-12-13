@@ -23,7 +23,16 @@ function isolated(prefix, make) {
   for (const [k] of saved) delete process.env[k];
   try { return make(); } finally { for (const [k, v] of saved) process.env[k] = v; }
 }
+/* 0.19: earlier turns of a chat, cleaned for any service: starts with the person, roles alternate (two in a row are
+   joined), and the last one is the AI's, so the new message follows it */
+function turns(history) {
+  const out = [];
+  for (const h of Array.isArray(history) ? history : []) { const role = h?.role === 'ai' ? 'ai' : 'you', text = String(h?.text || '').trim(); if (!text) continue; if (out.at(-1)?.role === role) out.at(-1).text += '\n\n' + text; else out.push({ role, text }); }
+  if (out[0]?.role === 'ai') out.unshift({ role: 'you', text: 'Hello.' });
+  if (out.at(-1)?.role === 'you') out.pop();
+  return out;
+}
 function register(id, factory) { if (!services[id]) throw Error('Unknown AI service: ' + id); services[id].factory = factory; }
 function get(id) { const s = services[id]; if (!s) throw Error('Unknown AI service.'); return s; }
 function list() { return Object.entries(services).map(([id, s]) => ({ id, name: s.name, company: s.company, keyPage: s.keyPage, defaultModel: s.defaultModel, ready: !!s.factory })); }
-module.exports = { register, get, list, isolated };
+module.exports = { register, get, list, isolated, turns };

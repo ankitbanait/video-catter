@@ -1,4 +1,4 @@
-/* 0.17 (plan section 4): Settings > AI and tools > Tools you connect. Each person pastes their own keys
+/* 0.17 (plan section 4): Settings > AI and tools > Media you generate (0.19; was Tools you connect). Each person pastes their own keys
    (never the app owner's); they stay in the system keychain and the window only sees the last four characters.
    window.toolsV17.make() is what the rest of the app calls; when no tool for that kind of work is connected it
    shows one line with a button that opens this page, and the caller carries on without it. */
@@ -12,19 +12,95 @@
   const native = window.native;
   const CAP = { sound: 'Sound effects', music: 'Music', voice: 'Voice', image: 'Pictures', video: 'Video', upscale: 'Upscale' };
 
+  const ORDER = ['higgsfield', 'magnific', 'elevenlabs'], byOrder = (a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id);
+  const TILE = { higgsfield: ['H', '#D7F36B'], magnific: ['M', '#93A5F5'], elevenlabs: ['II', '#F3EFE4'] };
+  const tile = s => { const t = TILE[s.id] || [String(s.name || '?').charAt(0), '#93A5F5']; return '<span class="v19-tile" style="background:' + t[1] + '" aria-hidden="true">' + esc(t[0]) + '</span>'; };
+  const stat = (on, text) => '<span class="v19-st' + (on ? ' on' : '') + '"><i></i>' + esc(text) + '</span>';
+  const tg = (id, on, label) => '<button type="button" class="v19-tg' + (on ? ' on' : '') + '" id="' + id + '" role="switch" aria-checked="' + on + '" aria-label="' + label + '"></button>';
+  const HEAD = '<div class="v19-card-head"><h2>Media you generate</h2><span class="v19-sub">Pictures, video, voice, music, sound effects</span></div>';
+  const NEVER_ASK = 1e9;
+  let last = null; // { g: gen state, t: toolsState }
+
+  // 0.19: Settings > AI and tools > Media you generate. Sign in in the browser or paste an API key (native.gen);
+  // when that is not available the older key form (native.toolsState) is shown instead.
   async function settingsBox(message, errorFor) {
     const box = q('#v17-tools'); if (!box) return;
-    let s; try { s = await native.toolsState(); } catch (e) { box.innerHTML = '<h2>Tools you connect</h2><p class="v-muted">' + esc(plain(e)) + '</p>'; return; }
-    box.innerHTML = '<h2>Tools you connect</h2><p class="v-muted">Use your own accounts to make sounds, music, pictures and video inside Video Catter. Keys stay in ' + (window.native?.platform === 'win32' ? 'Windows' : 'the macOS keychain') + ' on this computer and are sent only to that service. Each service bills your own account.</p>'
-      + '<div class="v17-tools">' + [...s.providers].sort((a, b) => ['higgsfield', 'magnific', 'elevenlabs'].indexOf(a.id) - ['higgsfield', 'magnific', 'elevenlabs'].indexOf(b.id)).map(p => {
+    let g = null, t = null;
+    try { g = typeof native.gen === 'function' ? await native.gen('state') : null; } catch { g = null; }
+    try { t = await native.toolsState(); } catch (e) { if (!g) { box.innerHTML = HEAD + '<p class="v19-pad v-muted">' + esc(plain(e)) + '</p>'; return; } }
+    if (!g || !Array.isArray(g.services)) return legacyBox(box, t, message, errorFor);
+    last = { g, t };
+    const name = id => g.services.find(s => s.id === id)?.name || id;
+    const label = m => { const via = (m.via || []).find(v => g.services.some(s => s.id === v && s.connected)) || (m.via || [])[0]; return m.name + (via ? ' · ' + name(via) : ''); };
+    const pick = (kind, lbl) => { const list = (g.models || []).filter(m => m.kind === kind), cur = g.defaults?.[kind];
+      return '<label class="v19-field v19-flex"><span class="v19-lbl">' + lbl + '</span><select class="v-select" data-v17def="' + kind + '"' + (list.length ? '' : ' disabled') + '>' + (list.length ? list.map(m => '<option value="' + esc(m.id) + '"' + (m.id === cur ? ' selected' : '') + '>' + esc(label(m)) + '</option>').join('') : '<option>None yet</option>') + '</select></label>'; };
+    const ask = !(typeof g.askAbove === 'number' && g.askAbove >= NEVER_ASK);
+    box.innerHTML = HEAD + [...g.services].sort(byOrder).map(s => {
+      const on = !!s.connected, p = t?.providers?.find(x => x.id === s.id), kinds = s.kinds?.length ? s.kinds : (p?.capabilities || []);
+      return '<div class="v19-svc">' + tile(s) + '<div class="v19-svc-name">' + esc(s.name) + '</div><div class="v19-chips">' + kinds.map(k => '<span class="v19-chip">' + esc(CAP[k] || k) + '</span>').join('') + (s.soon || []).map(k => '<span class="v19-chip v19-chip-soon" title="Not in Video Catter yet">' + esc(CAP[k] || k) + '</span>').join('') + '</div>'
+        + stat(on, on ? (s.how === 'signin' ? 'Signed in' : 'API key') : 'Not connected')
+        + '<button type="button" class="v-button v19-s v19-svc-btn' + (on ? '' : ' primary') + '" data-v17open="' + esc(s.id) + '">' + (on ? 'Manage' : 'Connect') + '</button></div>';
+    }).join('')
+      + '<div class="v19-foot v19-foot-end">' + pick('image', 'Picture model') + pick('video', 'Video model') + '<div class="v19-tgrow v19-tgrow-inline"><span>Show the cost before each run</span>' + tg('v17-askcost', ask, 'Show the cost before each run') + '</div></div>'
+      + (message ? '<p class="v19-msg' + (errorFor ? ' bad' : '') + '" role="status">' + esc(message) + '</p>' : '');
+    box.querySelectorAll('[data-v17open]').forEach(b => b.onclick = () => sheet(b.dataset.v17open));
+    box.querySelectorAll('[data-v17def]').forEach(sel => sel.onchange = () => native.gen('setDefaults', { [sel.dataset.v17def]: sel.value }).then(() => settingsBox()).catch(e => settingsBox(plain(e), 'x')));
+    q('#v17-askcost').onclick = e => { const v = e.currentTarget.getAttribute('aria-checked') !== 'true'; native.gen('setAskAbove', v ? 0 : NEVER_ASK).then(() => settingsBox()).catch(err => settingsBox(plain(err), 'x')); };
+  }
+
+  // The sheet for one service: choose Sign in or API key, or manage a connected one.
+  async function sheet(id, opts = {}) {
+    let g, t; try { g = await native.gen('state'); t = await native.toolsState().catch(() => null); } catch (e) { return settingsBox(plain(e), id); }
+    const s = g.services.find(x => x.id === id); if (!s) return;
+    const p = t?.providers?.find(x => x.id === id), hints = t?.status?.[id]?.hints || {}, fields = p?.fields || [];
+    const S = window.nativeShell, on = !!s.connected;
+    let how = opts.how || (s.canSignIn ? 'signin' : 'key'); if (!s.canSignIn) how = 'key'; if (!s.canKey) how = 'signin';
+    const err = opts.message ? '<p class="v19-msg bad" role="alert">' + esc(opts.message) + '</p>' : '';
+    const opt = (v, icon, title, sub, tag) => '<label class="v19-opt' + (how === v ? ' on' : '') + '"><input type="radio" name="v17-how" value="' + v + '"' + (how === v ? ' checked' : '') + '><span class="v19-opt-body"><span class="v19-opt-title">' + ic(icon) + title + (tag ? '<span class="v19-chip">' + tag + '</span>' : '') + '</span><span class="v19-sub">' + sub + '</span></span></label>';
+    const keyForm = '<form class="v19-keyform" id="v17-keyform">' + fields.map(f => '<label class="v19-field"><span class="v19-lbl">' + esc(f.label) + '</span><input class="v-input' + (/ID$/.test(f.label) ? '' : ' v19-mono') + '" type="' + (/ID$/.test(f.label) ? 'text' : 'password') + '" autocomplete="off" spellcheck="false" data-k="' + esc(f.key) + '" maxlength="400" placeholder="Paste the ' + esc(f.label.toLowerCase()) + '"></label>').join('')
+      + '<div class="v19-sheet-actions"><button type="submit" class="v-button primary v19-grow">Save and test</button></div>' + (p?.keyPage ? '<p class="v19-sub">Get keys at ' + esc(p.keyPage) + '</p>' : '') + '</form>';
+    let body;
+    if (on && !opts.how) {
+      const bal = s.balance && typeof s.balance.amount === 'number' ? s.balance.amount.toLocaleString() + ' ' + (s.balance.unit === 'usd' ? 'USD' : 'credits') : null;
+      body = '<div class="v19-sheet-status">' + stat(true, s.how === 'signin' ? 'Signed in, plan credits' : 'API key') + '</div>' + err
+        + '<div class="v19-kv">' + (s.how === 'key' ? fields.map(f => '<div><span class="v19-sub">' + esc(f.label) + '</span><span class="v19-mono">…' + esc(hints[f.key] || '????') + '</span></div>').join('') : '') + (bal ? '<div><span class="v19-sub">Credits left</span><span>' + esc(bal) + '</span></div>' : '') + '</div>'
+        + '<div class="v19-sheet-actions">' + (s.how === 'signin' && s.canKey ? '<button type="button" class="v-button v19-grow" data-v17s="tokey">Switch to API key</button>' : '') + (s.how === 'key' && s.canSignIn ? '<button type="button" class="v-button v19-grow" data-v17s="tosignin">Switch to sign in</button>' : '') + '<button type="button" class="v-button v10-danger v19-grow" data-v17s="disconnect">Disconnect</button></div>';
+    } else {
+      body = err + (s.canSignIn && s.canKey && !on ? opt('signin', 'log-in', 'Sign in', 'Uses your plan credits. Opens your browser.', 'Easiest') + opt('key', 'key-round', 'API key', id === 'higgsfield' ? 'Uses a prepaid developer balance.' : 'Uses your account balance.') : '')
+        + (how === 'signin' ? '<div class="v19-sheet-actions"><button type="button" class="v-button primary v19-grow v19-tall" data-v17s="signin">Continue in browser</button></div>' : keyForm);
+    }
+    S.modal((on && !opts.how ? '' : 'Connect ') + s.name, '<div class="v19-sheet">' + body + '</div>');
+    const dlg = document.getElementById('v-dialog-body'); if (!dlg) return;
+    dlg.querySelectorAll('[name="v17-how"]').forEach(r => r.onchange = () => sheet(id, { how: r.value }));
+    const done = m => { S.closeModal(); settingsBox(m); };
+    const fail = (e, how2) => sheet(id, { how: how2 || opts.how, message: plain(e) });
+    dlg.querySelectorAll('[data-v17s]').forEach(b => b.onclick = async () => {
+      const a = b.dataset.v17s;
+      if (a === 'tokey') return sheet(id, { how: 'key' });
+      if (a === 'signin' || a === 'tosignin') { b.disabled = true; b.textContent = 'Waiting for the browser…'; try { await native.gen('signIn', id); done('Signed in to ' + s.name + '.'); } catch (e) { fail(e, 'signin'); } return; }
+      if (a === 'disconnect') { if (!confirm('Disconnect ' + s.name + ' on this computer?')) return; b.disabled = true; try { await native.gen(s.how === 'signin' ? 'signOut' : 'removeKey', id); done('Disconnected.'); } catch (e) { fail(e); } }
+    });
+    const form = dlg.querySelector('#v17-keyform');
+    if (form) form.onsubmit = async e => {
+      e.preventDefault(); const values = {}; form.querySelectorAll('[data-k]').forEach(i => { values[i.dataset.k] = i.value; });
+      const b = form.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Checking…';
+      try { await native.gen('setKey', id, values); done('Connected.'); } catch (err2) { fail(err2, 'key'); }
+    };
+    icons();
+  }
+  native?.onGen?.(e => { if (e?.type === 'state' && q('#v17-tools') && last) settingsBox(); });
+
+  // The older key form, used when the generate service is not available.
+  function legacyBox(box, s, message, errorFor) {
+    if (!s) { box.innerHTML = HEAD + '<p class="v19-pad v-muted">Not available.</p>'; return; }
+    box.innerHTML = HEAD + '<div class="v17-tools v19-pad">' + [...s.providers].sort(byOrder).map(p => {
         const st = s.status[p.id] || {}, on = !!st.connected;
-        return '<article class="v17-tool' + (on ? ' on' : '') + '" data-tool="' + p.id + '"><header><h3>' + esc(p.name) + '</h3><span class="j-badge ' + (on ? 'ok' : '') + '">' + (on ? 'Connected' : 'Not connected') + '</span></header>'
-          + '<p class="v17-caps">' + p.capabilities.map(c => '<span class="j-chip">' + esc(CAP[c] || c) + '</span>').join('') + '</p>'
-          + (on ? '<p class="v-small v-muted">' + p.fields.map(f => esc(f.label) + ' ending ' + esc(st.hints?.[f.key] || '????')).join(' · ') + '</p><div class="v-row"><button type="button" class="v-button quiet" data-v17t="disconnect" data-id="' + p.id + '">' + ic('unplug') + ' Disconnect</button></div>'
-            : '<form class="v17-toolform" data-id="' + p.id + '">' + p.fields.map(f => '<label class="j-field"><span>' + esc(f.label) + '</span><input class="v-input" type="password" autocomplete="off" spellcheck="false" data-k="' + esc(f.key) + '" maxlength="400"></label>').join('') + '<div class="v-row"><button type="submit" class="v-button">' + ic('plug') + ' Connect</button><span class="v-small v-muted">Get it at ' + esc(p.keyPage || '') + '</span></div></form>')
-          + (errorFor === p.id && message ? '<p class="j-error" role="alert">' + esc(message) + '</p>' : '') + (p.note ? '<p class="v-small v-muted">' + esc(p.note) + '</p>' : '') + '</article>';
-      }).join('') + '</div>' + (message && !errorFor ? '<p class="v-small">' + esc(message) + '</p>' : '')
-      + '<p class="v-small v-muted">Higgsfield and Magnific also offer MCP servers that sign in through the browser. Those work through your assistant app: connect it to both Video Catter and that service, and it can make media there and bring it into your project.</p>';
+        return '<article class="v17-tool' + (on ? ' on' : '') + '" data-tool="' + p.id + '"><header><h3>' + esc(p.name) + '</h3>' + stat(on, on ? 'Connected' : 'Not connected') + '</header>'
+          + '<p class="v17-caps">' + p.capabilities.map(c => '<span class="v19-chip">' + esc(CAP[c] || c) + '</span>').join('') + '</p>'
+          + (on ? '<p class="v-small v-muted">' + p.fields.map(f => esc(f.label) + ' ending ' + esc(st.hints?.[f.key] || '????')).join(' · ') + '</p><div class="v-row"><button type="button" class="v-button v19-s" data-v17t="disconnect" data-id="' + p.id + '">Disconnect</button></div>'
+            : '<form class="v17-toolform" data-id="' + p.id + '">' + p.fields.map(f => '<label class="v19-field"><span class="v19-lbl">' + esc(f.label) + '</span><input class="v-input" type="password" autocomplete="off" spellcheck="false" data-k="' + esc(f.key) + '" maxlength="400"></label>').join('') + '<div class="v-row"><button type="submit" class="v-button v19-s primary">Connect</button><span class="v19-sub">Get it at ' + esc(p.keyPage || '') + '</span></div></form>')
+          + (errorFor === p.id && message ? '<p class="v19-msg bad" role="alert">' + esc(message) + '</p>' : '') + '</article>';
+      }).join('') + '</div>' + (message && !errorFor ? '<p class="v19-msg">' + esc(message) + '</p>' : '');
     icons();
     box.querySelectorAll('.v17-toolform').forEach(f => f.onsubmit = async e => {
       e.preventDefault(); const id = f.dataset.id, values = {}; f.querySelectorAll('[data-k]').forEach(i => { values[i.dataset.k] = i.value; });

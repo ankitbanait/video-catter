@@ -21,7 +21,7 @@ let failed = 0; const ok = (cond, what) => { console.log((cond ? 'ok   ' : 'FAIL
     // The handshake and tool list a Streamable HTTP client sends
     let r = await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } } });
     let j = await r.json();
-    ok(r.status === 200 && j.result?.serverInfo?.name === 'video-visor' && j.result.protocolVersion === '2025-06-18', 'initialize over HTTP');
+    ok(r.status === 200 && j.result?.serverInfo?.name === 'video-catter' && j.result.protocolVersion === '2025-06-18', 'initialize over HTTP');
     r = await post({ jsonrpc: '2.0', method: 'notifications/initialized' });
     ok(r.status === 202, 'initialized notification is accepted (202)');
     r = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }, { headers: { 'MCP-Protocol-Version': '2025-06-18' } }); j = await r.json();
@@ -46,9 +46,9 @@ let failed = 0; const ok = (cond, what) => { console.log((cond ? 'ok   ' : 'FAIL
     // Per-app HTTP setups
     const home = path.join(dir, 'home');
     const cc = httpManual('claude-code', st.url, st.token, home), cx = httpManual('codex', st.url, st.token, home), ag = httpManual('antigravity', st.url, st.token, home);
-    ok(cc.text === "claude mcp add --transport http --scope user video-visor " + st.url + " --header 'Authorization: Bearer " + st.token + "'", 'Claude Code: claude mcp add --transport http … --header');
+    ok(cc.text === "claude mcp add --transport http --scope user video-catter " + st.url + " --header 'Authorization: Bearer " + st.token + "'", 'Claude Code: claude mcp add --transport http … --header');
     ok(cx.file === path.join(home, '.codex/config.toml') && cx.text.includes('url = "' + st.url + '"') && cx.text.includes('http_headers = { "Authorization" = "Bearer ' + st.token + '" }'), 'Codex: url and http_headers');
-    const agj = JSON.parse(ag.text).mcpServers['video-visor'];
+    const agj = JSON.parse(ag.text).mcpServers['video-catter'];
     ok(agj.serverUrl === st.url && agj.headers.Authorization === 'Bearer ' + st.token, 'Antigravity: serverUrl and headers');
     ok(httpManual('claude', st.url, st.token) === null, 'Claude Desktop keeps the bridge (no HTTP setup)');
 

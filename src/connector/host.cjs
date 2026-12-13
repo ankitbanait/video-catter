@@ -8,7 +8,7 @@ const kindOf = name => /\.(png|jpe?g|webp|gif|tiff?|avif|heic)$/i.test(name) ? '
 const STYLE_TOOLS = new Set(['list_styles', 'get_style', 'get_style_job', 'start_style_job', 'save_plan', 'add_generated_image', 'set_shot', 'get_review_notes', 'reply_to_note', 'render_shot', 'render_film', 'publish_version']);
 const SETTINGS = 'Video Catter is now showing the person an "Allow a folder" button; ask them to allow the folder that holds their media, then try again. (It is also in Settings → Connect an AI assistant.)';
 
-function createHost({ window: getWindow, root, register, job, exportProject, styles, log = () => {}, importDone = () => {} }) {
+function createHost({ window: getWindow, root, register, job, exportProject, styles, memory = null, extras = () => ({}), log = () => {}, importDone = () => {} }) {
   // Asks the editor window to run a command. The window answers {ok, result} or {ok:false, error}.
   async function editor(name, args) {
     const win = getWindow(); if (!win || win.isDestroyed()) throw Error('The Video Catter window is not open.');
@@ -104,14 +104,25 @@ function createHost({ window: getWindow, root, register, job, exportProject, sty
     } finally { await fs.unlink(file).catch(() => {}); }
   }
   // One entry point for every tool. `context.folders` are the folders the person allowed.
+  /* 0.19: the editing memory answers its own tools; an edit made before the memory was read carries one reminder */
+  const EDITS = new Set(require('./tools.cjs').tools.filter(t => t.permission === 'edit').map(t => t.name));
   async function execute(name, args, context) {
+    if (memory && memory.TOOLS.has(name)) return { data: await memory.execute(name, args, editor, (n, x) => execute(n, x, context)) };
+    // 0.20: a dry run only works for edits the page makes on its own; host-side tools would act for real
+    if (args && args.preview === true && (extras()[name] || ['insert_clip', 'add_audio_clip', 'add_overlay', 'replace_clip'].includes(name) && args.file)) throw Object.assign(Error('preview is not available for ' + name + (args.file ? ' with file' : '') + '.'), { plain: true });
+    const extra = extras()[name]; if (extra) { const r = await extra(args || {}, context, editor, { assets, allowed, next: (a = args) => run(name, a, context), run: (n, a) => run(n, a, context) }); return r && (r.image || r.text) && !r.data ? r : { data: r && r.data !== undefined && Object.keys(r).length === 1 ? r.data : r }; }
+    const out = await run(name, args, context);
+    if (memory && EDITS.has(name) && out && out.data && typeof out.data === 'object' && !Array.isArray(out.data)) { const n = memory.nudge(); if (n) out.data = { ...out.data, editing_memory: n }; }
+    return out;
+  }
+  async function run(name, args, context) {
     try {
       if (name === 'list_media') return await listMedia(args, context.folders);
       if (STYLE_TOOLS.has(name)) { const s = typeof styles === 'function' ? styles() : styles; if (!s) throw Error('The Styles studio is not ready yet.'); return await s.execute(name, args, context); }
       if (name === 'get_frame') return await frame(args);
       if (name === 'get_frames') return await frames(args);
       // 0.15.5: a file given to insert_clip or add_audio_clip is imported into the project first
-      if ((name === 'insert_clip' || name === 'add_audio_clip' || name === 'add_overlay') && args.file) {
+      if ((name === 'insert_clip' || name === 'add_audio_clip' || name === 'add_overlay' || name === 'replace_clip') && args.file) {
         const { file, ...rest } = args; const list = await assets([file], context.folders);
         await editor('import_media', { project_id: args.project_id, assets: [...list], add_to_timeline: false });
         return { data: await editor(name, { ...rest, asset_id: list[0].id }) };
@@ -146,7 +157,8 @@ async function installClaude(configFile, entry) {
     if (!config || typeof config !== 'object' || Array.isArray(config)) throw Error('Claude Desktop\'s settings file has an unexpected shape, so it was left untouched. Use "Show manual setup" instead.');
   }
   if (config.mcpServers !== undefined && (typeof config.mcpServers !== 'object' || config.mcpServers === null || Array.isArray(config.mcpServers))) throw Error('Claude Desktop\'s settings file has an unexpected shape, so it was left untouched. Use "Show manual setup" instead.');
-  const next = { ...config, mcpServers: { ...(config.mcpServers || {}), 'video-visor': entry } };
+  const servers = { ...(config.mcpServers || {}) }; delete servers['video-visor'];
+  const next = { ...config, mcpServers: { ...servers, 'video-catter': entry } };
   // same safe write as the other assistants' files: keeps the file's permissions and its symlink, private backup
   const backup = await require('./targets.cjs').writeSafely(configFile, JSON.stringify(next, null, 2) + '\n', previous);
   return { file: configFile, backup };

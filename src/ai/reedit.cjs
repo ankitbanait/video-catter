@@ -5,17 +5,36 @@
 // Nothing here can create, delete, import from disk or render: only edits to this one project, and looking at it.
 
 const BLOCKED = new Set(['list_projects', 'create_draft', 'duplicate_project', 'import_media', 'delete_project', 'render', 'render_project', 'list_media', 'list_renders', 'cancel_render', 'export_project', 'cut_out_person', 'add_tracking_blur', 'set_clip_lut', 'replace_clip', 'add_camera', 'save_plan', 'add_generated_image', 'set_shot', 'reply_to_note', 'render_status', 'save_text_kit', 'get_feedback', 'reply_to_feedback', 'generate_media']);
-const MAX_TURNS = 30, MAX_CALLS = 80;
+const MAX_TURNS = 30, MAX_CALLS = 80, MAX_TOKENS = 600000 /* 0.19: spending cap per pass, input and output together */;
+/* 0.19: only the tools the comments need are sent (they are most of every request). A comment that matches no group
+   sends them all, so nothing a comment asks for is missing. */
+const CORE = ['get_project', 'get_frames', 'remove_ranges', 'delete_clips', 'split_clip', 'reorder_clips', 'set_clip', 'update_elements', 'remove_element', 'apply_edits', 'undo_last_edit', 'check_project'];
+const GROUPS = [
+  [/\b(text|title|font|heading|icon|emoji|sticker|label|bold|italic|size|bigger|smaller|word|name|lower third)/i, ['add_title', 'add_text', 'add_icon', 'list_presets', 'list_fonts', 'list_text_kits', 'add_text_kit']],
+  [/\b(caption|subtitle|spell|typo|wrong word|misspel)/i, ['set_captions', 'fix_captions', 'set_caption_timing', 'get_transcript']],
+  [/\b(music|song|sound|sfx|audio|volume|loud|quiet|louder|softer|voice|beat|whoosh|mute|noise|hear)/i, ['set_music', 'add_audio_clip', 'set_audio_clip', 'set_mix', 'list_sounds', 'search_sounds', 'add_sound', 'add_sound_effects', 'list_voices', 'add_voiceover', 'find_beats', 'cut_to_beats']],
+  [/\b(pause|silence|silent|um+|uh+|filler|says?|said|sentence|line|cut|remove|delete|shorter|too long|trim|repeat|mistake|drop|skip|tighten)/i, ['get_transcript', 'remove_pauses', 'cut_by_transcript', 'find_best_section']],
+  [/\b(zoom|effect|blur|mask|overlay|transition|speed|slow|fast|freeze|crop|frame|animate|fade|colou?r|grade|bright|dark|shake|pan|canvas|aspect|vertical|horizontal|square|look|position|move|left|right|top|bottom|center|centre|bigger|smaller)/i, ['add_effect', 'set_effect', 'add_mask', 'set_mask', 'add_overlay', 'set_overlay', 'set_keyframes', 'clear_keyframes', 'set_layer_keyframes', 'set_transitions', 'set_clip_speed', 'freeze_frame', 'set_canvas', 'list_options']],
+  [/\b(b-?roll|insert|replace|clip|shot|footage|swap|order|before|after|start|end|intro|outro|first|last)/i, ['insert_clip', 'set_clips', 'build_timeline', 'footage_report', 'get_selection']],
+  [/\b(note|snapshot|restore|version|go back|undo)/i, ['get_notes', 'answer_note', 'add_note', 'save_snapshot', 'list_snapshots', 'restore_snapshot']]
+];
+const VISUAL = /\b(look|see|seen|colou?r|bright|dark|blur|position|frame|crop|zoom|font|size|bigger|smaller|left|right|top|bottom|cent(er|re)|overlap|cover|hidden|visible|ugly|style)/i;
+function toolsFor(list, all) {
+  const want = new Set(CORE); let unmatched = false;
+  for (const c of list) { const hits = GROUPS.filter(([re]) => re.test(c.text)); if (c.has_drawing) hits.push(GROUPS[4]); if (!hits.length) unmatched = true; for (const [, names] of hits) names.forEach(n => want.add(n)); }
+  return unmatched ? all : all.filter(t => want.has(t.name));
+}
 
 const SYSTEM = `You are the editor inside Video Catter, a desktop video editor. The person watched their video and left comments pinned to moments (seconds on the edited timeline, some with a drawing on the frame). Apply every open comment to the project with the tools, then answer each comment with reply_to_comment: one plain sentence about what you changed, or why you could not. Rules:
 - Edit only the project you are given, in place. Never start over unless a comment asks for it.
-- Read the project first (get_project), and look at the moments the comments are about (get_frames with those times) before and after changing them.
+- The project as it is now is in the first message: do not read it again before your first change. Read it again (get_project) only to check a change.
+- Look at frames (get_frames) only for comments about how something looks or that have a drawing, and only at those moments.
 - Make the smallest change that does what the comment asks. Keep everything else exactly as it is.
 - Times you send are seconds on the edited timeline, the same as the comment times.
 - When a comment is unclear or impossible, do nothing for it and say so in the reply.
 - When everything is answered, call finish with a one-line summary.`;
 
-function createReEdit({ aiAdapter, execute, catalog, log = () => { } }) {
+function createReEdit({ aiAdapter, execute, catalog, memory = () => '', log = () => { } }) {
   let active = null;
   const toolList = () => catalog.tools.filter(t => !BLOCKED.has(t.name) && !/style|review_note|publish_version|render_shot|render_film|snapshot_restore/.test(t.name) && (t.permission === 'read' || t.permission === 'edit'))
     .map(t => ({ name: t.name, description: t.description, inputSchema: stripRequestId(t.inputSchema) }));
@@ -32,13 +51,16 @@ function createReEdit({ aiAdapter, execute, catalog, log = () => { } }) {
     if (!list.length) throw Error('There are no open comments.');
     const a = aiAdapter(); // throws a plain message when no key or model is set
     const controller = new AbortController(); active = { controller, projectId };
-    const replies = {}; let summary = '', calls = 0, edits = 0;
-    const tools = [...toolList(), ...LOCAL], names = new Set(tools.map(t => t.name));
+    const replies = {}, usage = { input: 0, output: 0 }; let summary = '', calls = 0, edits = 0, stopped = null;
+    const tools = [...toolsFor(list, toolList()), ...LOCAL], names = new Set(tools.map(t => t.name));
+    let project = ''; try { const p = await execute('get_project', { project_id: projectId }, { folders: [] }); project = typeof p.text === 'string' ? p.text : JSON.stringify(p.data ?? {}); } catch { }
+    let remembered = ''; try { remembered = memory() || ''; } catch { }
     try {
-      const convo = a.client.start({ system: SYSTEM, tools, prompt: `Project id: ${projectId}. Length: ${Math.round((+duration || 0) * 100) / 100} s.\nOpen comments:\n${JSON.stringify(list, null, 1)}`, signal: controller.signal });
+      const convo = a.client.start({ system: SYSTEM, tools, prompt: `Project id: ${projectId}. Length: ${Math.round((+duration || 0) * 100) / 100} s.\nOpen comments:\n${JSON.stringify(list, null, 1)}` + (remembered ? `\n\nFrom this person's editing memory (follow it while making these changes):\n${remembered}` : '') + (project ? `\n\nThe project now (get_project):\n${project.slice(0, 40000)}` : ''), signal: controller.signal });
       let results = null;
       for (let turn = 0; turn < MAX_TURNS; turn++) {
-        const r = await convo.next(results);
+        if (usage.input + usage.output >= MAX_TOKENS) { stopped = 'budget'; break; }
+        const r = await convo.next(results); usage.input += r.usage?.input || 0; usage.output += r.usage?.output || 0;
         if (r.stop === 'refused') throw Error(a.service.company + ' declined this request.');
         if (!r.calls.length) break;
         results = [];
@@ -56,10 +78,11 @@ function createReEdit({ aiAdapter, execute, catalog, log = () => { } }) {
         }
         if (summary) break;
       }
-      log('re-edit: ' + calls + ' calls, ' + edits + ' edits');
-      return { replies, summary, edits, service: a.service.company, model: a.model };
+      log('re-edit: ' + calls + ' calls, ' + edits + ' edits, ' + tools.length + ' tools, ' + usage.input + ' in, ' + usage.output + ' out');
+      if (stopped === 'budget') summary = 'Stopped at the spending cap of about ' + Math.round(MAX_TOKENS / 1000) + ',000 tokens. The changes made so far are kept.';
+      return { replies, summary, edits, stopped, usage, tools: tools.length, service: a.service.company, model: a.model };
     } finally { active = null; }
   }
   return { run, cancel() { if (active) { active.controller.abort(); return true; } return false; }, busy: () => !!active, BLOCKED };
 }
-module.exports = { createReEdit, SYSTEM };
+module.exports = { createReEdit, SYSTEM, toolsFor, MAX_TOKENS };

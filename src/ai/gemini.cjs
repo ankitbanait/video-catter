@@ -49,8 +49,8 @@ function create({ apiKey, model, baseURL, maxRetries = 2, fetch: doFetch = globa
       }
       return out;
     },
-    start({ system, tools, prompt, signal }) {
-      const contents = [{ role: 'user', parts: [{ text: prompt }] }];
+    start({ system, tools, prompt, signal, history = [], tail = '' }) {
+      const contents = [...providers.turns(history).map(h => ({ role: h.role === 'ai' ? 'model' : 'user', parts: [{ text: h.text }] })), { role: 'user', parts: tail ? [{ text: prompt }, { text: tail }] : [{ text: prompt }] }];
       const own = new Set(), declarations = tools.map(t => ({ name: t.name, description: t.description, parametersJsonSchema: t.inputSchema }));
       return {
         async next(results) {

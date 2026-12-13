@@ -31,16 +31,20 @@ function createJobs({ dir }) {
     const out = []; for (const n of names) { try { const j = await read(n); out.push(summary(j)); } catch { } }
     return out.sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
   }
-  function summary(j) { return { id: j.id, name: j.name, style: j.style, state: j.state, updated: j.updated, created: j.created, versions: j.versions.length, approved: j.approvedVersion || null, shape: j.answers.shape, route: j.answers.ai, open_notes: j.notes.filter(n => n.status === 'open').length }; }
+  function summary(j) { return { id: j.id, name: j.name, style: j.style, state: j.state, updated: j.updated, created: j.created, versions: j.versions.length, approved: j.approvedVersion || null, shape: j.answers.shape, project: j.projectId || null, route: j.answers.ai, open_notes: j.notes.filter(n => n.status === 'open').length }; }
 
   function answersFrom(input, style) {
     const d = style.questions || {}, a = { ...d, ...(input || {}) };
     const lengths = style.lengths || [20, 40, 60, 120], shapes = style.shapes || ['9:16', '16:9', '1:1'], looks = (style.looks || []).map(l => l.id);
     const out = {
-      topic: clean(a.topic, 200), script: String(a.script || '').replace(/\r/g, '').trim().slice(0, 6000),
-      length: lengths.includes(+a.length) ? +a.length : d.length || 40, shape: shapes.includes(a.shape) ? a.shape : d.shape || shapes[0],
+      topic: clean(a.topic, 200),
+      /* 0.19: speaker labels ("VO:", "Narrator:") are directions, not words to read aloud */
+      script: String(a.script || '').replace(/\r/g, '').replace(/^[ \t]*(?:V\.?\s?O\.?|voice[ -]?over|narrator|narration|speaker(?: \d)?|host)[ \t]*[:\-][ \t]*/gim, '').replace(/^[ \t]*[\u2026.]{1,3}[ \t]*/gm, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 6000),
+      length: lengths.includes(+a.length) ? +a.length : (Number.isFinite(+a.length) && +a.length >= 10 && +a.length <= 180 ? Math.round(+a.length) : d.length || 40) /* 0.19: any length from 10 s to 3 min */, shape: shapes.includes(a.shape) ? a.shape : d.shape || shapes[0],
       look: looks.includes(a.look) ? a.look : d.look || looks[0], narration: ['mac', 'file', 'none'].includes(a.narration) ? a.narration : 'none',
-      voice: clean(a.voice, 60), voice_file: a.narration === 'file' ? String(a.voice_file || '') : '', captions: a.captions !== false && a.captions !== 'false',
+      voice: clean(a.voice, 60), voice_file: a.narration === 'file' ? String(a.voice_file || '') : '',
+      /* 0.19: the person's own music under the film, and pictures of theirs to use in the frames */
+      music_file: typeof a.music_file === 'string' ? a.music_file.slice(0, 1000) : '', pictures: (Array.isArray(a.pictures) ? a.pictures : []).filter(x => typeof x === 'string' && x.length < 1000).slice(0, 12), captions: a.captions !== false && a.captions !== 'false',
       ai: ['assistant', 'api', 'local'].includes(a.ai) ? a.ai : 'assistant'
     };
     if (!out.topic && !out.script) throw Error('Give a topic or paste a script.');
@@ -78,6 +82,17 @@ function createJobs({ dir }) {
       if (HEX.test(s.paper || '')) out.paper = s.paper; if (HEX.test(s.accent || '')) out.accent = s.accent;
       if (s.shape === 'circle' || s.shape === 'half') out.shape = s.shape;
       if (Number.isFinite(+s.seconds) && +s.seconds >= 1.5 && +s.seconds <= 20) out.seconds = +s.seconds;
+      /* 0.19 (pack 1.1): frame layouts and built-in pictures; anything the installed pack does not list is dropped */
+      const layouts = style.layouts || [], icons = style.icons || [];
+      if (layouts.includes(s.layout)) out.layout = s.layout;
+      if (icons.includes(s.icon)) out.icon = s.icon;
+      if (Array.isArray(s.items)) { const it = s.items.map(x => clean(x, 34)).filter(Boolean).slice(0, 4); if (it.length) out.items = it; }
+      if (Array.isArray(s.icons)) { const it = s.icons.filter(x => icons.includes(x)).slice(0, 2); if (it.length) out.icons = it; }
+      if (Array.isArray(s.values)) { const v = s.values.map(Number).filter(x => Number.isFinite(x) && x > 0 && x < 1e12).slice(0, 6); if (v.length >= 2) out.values = v; }
+      if (clean(s.stat, 10)) out.stat = clean(s.stat, 10);
+      if (typeof s.flip === 'boolean') out.flip = s.flip;
+      if (out.layout === 'stat' && !out.stat) delete out.layout;
+      if ((out.layout === 'list' || out.layout === 'versus') && (out.items || []).length < 2) delete out.layout;
       return out;
     });
     return { title: clean(plan.title, 80) || job.name, look: looks.includes(plan.look) ? plan.look : job.answers.look, shots };
@@ -85,6 +100,40 @@ function createJobs({ dir }) {
 
   // The plan without any AI: each sentence (or two short ones) is a shot; its key word is the longest
   // word that is not a small joining word.
+  /* 0.19: a script alone still gets pictures: each line is matched to a built-in paper-cut picture and a layout */
+  const ICON_WORDS = [['plane', /\b(travel\w*|trip|flight|fly|flying|airline|airport|tour\w*|vacation|holiday)/i], ['bed', /\b(hotel|stay|sleep|resort|room)/i], ['ticket', /\b(ticket\w*|booking|pass|event|movie|show)/i],
+    ['chart', /\b(stock\w*|market|nifty|sensex|index|growth|grow\w*|return\w*|profit|rise|rose|trend|perform\w*|compar\w*)/i], ['coins', /\b(invest\w*|money|rupee\w*|saving\w*|cash|fund\w*|wealth|sip|earn\w*|income|price|cost|pay\w*)/i],
+    ['folder', /\b(portfolio|basket|collection|file\w*|document\w*|plan)/i], ['magnifier', /\b(research\w*|search\w*|find|found|look\w*|study|studied|analy\w*|discover\w*|check\w*)/i],
+    ['people', /\b(people|everyone|friends?|team|users?|customers?|investors?|community|crowd|family|audience|they)\b/i], ['bulb', /\b(idea\w*|thought|think|insight|realis\w*|realiz\w*|learn\w*|trick|tip)/i],
+    ['rocket', /\b(start\w*|launch\w*|join|begin|fast|boost|scale|build\w*)/i], ['phone', /\b(app|phone|mobile|online|platform\w*|website|download|screen)/i], ['bank', /\b(bank\w*|loan|credit|tax|government|rbi|sebi)/i],
+    ['clock', /\b(time|years?|months?|days?|hours?|minutes?|today|daily|wait|long|history)/i], ['globe', /\b(world|global|country|countries|india|earth|international)/i], ['house', /\b(home|house|rent|property|real estate)/i],
+    ['cart', /\b(buy|bought|shop\w*|sell|sold|order\w*|store)/i], ['car', /\b(car|drive|driving|road|vehicle|auto)/i], ['book', /\b(book|read\w*|story|course|lesson|guide)/i], ['cap', /\b(school|college|student\w*|degree|exam|teach\w*)/i],
+    ['shield', /\b(safe\w*|secur\w*|protect\w*|risk\w*|insur\w*|trust)/i], ['trophy', /\b(win\w*|won|best|top|success\w*|champion|goal)/i], ['target', /\b(target|aim|focus|goal|exact\w*)/i], ['heart', /\b(love\w*|like\w*|health\w*|care|favou?rite)/i],
+    ['camera', /\b(photo\w*|camera|video\w*|film|shoot|picture)/i], ['mic', /\b(podcast|voice|speak\w*|talk\w*|say|said|sing)/i], ['chat', /\b(chat|message\w*|ask\w*|question\w*|answer\w*|comment\w*|tell)/i], ['mail', /\b(email|mail|letter|send|sent|inbox)/i],
+    ['sun', /\b(sun\w*|summer|light|bright|morning|day)/i], ['cloud', /\b(cloud\w*|sky|rain|weather|air)/i], ['leaf', /\b(plant\w*|tree|green|nature|organic|food|farm\w*)/i], ['gear', /\b(work\w*|system|machine|engine|process|tool\w*|setting\w*|how)/i],
+    ['key', /\b(key|secret|unlock|access|solution)/i], ['calendar', /\b(calendar|date|schedule|week|monday|deadline)/i], ['wallet', /\b(wallet|spend\w*|budget|expense\w*|salary)/i], ['eye', /\b(see|saw|watch\w*|view\w*|notice\w*|visible)/i], ['hand', /\b(good|great|yes|agree|recommend|easy|simple)/i]];
+  function pictureFor(line, used) { for (const [name, re] of ICON_WORDS) if (re.test(line) && !used.has(name)) return name; for (const [name, re] of ICON_WORDS) if (re.test(line)) return name; return null; }
+  function dress(shots, style) {
+    const layouts = style.layouts || [], icons = new Set(style.icons || []); if (!layouts.length) return shots;
+    const used = new Set(), spare = ['star', 'bulb', 'arrow', 'check', 'flag', 'target'].filter(x => icons.has(x)); let prev = '';
+    return shots.map((s, i) => {
+      const out = { ...s }, line = s.line;
+      if (!(s.images || []).length) { const name = pictureFor(line, used); out.icon = name && icons.has(name) ? name : spare[i % Math.max(1, spare.length)]; if (out.icon) used.add(out.icon); }
+      /* a number worth a card has a unit or a currency sign ("1 Cr", "72%", "$40"), or is at least three digits */
+      const num = /(?:\u20b9|rs\.?\s?|\$)\d[\d,.]*\d?\s?(?:cr\b|crore\b|lakh\b|k\b|million\b|billion\b)?\+?|\d[\d,.]*\s?(?:%|x\b|cr\b|crore\b|lakh\b|k\b|million\b|billion\b)\+?|\b\d{3,}(?:,\d{3})*\+?/i.exec(line), numText = num && num[0].trim().replace(/\s+/g, ' ').replace(/[.,]$/, '');
+      const listM = /[:\u2014-]\s*([^.!?]+,[^.!?]+)[.!?]?\s*$/.exec(line) || /\b((?:[\w'-]+(?: [\w'-]+)?, ){2,}(?:and |or )?[\w'-]+(?: [\w'-]+)?)[.!?]?\s*$/.exec(line);
+      const items = listM ? listM[1].split(/,\s*(?:and |or )?|\s+and\s+/).map(x => x.trim().replace(/[.!?]$/, '')).filter(x => x && x.length <= 34) : [];
+      const vs = /\b(.{2,22}?)\s+(?:vs\.?|versus)\s+(.{2,22}?)(?:[.,!?]|$)/i.exec(line);
+      let layout = 'collage';
+      if (vs && layouts.includes('versus')) { layout = 'versus'; out.items = [vs[1].trim().split(' ').slice(-3).join(' '), vs[2].trim().split(' ').slice(0, 3).join(' ')]; }
+      else if (items.length >= 3 && layouts.includes('list')) { layout = 'list'; out.items = items.slice(0, 4); }
+      else if (/\b(against|compared to|compared with|grew|growth|returns?|rose|doubled|performance|would(?:.ve| have) done)\b/i.test(line) && layouts.includes('chart')) layout = 'chart';
+      else if (numText && /\d/.test(numText) && numText.length >= 2 && numText.length <= 10 && !/^(19|20)\d\d$/.test(numText) && layouts.includes('stat')) { layout = 'stat'; out.stat = numText; if (!out.headline) out.headline = line.replace(num[0], '\u0001').replace(/\u0001\s+(of|in|for|per)\b/i, '').replace('\u0001', '').replace(/\s+/g, ' ').trim().split(' ').slice(0, 5).join(' ').replace(/[.,!?]$/, '').slice(0, 40); }
+      else if ((i === shots.length - 1 && shots.length > 2) && layouts.includes('title')) layout = 'title';
+      if (layout === prev && layout === 'collage') out.flip = i % 2 === 0; // two picture frames in a row: mirror the second
+      out.layout = layout; prev = layout; return out;
+    });
+  }
   function localPlan(job, style) {
     const sentences = job.answers.script.replace(/\n+/g, ' ').match(/[^.!?]+[.!?]*/g)?.map(s => s.trim()).filter(Boolean) || [];
     const shots = []; let cur = '';
@@ -92,16 +141,36 @@ function createJobs({ dir }) {
     if (cur) { if (shots.length && cur.split(/\s+/).length < 4) shots[shots.length - 1] += ' ' + cur; else shots.push(cur); }
     while (shots.length < 2 && shots.length) { const w = shots[0].split(/\s+/); if (w.length < 4) break; const h = Math.ceil(w.length / 2); shots.splice(0, 1, w.slice(0, h).join(' '), w.slice(h).join(' ')); }
     const papers = style.palette?.papers || [], accents = style.palette?.accents || [];
-    const per = job.answers.length / Math.max(1, shots.length);
-    return checkPlan({ title: job.name, look: job.answers.look, shots: shots.map((line, i) => {
+    const per = job.answers.length / Math.max(1, shots.length), own = Object.keys(job.images || {});
+    return checkPlan({ title: job.name, look: job.answers.look, shots: dress(shots.map((line, i) => {
       const words = line.split(/\s+/).map(w => w.replace(/[^\p{L}\p{N}'-]/gu, '')).filter(Boolean);
       const key = words.filter(w => !STOP.has(w.toLowerCase())).sort((a, b) => b.length - a.length || words.indexOf(a) - words.indexOf(b))[0] || words[0] || 'NOTE';
-      return { line, word: key.toUpperCase().slice(0, 14), paper: papers[i % papers.length], accent: accents[i % accents.length], seconds: Math.max(2, Math.min(8, per)) };
-    }) }, job, style);
+      return { line, word: key.toUpperCase().slice(0, 14), paper: papers[i % papers.length], accent: accents[i % accents.length], seconds: Math.max(2, Math.min(8, per)),
+        /* the person's pictures, one per shot in the order given */ ...(own[i] ? { images: [{ image_id: own[i], role: 'hero' }] } : {}) };
+    }), style) }, job, style);
   }
 
   // Shot times. With a voice: the transcript words are matched to the shot lines in order; a shot starts
   // when its first word is spoken and its word lands when it is said. Without: each shot gets its seconds.
+  /* 0.19: timing when each line was spoken on its own (host.makeVoice): every frame is exactly its line's piece */
+  function timeSegments(job, segments) {
+    const out = {};
+    job.plan.shots.forEach(s => {
+      const g = segments.find(x => x.id === s.id); if (!g) return;
+      const ws = g.words.map(w => ({ ...w })), own = s.line.split(/\s+/).filter(Boolean);
+      if (own.length === ws.length) ws.forEach((w, k) => { w.text = own[k]; });
+      const key = norm(String(s.word || '').split(/\s+/)[0]), hit = ws.find(w => norm(w.text) === key || (key && norm(w.text).startsWith(key.slice(0, 5))));
+      out[s.id] = { start: g.start, end: g.end, words: ws, wordAt: +(hit ? hit.start : (ws[Math.floor(ws.length * 0.4)]?.start ?? g.start + Math.min(0.8, (g.end - g.start) * 0.4))).toFixed(3) };
+    });
+    return out;
+  }
+  /* 0.19: every frame starts and ends on a whole video frame, so a frame drawn once keeps its exact length when it is reused */
+  function frameTimes(timing, job, fps = 30) {
+    const ids = job.plan.shots.map(s => s.id), q = t => Math.round(t * fps) / fps;
+    ids.forEach((id, i) => { const t = timing[id]; if (!t) return; t.start = i ? q(t.start) : 0; });
+    ids.forEach((id, i) => { const t = timing[id]; if (!t) return; t.end = i < ids.length - 1 ? timing[ids[i + 1]].start : q(t.end); if (t.end - t.start < 1 / fps) t.end = t.start + 1 / fps; });
+    return timing;
+  }
   function timeShots(job, words, voiceLength) {
     const shots = job.plan.shots, out = {};
     if (!words || !words.length) {
@@ -145,6 +214,6 @@ function createJobs({ dir }) {
     const note = { id: 'note-' + crypto.randomBytes(3).toString('hex'), version, time: Math.max(0, +n.time || 0), shot: n.shot || null, target: n.target === 'film' ? 'film' : 'shot', text, drawing: svg, status: 'open', replies: [], created: new Date().toISOString() };
     job.notes.push(note); return note;
   }
-  return { root, folder, read, write, list, summary, create, checkPlan, localPlan, timeShots, addNote, answersFrom, STATES };
+  return { root, folder, read, write, list, summary, create, checkPlan, localPlan, dress, timeShots, timeSegments, frameTimes, addNote, answersFrom, STATES };
 }
 module.exports = { createJobs, norm };

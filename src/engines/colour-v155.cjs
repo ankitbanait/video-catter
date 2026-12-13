@@ -5,6 +5,8 @@
 // look's colour matrix and per-channel table (looks-h.js). The export still compares one frame made both ways and
 // draws the clip in the export window when they differ, so a mismatch can never reach the file.
 require('../looks-h.js');
+const P20 = require('./picture-v20.js'); // 0.20: finer colour, between Adjustments and the look
+const fineOf = (clip, state) => P20.fineOf(clip.adjustments || state.adjustments);
 const L = globalThis.looksH, clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const mul = (m, [r, g, b]) => [clamp(m[0] * r + m[1] * g + m[2] * b), clamp(m[3] * r + m[4] * g + m[5] * b), clamp(m[6] * r + m[7] * g + m[8] * b)];
 const saturate = s => [0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s, 0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s, 0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s];
@@ -14,7 +16,7 @@ const table = (arr, x) => { const n = arr.length - 1, p = clamp(x) * n, i = Math
 // The same numbers the editor puts in the clip's CSS filter (editor.js paintV5).
 function cssSteps(clip, state) {
   const a = clip.adjustments || state.adjustments || {};
-  return { bright: (state.colour ? 1.08 : 1) * (1 + (a.exposure || 0) / 100), contrast: 1 + (a.contrast || 0) / 100, sat: (state.colour ? 1.06 : 1) * (1 + (a.saturation || 0) / 100), sepia: Math.abs(a.temperature || 0) / 200, hue: (a.temperature || 0) < 0 ? 180 : 0 };
+  return { bright: (state.colour ? 1.08 : 1) * (1 + (a.exposure || 0) / 100), contrast: 1 + (a.contrast || 0) / 100, sat: (state.colour ? 1.06 : 1) * (1 + (a.saturation || 0) / 100), sepia: 0, hue: 0 }; // 0.20: warmth moved to picture-v20.js (white balance gains)
 }
 function lookOf(clip, state) {
   const v = clip.look; if (!v) return null;
@@ -23,19 +25,20 @@ function lookOf(clip, state) {
   return L.mix(base, v.strength);
 }
 function colourFn(clip, state) {
-  const c = cssSteps(clip, state), look = lookOf(clip, state);
+  const c = cssSteps(clip, state), look = lookOf(clip, state), fine = fineOf(clip, state), fineFn = fine ? P20.pixel(fine) : null;
   return ([r, g, b]) => {
     let p = [clamp(r * c.bright), clamp(g * c.bright), clamp(b * c.bright)];
     p = p.map(x => clamp(c.contrast * x + 0.5 - 0.5 * c.contrast));
     if (c.sat !== 1) p = mul(saturate(c.sat), p);
     if (c.sepia) p = mul(sepia(c.sepia), p);
     if (c.hue) p = mul(hue(c.hue), p);
+    if (fineFn) p = fineFn(p);
     if (look) { const m = look.matrix; p = [0, 1, 2].map(i => clamp(m[i * 5] * p[0] + m[i * 5 + 1] * p[1] + m[i * 5 + 2] * p[2] + m[i * 5 + 4])); p = [table(look.tables.r, p[0]), table(look.tables.g, p[1]), table(look.tables.b, p[2])].map(clamp); }
     return p;
   };
 }
 // True when the clip's colour changes nothing.
-function identity(clip, state) { const c = cssSteps(clip, state); return c.bright === 1 && c.contrast === 1 && c.sat === 1 && !c.sepia && !c.hue && !lookOf(clip, state); }
+function identity(clip, state) { const c = cssSteps(clip, state); return c.bright === 1 && c.contrast === 1 && c.sat === 1 && !c.sepia && !c.hue && !lookOf(clip, state) && !fineOf(clip, state); }
 // .cube text (red changes fastest), `size` points a side.
 function cube(fn, size = 33) {
   const rows = ['LUT_3D_SIZE ' + size];

@@ -15,6 +15,7 @@ function hardwareEncoderV15(ffmpeg){if(!hardwareV15)hardwareV15=(async()=>{for(c
 async function pruneRenderCacheV18(dir,limit){const files=[];for(const f of await fs.readdir(dir).catch(()=>[])){if(!f.endsWith('.ts'))continue;const st=await fs.stat(path.join(dir,f)).catch(()=>null);if(st)files.push({f,size:st.size,t:st.mtimeMs});}files.sort((a,b)=>b.t-a.t);let total=0;for(const x of files){total+=x.size;if(total>limit)await fs.unlink(path.join(dir,x.f)).catch(()=>{});}}
 async function exportProject(ctx){
  /* 0.15 (Phase 27): hidden and muted tracks are left out of the export */let state=require('./tracks-v8.js').visible(ctx.state);
+ /* 0.20: a guide (reference) sound is never exported or rendered; only the editor's own audio preview keeps it */if(!ctx.keepGuides)state=require('./timing-v20.js').withoutGuides(state);
  const {cfg,asset,run,ffmpeg,root,saveDialog,progress,cancelled,BrowserWindow}=ctx;
  if(!state.clips?.length||state.clips.length>200)throw Error('Add footage before exporting.');const speed=+state.speed||1;if(speed<.25||speed>4)throw Error('Invalid playback speed.');
  /* 0.16.1 (F1): a clip shorter than one frame (a leftover of a trim) can't be rendered; it is left out and the result says so */
@@ -76,7 +77,7 @@ async function exportProject(ctx){
   // 0.15 (Phase 14, E1): plain stretches are decoded by FFmpeg. One frame of each clip is made both ways first; a clip
   // whose frames don't match (something drawn this code doesn't know about) stays on the export window.
   /* 0.15.5 (W4): a clip with a filter, LUT or Adjustments gets its colour as a 3D LUT, so it can take the fast path too */
-  if(cfg.tuning?.colourLut!==false){const C=require('./colour-v155.cjs');for(const [i,c] of exportState.clips.entries()){if(c.gap||!c.look&&!Object.values(c.adjustments||{}).some(v=>+v))continue;if(c.chroma||c.flip||C.identity(c,exportState))continue;try{const f=path.join(dir,'colour-'+i+'.cube');await fs.writeFile(f,C.cube(C.colourFn(c,exportState)));c._lutV155=f;}catch{}}}
+  if(cfg.tuning?.colourLut!==false){const C=require('./colour-v155.cjs');for(const [i,c] of exportState.clips.entries()){if(c.gap||!c.look&&!Object.values(c.adjustments||{}).some(v=>+v)&&!(c.adjustments?.hsl&&Object.values(c.adjustments.hsl).some(v=>+v)))continue;if(c.chroma||c.flip||C.identity(c,exportState))continue;try{const f=path.join(dir,'colour-'+i+'.cube');await fs.writeFile(f,C.cube(C.colourFn(c,exportState)));c._lutV155=f;}catch{}}}
   const D=require('./export-direct.cjs'),fit=exportState.fit||'contain',directInfo={stretches:0,frames:0,checks:[]},directMin=cfg.tuning?.directMin||30;/* geometry errors score under 28; a match scores 31–40 (Chrome and FFmpeg scale slightly differently) */
   const overlays=ext!=='webm'&&cfg.tuning?.overlay!==false;let stretches=gif||cfg.tuning?.direct===false?[]:D.plan(exportState,{fps,frames,speed,captions:!!exportState.captions,overlay:overlays,camera:overlays&&cfg.tuning?.camera!==false});
   const verdict=new Map();

@@ -1,0 +1,18 @@
+/* 0.19 layout fixes (13 Dec 2026).
+   1. Outside the editor, only the page scrolls. The top bar and the left navigation stay where they are.
+   2. The empty player's message is centred when it wraps (9:16 canvas). */
+html, body { height: 100%; overflow: hidden; }
+#visor-app:not(.editor-mode) { height: 100vh; min-height: 0; display: flex; flex-direction: column; }
+#visor-app:not(.editor-mode) > .v-top { flex: none; }
+#visor-app:not(.editor-mode) > .v-layout { flex: 1; min-height: 0; height: auto; }
+#visor-app:not(.editor-mode) > .v-layout > .v-nav { overflow-y: auto; min-height: 0; height: auto; }
+#visor-app:not(.editor-mode) > .v-layout > div:has(> #v-content) { overflow-y: auto; min-height: 0; height: auto; overscroll-behavior: contain; }
+#visor-app#visor-app #vv-editor #native-empty { text-align: center; padding: 0 12px; box-sizing: border-box; }
+#visor-app#visor-app #vv-editor #native-empty strong { text-wrap: balance; max-width: 100%; }
+/* a tool type the service offers that Video Catter does not run yet */
+#visor-app .v19-chip.v19-chip-soon { opacity: .45; border-style: dashed; }
+/* Chat with AI: hand-off and local Claude Code */
+#visor-app .c19-handoff, #visor-app .c19-local { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#visor-app .c19-handoff .c18-acts, #visor-app .c19-local .c18-acts { justify-content: center; flex-wrap: wrap; }
+#visor-app .c19-link { border: 0; background: none; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+#visor-app .c19-link:hover { color: var(--vc-text); }

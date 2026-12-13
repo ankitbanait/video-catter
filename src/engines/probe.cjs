@@ -33,7 +33,7 @@ function parse(text) {
       continue;
     }
     if (!current) continue;
-    const rot = /displaymatrix:\s*rotation of\s*(-?[\d.]+)\s*degrees/.exec(line);
+    const rot = /display\s*matrix:\s*rotation of\s*(-?[\d.]+)\s*degrees/i.exec(line); // ffmpeg 6 prints "displaymatrix:", 7 and later "Display Matrix:"
     if (rot) current.side_data_list = [{ rotation: Number(rot[1]) }];
     const tag = /^\s{4,}rotate\s*:\s*(-?\d+)/.exec(line);
     if (tag) current.tags.rotate = tag[1];

@@ -109,7 +109,15 @@ const catalog=[
  P('e-photo','editorial','Photo title','ed-photo','paper','THE OFFICE','Where it started',{font:'Lilita One',weight:400,size:36,upper:true,colour:'#162B36',background:'#51B8A6',accent:'#6E214B',legibility:'none',width:46,poses:3}),
  P('e-note','editorial','Hand note','ed-note','paper','worth a look','',{font:'Patrick Hand',weight:400,size:34,colour:'#F5EBD6',accent:'#6E214B',legibility:'none',width:40,poses:3}),
  P('e-arrow','editorial','Drawn arrow','ed-arrow','paper','','',{size:20,width:26,h:14,accent:'#F5EBD6',legibility:'none',x:50,y:50,poses:3}),
- P('e-circle','editorial','Drawn circle','ed-circle','paper','','',{size:20,width:30,h:22,accent:'#F58D8D',legibility:'none',x:50,y:50,poses:3})
+ P('e-circle','editorial','Drawn circle','ed-circle','paper','','',{size:20,width:30,h:22,accent:'#F58D8D',legibility:'none',x:50,y:50,poses:3}),
+ // 0.19: the frame kit. icon = a Lucide name; image = an asset id (a screenshot in the phone, a logo beside a name);
+ // e-stat repeats its icon iconCount times; e-chart draws a line that rises (trend up) or falls, with no values;
+ // e-check ticks each line in turn (ticks = seconds after the start, one per line).
+ P('e-icon','editorial','Headline with icon','ed-icon','paper','START EARLY','THE HABIT THAT PAYS',{font:'Lilita One',weight:400,size:52,upper:true,colour:'#162B36',background:'#F5EBD6',accent:'#6E214B',legibility:'none',width:46,icon:'rocket',poses:3}),
+ P('e-stat','editorial','Number with icons','ed-stat','paper','1 CRORE','INVESTORS',{font:'Lilita One',weight:400,size:80,colour:'#162B36',background:'#51B8A6',accent:'#6E214B',legibility:'none',width:40,numberMain:true,icon:'user',iconCount:5,poses:3}),
+ P('e-phone','editorial','Phone mock-up','ed-phone','paper','Your app','On every phone',{font:'Lilita One',weight:400,size:40,colour:'#162B36',background:'#F5EBD6',accent:'#6E214B',legibility:'none',width:26,icon:'smartphone',poses:3}),
+ P('e-chart','editorial','Chart card','ed-chart','paper','GROWTH','OVER TEN YEARS',{font:'Lilita One',weight:400,size:44,upper:true,colour:'#162B36',background:'#F5EBD6',accent:'#6E214B',legibility:'none',width:42,trend:'up',poses:3}),
+ P('e-check','editorial','Checklist','ed-check','paper','Start early\nStay consistent\nThink long term','',{font:'Lilita One',weight:400,size:34,colour:'#162B36',background:'#F5EBD6',accent:'#6E214B',legibility:'none',width:50,poses:3})
 ];
 const shapes=['shape-box','shape-circle','shape-spot','shape-line','shape-underline','shape-arrow','shape-highlight','shape-fill','shape-progress','ed-arrow','ed-circle'],geometric=['pointer','arrow'],numberLayouts=['metric','metric-card'];
 const preset=id=>catalog.find(p=>p.id===id);
@@ -118,7 +126,7 @@ function create(id,start,end,ratio='16/9',context={}){
  const t=preset(id);if(!t)return null;const [w,h]=String(ratio).split('/').map(Number),portrait=w<h,lower=t.category==='lower';
  // Lower thirds sit inside the safe margin at the bottom left, and move up when captions use the bottom.
  const width=Math.min(88,portrait?Math.round(t.width*1.5):t.width),y=t.y??(lower?(context.captionsAtBottom?(portrait?62:68):(portrait?72:80)):50),x=t.x??(t.align==='left'&&!geometric.includes(t.layout)?6+width/2:50);
- return{id:'g'+root.crypto.randomUUID(),engine:'v11',kind:lower?'lower':'title',templateId:id,text:t.text,subtitle:t.subtitle,kicker:t.kicker,font:t.font,size:t.size,weight:t.weight,align:t.align,upper:!!t.upper,colour:t.colour,background:t.background,accent:t.accent,legibility:t.legibility,x,y,width,...(t.h?{h:t.h}:{}),...(t.dim?{dim:t.dim}:{}),...(t.anchor?{anchor:{...t.anchor}}:{}),start,end,animation:t.motion,animationSpeed:1,animateOut:true,...(t.poses?{poses:t.poses}:{})};
+ return{id:'g'+root.crypto.randomUUID(),engine:'v11',kind:lower?'lower':'title',templateId:id,text:t.text,subtitle:t.subtitle,kicker:t.kicker,font:t.font,size:t.size,weight:t.weight,align:t.align,upper:!!t.upper,colour:t.colour,background:t.background,accent:t.accent,legibility:t.legibility,x,y,width,...(t.h?{h:t.h}:{}),...(t.dim?{dim:t.dim}:{}),...(t.anchor?{anchor:{...t.anchor}}:{}),start,end,animation:t.motion,animationSpeed:1,animateOut:true,...(t.poses?{poses:t.poses}:{}),...(t.icon?{icon:t.icon}:{}),...(t.iconCount?{iconCount:t.iconCount}:{}),...(t.trend?{trend:t.trend}:{})};
 }
 function createIcon(name,start,end){return{id:'g'+root.crypto.randomUUID(),engine:'v11',kind:'icon',icon:name,text:name.replace(/-/g,' '),iconStyle:'badge',entrance:'draw',loop:'none',size:28,colour:'#ffffff',accent:'#2f6fe4',x:50,y:50,width:14,start,end,animation:'spring-pop',animationSpeed:1,animateOut:true};}
 
@@ -127,7 +135,21 @@ function clock(e,time){
  const speed=e.animationSpeed||1,length=Math.max(.05,e.end-e.start),outLength=Math.min(.4/speed,length*.25);
  return{t:Math.max(0,(time-e.start)*speed),out:e.animateOut===false?1:ease.inOut(clamp((e.end-time)/outLength)),speed,length};
 }
-function spec(e,role){const m=motions[e.animation]||motions['mask-up'];return m[role]||m.all||null;}
+// 0.20: animate_by (layer, word or letter) and stagger change how the headline of any motion enters. A motion that
+// moves the whole box ('all') then moves each word or letter instead, and the other pieces keep that movement.
+function motionOf(e){
+ const m=motions[e&&e.animation]||motions['mask-up'],by=e&&e.animateBy;if(!by||m===motions.none||m.wipe)return m;
+ const st=Number.isFinite(+e.stagger)&&e.stagger!==null&&e.stagger!==''?Math.max(0,Math.min(.5,+e.stagger)):(by==='letter'?.03:.08),out={...m};
+ if(m.all){delete out.all;for(const r of ['panel','panel2','bar','kicker','sub','badge','mark','hl','num'])if(!out[r])out[r]=m.all;out.main={...m.all};}
+ const main={...(out.main||{d:0,t:.5,e:'out',from:{o:0}})};
+ if(by==='layer'){delete main.split;delete main.st;delete main.caret;}else{main.split=by==='letter'?'char':'word';main.st=st;}
+ out.main=main;return out;
+}
+function spec(e,role){const m=motionOf(e);return m[role]||m.all||null;}
+// 0.20: letters are split into grapheme clusters, so a Hindi conjunct with its vowel signs (क्ष, स्मै) or an emoji with
+// a skin tone or joiner stays one shaped unit when letters animate one by one.
+const segmenter=typeof Intl==='object'&&Intl.Segmenter?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+function graphemes(text){text=String(text??'');return segmenter?Array.from(segmenter.segment(text),x=>x.segment):Array.from(text);}
 // Progress (0–1, eased) of one unit of a piece. index/count describe its place among words or letters.
 function unit(e,time,role,index=0,after=0){
  const s=typeof role==='object'?role:spec(e,role);if(!s)return{p:1,raw:1,s:null};const c=clock(e,time),raw=clamp((c.t-s.d-after-(s.st||0)*index)/s.t);
@@ -185,6 +207,6 @@ function hash(str){let h=2166136261;for(const c of String(str)){h^=c.codePointAt
 function jitter(seed,k){return{x:hash(seed+'|x|'+k)*2-1,y:hash(seed+'|y|'+k)*2-1,r:hash(seed+'|r|'+k)*2-1};}
 // A slight fixed tilt for a posed card, in degrees (its own e.tilt wins).
 function tilt(e){if(Number.isFinite(+e?.tilt)&&e.tilt!==null&&e.tilt!=='')return +e.tilt;return posed(e)?+((hash(e.id||'')*2-1)*2.2).toFixed(2):0;}
-const api={COVER,posed,poseStep,poseIndex,poseTime,wipeAt,coverEnd,jitter,tilt,hash,ease,fonts,categories,legibility,motions,motionList,catalog,shapes,geometric,numberLayouts,preset,create,createIcon,clock,spec,unit,span,style,countText,iconFrame,clamp};
+const api={motionOf,graphemes,COVER,posed,poseStep,poseIndex,poseTime,wipeAt,coverEnd,jitter,tilt,hash,ease,fonts,categories,legibility,motions,motionList,catalog,shapes,geometric,numberLayouts,preset,create,createIcon,clock,spec,unit,span,style,countText,iconFrame,clamp};
 if(typeof module==='object')module.exports=api;else root.titleModelV11=api;
 })(globalThis);

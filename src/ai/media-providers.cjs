@@ -449,4 +449,4 @@ function createProviders({ keyStore, fetch, download, log = () => {}, timing = {
   };
 }
 
-module.exports = { createProviders, PROVIDERS, CAPABILITIES, PRIORITY };
+module.exports = { createProviders, PROVIDERS, CAPABILITIES, PRIORITY, mapError, plainError };

@@ -1,0 +1,5 @@
+/* 0.20: styles for the "timing" wishlist features */
+/* guide (reference) track: plays in the editor, never exported */
+.vt-row.v20-guide > .vt-lane { background-image: repeating-linear-gradient(135deg, transparent 0 8px, rgba(255, 196, 0, .08) 8px 16px); }
+.vt-row.v20-guide > .vt-lane .vt-block, .vt-row.v20-guide > .vt-lane [data-v7-type] { opacity: .75; outline: 1px dashed rgba(255, 196, 0, .7); outline-offset: -1px; }
+.vt-row.v20-guide > .vt-label::after { content: 'Not exported'; display: block; font-size: 10px; line-height: 1.2; color: #e0a800; font-weight: 600; }

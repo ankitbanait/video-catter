@@ -13,7 +13,7 @@ const SFX = {
   'paper-tap': ['-f', 'lavfi', '-i', 'anoisesrc=color=brown:d=0.25:a=1:seed=11', '-af', 'lowpass=f=900,highpass=f=60,afade=t=in:d=0.003,afade=t=out:st=0.03:d=0.2,volume=2.2'],
   marker: ['-f', 'lavfi', '-i', 'anoisesrc=color=pink:d=0.6:a=0.8:seed=5', '-af', 'bandpass=f=3800:w=2500,tremolo=f=9:d=0.9,afade=t=in:d=0.03,afade=t=out:st=0.4:d=0.2,volume=1.3'],
   whoosh: ['-f', 'lavfi', '-i', 'anoisesrc=color=pink:d=0.5:a=0.8:seed=2', '-af', 'bandpass=f=900:w=1400,afade=t=in:d=0.2,afade=t=out:st=0.25:d=0.25,volume=1.2'],
-  pop: ['-f', 'lavfi', '-i', 'sine=f=520:d=0.09', '-af', 'afade=t=in:d=0.004,afade=t=out:st=0.02:d=0.07,volume=0.9']
+  pop: ['-f', 'lavfi', '-i', 'sine=f=520:d=0.09', '-af', 'afade=t=in:d=0.004,afade=t=out:st=0.02:d=0.07,volume=0.9,apad=whole_dur=0.2']
 };
 const FONTS = [['DM Serif Display', 'DMSerifDisplay-Regular.ttf'], ['Oswald', 'Oswald.ttf'], ['DM Mono', 'DMMono-Medium.ttf'], ['Space Grotesk', 'SpaceGrotesk.ttf'], ['DM Sans', 'DMSans.ttf'], ['Caveat', 'Caveat.ttf']];
 
@@ -26,12 +26,16 @@ function ff(ffmpeg, args, { input, cancelled } = {}) {
   });
 }
 
+/* 0.19: a shot's own number for the pack's layout and colour choices (pack 1.2.0), taken from its id, so moving,
+   adding or removing other frames does not change how this one looks */
+const shotNumber = id => parseInt(crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 6), 16) % 9973;
+
 function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () => { } }) {
   const fontCss = FONTS.map(([name, file]) => fs.existsSync(path.join(fontsDir, file)) ? `@font-face { font-family: "${name}"; src: url("${pathToFileURL(path.join(fontsDir, file)).href}"); font-weight: 100 900; }` : '').join('\n');
 
   async function sounds() {
     const dir = path.join(stylesDir, 'sfx'); await fsp.mkdir(dir, { recursive: true });
-    for (const [name, args] of Object.entries(SFX)) { const f = path.join(dir, name + '.wav'); if (!fs.existsSync(f)) await ff(ffmpeg, [...args, '-ac', '2', '-ar', '48000', f]); }
+    for (const [name, args] of Object.entries(SFX)) { const f = path.join(dir, name + '.wav'); /* 0.19: the pop is 0.2 s now (the editor places nothing shorter than 0.1 s) */ if (name === 'pop' && fs.existsSync(f) && fs.statSync(f).size < 30000) fs.unlinkSync(f); if (!fs.existsSync(f)) await ff(ffmpeg, [...args, '-ac', '2', '-ar', '48000', f]); }
     return dir;
   }
 
@@ -39,14 +43,21 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
   function film(job, timing) {
     return {
       shape: job.answers.shape, look: job.plan.look, captions: job.answers.captions, seed: job.seed, fontCss,
-      shots: job.plan.shots.map(s => ({ ...s, ...timing[s.id], images: s.images.map(im => ({ src: pathToFileURL(job.images[im.image_id].file).href, role: im.role, kind: im.kind })) }))
+      shots: job.plan.shots.map(s => ({ ...s, n: shotNumber(s.id), ...timing[s.id], images: s.images.map(im => ({ src: pathToFileURL(job.images[im.image_id].file).href, role: im.role, kind: im.kind })) }))
     };
   }
   // A shot's file depends on the shot, its neighbours (sheets slide over each other) and the film settings.
   function shotKeys(job, timing, pack) {
     const shots = job.plan.shots, g = { v: pack.version, shape: job.answers.shape, look: job.plan.look, captions: job.answers.captions, seed: job.seed };
     const picture = s => s && s.images.map(im => [im, job.images[im.image_id]?.hash]);
-    return Object.fromEntries(shots.map((s, i) => [s.id, crypto.createHash('sha256').update(JSON.stringify([g, i, [shots[i - 1], timing[shots[i - 1]?.id], picture(shots[i - 1])], [s, timing[s.id], picture(s)], [shots[i + 1], timing[shots[i + 1]?.id], picture(shots[i + 1])]])).digest('hex').slice(0, 16)]));
+    /* 0.19: a shot's file depends on its own content and its own timing measured from its start (not on where it sits in
+       the film), and on the next sheet's paper only, which slides over its last 0.45 s (pack 1.2.0 and later). So a
+       changed line, word, picture or shape colour redraws that shot alone; a changed paper also redraws the shot before. */
+    const rel = s => { const t = timing[s.id]; return t && { d: +(t.end - t.start).toFixed(3), w: +(t.wordAt - t.start).toFixed(3), words: (t.words || []).map(x => [x.text, +(x.start - t.start).toFixed(3), +(x.end - t.start).toFixed(3)]) }; };
+    const own = (/^1\.[01]\./.test(pack.version || '') || !/^\d/.test(pack.version || ''))
+      ? (s, i) => [shots[i - 1], timing[shots[i - 1]?.id], picture(shots[i - 1]), s, timing[s.id], picture(s), shots[i + 1], timing[shots[i + 1]?.id], picture(shots[i + 1])] // older packs: sheets overlap both ways
+      : (s, i) => [s, rel(s), picture(s), i === 0, shots[i + 1] ? { paper: shots[i + 1].paper || null, n: shotNumber(shots[i + 1].id) } : null];
+    return Object.fromEntries(shots.map((s, i) => [s.id, crypto.createHash('sha256').update(JSON.stringify([g, /^1\.[01]\./.test(pack.version || '') ? i : null, own(s, i)])).digest('hex').slice(0, 16)]));
   }
 
   function containPage(ses, folders, files) {
@@ -82,10 +93,13 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
   }
 
   // Renders the shots that changed and joins the film. progress({stage, shot, index, total, frame, frames, thumb})
-  async function render({ job, timing, pack, voiceFile, folder, fps = 30, progress = () => { }, cancelled = () => false, only }) {
+  async function render({ job, timing, pack, voiceFile, musicFile, folder, fps = 30, progress = () => { }, cancelled = () => false, only, force = false, reuse = null }) {
     const shotsDir = path.join(folder, 'shots'); await fsp.mkdir(shotsDir, { recursive: true });
     const filmData = film(job, timing), keys = shotKeys(job, timing, pack), shots = job.plan.shots;
-    const todo = shots.filter(s => (!only || only.includes(s.id)) && !fs.existsSync(path.join(shotsDir, s.id + '-' + keys[s.id] + '.mp4')));
+    const todo = shots.filter(s => (!only || only.includes(s.id)) && (force || !fs.existsSync(path.join(shotsDir, s.id + '-' + keys[s.id] + '.mp4'))));
+    /* 0.19: nothing to draw and the same voice, music and shots as the last mix: the last film is used as it is */
+    const mixKey = crypto.createHash('sha256').update(JSON.stringify([keys, shots.map(s => s.id), voiceFile, musicFile, job.answers.narration])).digest('hex').slice(0, 16);
+    if (!todo.length && !only && reuse?.file && reuse.mixKey === mixKey && fs.existsSync(reuse.file)) return { file: reuse.file, keys, rendered: [], duration: reuse.duration, warnings: reuse.warnings || [], cueList: reuse.cues || [], mixKey, reused: true };
     let page = null, info = null;
     try {
       if (todo.length) { page = await openPage(pack, filmData); info = page.info; }
@@ -128,13 +142,39 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
     const duration = timing[shots.at(-1).id].end, sfxDir = await sounds(), inputs = ['-i', silent, '-f', 'lavfi', '-t', ffTimeV155(duration), '-i', 'anullsrc=r=48000:cl=stereo'], parts = [], labels = ['[1:a]'];
     let n = 2;
     if (voiceFile) { inputs.push('-i', voiceFile); parts.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:${duration}[vo]`); labels.push('[vo]'); n++; }
+    /* 0.19: the person's music, looped to the film's length, kept low under a voice, faded out at the end */
+    if (musicFile) { inputs.push('-stream_loop', '-1', '-i', musicFile); const fade = Math.max(0, duration - 1.2).toFixed(3); parts.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${duration},volume=${job.answers.narration === 'none' ? '0.55' : '0.16'},afade=t=in:d=0.4,afade=t=out:st=${fade}:d=1.2[mu]`); labels.push('[mu]'); n++; }
     const cues = (info?.cues || []).filter(c => SFX[c[1]] && c[0] < duration - 0.05).slice(0, 180);
     cues.forEach(([t, name, gain], i) => { inputs.push('-i', path.join(sfxDir, name + '.wav')); const ms = Math.max(0, Math.round(t * 1000)); parts.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${(gain * (voiceFile ? 0.28 : 0.4)).toFixed(3)},adelay=${ms}|${ms}[s${i}]`); labels.push(`[s${i}]`); n++; });
     parts.push(`${labels.join('')}amix=inputs=${labels.length}:duration=first:normalize=0,atrim=0:${duration},loudnorm=I=-14:TP=-1:LRA=9[a]`);
     const out = path.join(folder, 'film.mp4');
     await ff(ffmpeg, [...inputs, '-filter_complex', parts.join(';'), '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', ffTimeV155(duration), '-movflags', '+faststart', out], { cancelled });
     await fsp.unlink(silent).catch(() => { }); await fsp.unlink(list).catch(() => { });
-    return { file: out, keys, rendered: todo.map(s => s.id), duration, warnings: info?.warnings || [], cues: cues.length };
+    return { file: out, keys, rendered: todo.map(s => s.id), duration, warnings: info?.warnings || [], cues: cues.length, cueList: cues, mixKey };
+  }
+
+  // 0.19: one still per shot for the storyboard, drawn by the same page that renders the film (so it is what you get).
+  // Only shots whose still is missing are drawn. Returns { shotId: file }.
+  async function stills({ job, timing, pack, folder, cancelled = () => false }) {
+    const dir = path.join(folder, 'board'); await fsp.mkdir(dir, { recursive: true });
+    const filmData = film(job, timing), g = { v: pack.version, shape: job.answers.shape, look: job.plan.look, captions: job.answers.captions, seed: job.seed };
+    const fileOf = (s, i) => path.join(dir, s.id + '-' + crypto.createHash('sha256').update(JSON.stringify([g, /^1\.[01]\./.test(pack.version || '') ? i : i === 0, s, s.images.map(im => job.images[im.image_id]?.hash)])).digest('hex').slice(0, 12) + '.jpg');
+    const out = {}, todo = []; job.plan.shots.forEach((s, i) => { const f = fileOf(s, i); out[s.id] = f; if (!fs.existsSync(f)) todo.push([s, f]); });
+    if (!todo.length) return out;
+    const page = await openPage(pack, filmData), RS = require('../engines/render-scale.cjs');
+    try {
+      for (const [s, f] of todo) {
+        if (cancelled()) break;
+        // the frame as it stands once everything has landed; two paints, so the capture is never the frame before
+        await page.win.webContents.executeJavaScript(`new Promise(r => { VVStyle.seek(${(timing[s.id].stillAt ?? timing[s.id].end - 0.2).toFixed(3)}); requestAnimationFrame(() => requestAnimationFrame(() => r(1))); })`); page.win.webContents.invalidate();
+        await RS.capture(page.win.webContents, page.W, page.H, page.area);
+        const img = await RS.capture(page.win.webContents, page.W, page.H, page.area);
+        await fsp.writeFile(f, img.resize({ width: page.W >= page.H ? 640 : 400 }).toJPEG(82));
+      }
+      // keep the folder small: stills of frames that no longer exist go
+      const keep = new Set(Object.values(out).map(x => path.basename(x))); for (const n of await fsp.readdir(dir)) if (!keep.has(n)) await fsp.unlink(path.join(dir, n)).catch(() => { });
+    } finally { try { page.win.destroy(); } catch { } }
+    return out;
   }
 
   // Splits a finished film back into one file per shot (for "Open in editor"). Shots start on key frames.
@@ -148,6 +188,6 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
     }
     return out;
   }
-  return { render, splitShots, sounds, film, shotKeys, openPage, fontCss };
+  return { render, stills, splitShots, sounds, film, shotKeys, openPage, fontCss };
 }
 module.exports = { createRenderer, SFX, ff };

@@ -1,0 +1,292 @@
+/* 0.19 Generate (src/generate-v19.js). Boards: EditorGenerate, VideoInputs, ModelPicker, ReferencePicker, CostCheck,
+   GenerateStates. Colours come from the brand tokens (brand-vc.css), so light and dark both follow the theme. */
+#visor-app .g19, #visor-app .g19-tabs, #visor-app .g19-layer, #visor-app .g19-fill {
+  --g-strong: color-mix(in srgb, var(--vc-text) 18%, transparent);
+  --g-card: var(--vc-bg); --g-tile: color-mix(in srgb, var(--vc-text) 12%, var(--vc-panel));
+  --g-warn: var(--vc-signal-text);
+}
+
+/* ---------- Media / Generate, Picture / Video, Runs on: segmented switches ---------- */
+#visor-app#visor-app .g19-seg { display: flex; gap: 2px; padding: 3px; border-radius: var(--vc-r-pill); background: var(--vc-raised); }
+#visor-app#visor-app .g19-seg > button { flex: 1; min-height: 30px; height: 30px; padding: 0 12px; margin: 0; border: 0; border-radius: var(--vc-r-pill); background: transparent; color: var(--vc-sub); font: 500 13px var(--vc-font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: none; cursor: pointer; white-space: nowrap; }
+#visor-app#visor-app .g19-seg > button:hover:not(:disabled) { color: var(--vc-text); background: transparent; }
+#visor-app#visor-app .g19-seg > button.on { background: var(--vc-panel); color: var(--vc-text); box-shadow: 0 1px 2px rgb(0 0 0 / 12%); }
+#visor-app#visor-app .g19-seg > button:disabled { opacity: .45; cursor: default; }
+#visor-app#visor-app .g19-seg svg { width: 15px; height: 15px; flex: none; }
+#visor-app#visor-app .g19-tabs { margin: 0 0 8px; flex: none; }
+
+/* The Generate tab hides the library; the Media tab hides Generate. The library's own rules are strong (the empty
+   "Add media" area is display: flex !important under two #visor-app and #vv-editor), so this one is stronger still. */
+#visor-app#visor-app#visor-app #vv-editor .ed-panel:has(> .g19-tabs[data-tab=gen]) > :not(.g19-tabs):not(.g19) { display: none !important; }
+#visor-app#visor-app#visor-app #vv-editor .ed-panel:has(> .g19-tabs[data-tab=media]) > .g19 { display: none !important; }
+
+/* ---------- the panel ----------
+   Generate is three parts: the Media / Generate tabs, one body that scrolls (.g19-body) and the Draft / Generate
+   footer (.g19-go). generate-v19.js puts .g19-mode on the panel while Generate shows; the panel then stops scrolling
+   and hands its height to the body. The :has() keeps a leftover class from touching any other panel. The display
+   rule carries no id on purpose, so every rule that hides the panel (large preview, export) still wins. */
+.ed-panel.g19-mode:has(> .g19-tabs[data-tab=gen]):not([hidden]) { display: flex; flex-direction: column; }
+#visor-app#visor-app #vv-editor .ed-panel.g19-mode:has(> .g19-tabs[data-tab=gen]) { overflow: hidden; min-height: 0; }
+#visor-app#visor-app .g19 { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; color: var(--vc-text); font: 400 14px/1.4 var(--vc-font-ui); }
+#visor-app .g19 .g19-body { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; margin: -3px; padding: 3px 3px 10px; }
+#visor-app .g19 .g19-body > * { flex: none; }
+#visor-app#visor-app .g19 [hidden], #visor-app#visor-app .g19-layer [hidden] { display: none !important; }
+#visor-app .g19-mono { font-family: var(--vc-font-mono); }
+#visor-app .g19-sub { color: var(--vc-sub); font-size: 12px; }
+#visor-app .g19-small { font-size: 12px; }
+#visor-app .g19-strong { font-weight: 600; font-size: 13px; }
+#visor-app .g19-big { font-size: 16px; }
+#visor-app .g19-h { margin: 0; font: 600 17px/1.3 var(--vc-font-ui); color: var(--vc-text); }
+#visor-app .g19-grow { flex: 1; min-width: 0; }
+#visor-app .g19-grow2 { flex: 2; min-width: 0; }
+#visor-app .g19-row { display: flex; align-items: center; gap: 8px; }
+#visor-app .g19-wrap { flex-wrap: wrap; }
+#visor-app .g19-between { justify-content: space-between; }
+#visor-app .g19-base { align-items: baseline; }
+#visor-app .g19-right { text-align: right; }
+#visor-app .g19-pad { padding: 12px 2px; }
+#visor-app .g19-ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#visor-app .g19-label { font: 600 11px var(--vc-font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--vc-sub); margin: 4px 0 -2px; }
+#visor-app .g19-err { color: var(--g-warn); font-size: 13px; }
+#visor-app .g19-empty { display: flex; flex-direction: column; gap: 10px; padding: 12px 0; }
+#visor-app .g19-msg { color: var(--g-warn); font-size: 12px; }
+#visor-app .g19-tile { width: 24px; height: 24px; flex: none; border-radius: 8px; background: var(--g-tile); color: var(--vc-text); display: inline-flex; align-items: center; justify-content: center; font: 600 12px var(--vc-font-ui); }
+#visor-app .g19-cost { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; }
+#visor-app .g19-cost svg, #visor-app .g19-cost-slot svg, #visor-app .g19-draftcost svg { width: 13px; height: 13px; flex: none; }
+#visor-app .g19-ai { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: var(--vc-r-pill); background: var(--vc-action-tint); color: var(--vc-action-text); font: 600 10px var(--vc-font-ui); vertical-align: middle; }
+
+/* buttons */
+#visor-app#visor-app :is(.g19, .g19-layer) .g19-btn { min-height: 36px; height: 36px; margin: 0; padding: 0 14px; border-radius: var(--vc-r-pill); border: 1px solid var(--g-strong); background: transparent; color: var(--vc-text); font: 500 13px var(--vc-font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; cursor: pointer; box-shadow: none; text-decoration: none; }
+#visor-app#visor-app :is(.g19, .g19-layer) .g19-btn:hover:not(:disabled) { background: var(--hover, rgb(127 127 127 / 8%)); }
+#visor-app#visor-app :is(.g19, .g19-layer) .g19-btn.primary { background: var(--vc-action); border-color: var(--vc-action); color: var(--vc-on-action); }
+#visor-app#visor-app :is(.g19, .g19-layer) .g19-btn.primary:hover:not(:disabled) { background: var(--vc-action-hover); border-color: var(--vc-action-hover); }
+#visor-app#visor-app :is(.g19, .g19-layer) .g19-btn.on { background: var(--vc-action-tint); border-color: var(--vc-action); color: var(--vc-action-text); }
+#visor-app#visor-app :is(.g19, .g19-layer) .g19-btn.small { min-height: 28px; height: 28px; padding: 0 10px; font-size: 12px; }
+#visor-app#visor-app :is(.g19, .g19-layer) .g19-btn.big { min-height: 40px; height: 40px; font-size: 14px; }
+#visor-app#visor-app :is(.g19, .g19-layer) .g19-btn.icon { width: 30px; min-height: 30px; height: 30px; padding: 0; flex: none; }
+#visor-app#visor-app :is(.g19, .g19-layer) .g19-btn:disabled { opacity: .45; cursor: default; }
+#visor-app#visor-app :is(.g19, .g19-layer) .g19-btn svg { width: 14px; height: 14px; flex: none; }
+#visor-app#visor-app :is(.g19, .g19-layer) .g19-x { width: 22px; height: 22px; min-height: 22px; padding: 0; margin: 0; border: 0; border-radius: 50%; background: transparent; color: var(--vc-sub); display: inline-flex; align-items: center; justify-content: center; flex: none; cursor: pointer; box-shadow: none; }
+#visor-app#visor-app :is(.g19, .g19-layer) .g19-x:hover { color: var(--vc-text); background: var(--hover, rgb(127 127 127 / 8%)); }
+#visor-app#visor-app :is(.g19, .g19-layer) .g19-x svg { width: 12px; height: 12px; }
+#visor-app :is(.g19, .g19-tabs, .g19-layer, .g19-fill) :is(button, input, textarea, video):focus-visible, #visor-app .g19-fill:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
+
+/* model button */
+#visor-app#visor-app .g19 .g19-model { width: 100%; min-height: 38px; height: 38px; margin: 0; padding: 0 10px 0 7px; border-radius: 10px; border: 1px solid var(--g-strong); background: var(--g-card); color: var(--vc-text); display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer; box-shadow: none; }
+#visor-app#visor-app .g19 .g19-model:hover:not(:disabled) { border-color: var(--vc-action); }
+#visor-app .g19 .g19-model .g19-name { flex: 1; min-width: 0; font: 600 14px var(--vc-font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#visor-app .g19 .g19-model .g19-cost { color: var(--vc-sub); }
+#visor-app .g19 .g19-model > svg { width: 16px; height: 16px; color: var(--vc-sub); flex: none; }
+
+/* prompt card */
+#visor-app .g19 .g19-card { background: var(--g-card); border: 1px solid var(--g-strong); border-radius: var(--vc-r-md); padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+#visor-app .g19 .g19-card:focus-within { border-color: var(--vc-action); }
+#visor-app .g19 .g19-slots { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#visor-app .g19 .g19-slotwrap { display: inline-flex; align-items: center; gap: 0; position: relative; }
+#visor-app#visor-app .g19 .g19-slot { min-height: 32px; height: 32px; margin: 0; padding: 0 9px; border-radius: var(--vc-r-sm); border: 1px dashed var(--g-strong); background: transparent; color: var(--vc-text); display: inline-flex; align-items: center; gap: 7px; font: 500 13px var(--vc-font-ui); cursor: pointer; box-shadow: none; }
+#visor-app#visor-app .g19 .g19-slot.filled { border-style: solid; background: var(--vc-raised); padding: 0 28px 0 4px; }
+#visor-app#visor-app .g19 .g19-slot:disabled { opacity: .5; cursor: default; color: var(--vc-faint); }
+#visor-app#visor-app .g19 .g19-slot:hover:not(:disabled) { border-color: var(--vc-action); }
+#visor-app#visor-app .g19 .g19-slot svg { width: 15px; height: 15px; }
+#visor-app .g19 .g19-slotwrap .g19-x { position: absolute; right: 4px; top: 5px; }
+#visor-app .g19 .g19-chip { height: 32px; padding: 0 4px 0 5px; border-radius: var(--vc-r-sm); border: 1px solid var(--g-strong); background: var(--vc-raised); display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--vc-action-text); }
+#visor-app#visor-app .g19 .g19-plus { width: 32px; min-height: 32px; height: 32px; padding: 0; margin: 0; border-radius: var(--vc-r-sm); border: 1px solid var(--g-strong); background: transparent; color: var(--vc-text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: none; }
+#visor-app#visor-app .g19 .g19-plus:hover:not(:disabled) { border-color: var(--vc-action); }
+#visor-app#visor-app .g19 .g19-plus:disabled { opacity: .45; cursor: default; }
+#visor-app .g19 .g19-arrow, #visor-app .g19-layer .g19-arrow { display: inline-flex; color: var(--vc-sub); }
+#visor-app .g19-arrow svg { width: 14px; height: 14px; }
+#visor-app .g19 .g19-prompt { position: relative; flex: 1; }
+#visor-app .g19 .g19-mirror, #visor-app#visor-app #vv-editor .g19 .g19-prompt textarea { box-sizing: border-box; width: 100%; min-height: 64px; margin: 0; padding: 2px; border: 0; font: 400 14px/1.45 var(--vc-font-ui); letter-spacing: normal; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; }
+#visor-app .g19 .g19-mirror { position: absolute; inset: 0; color: transparent; overflow: hidden; pointer-events: none; }
+#visor-app .g19 .g19-mirror mark { color: transparent; background: var(--vc-action-tint); border-radius: 5px; box-shadow: 0 0 0 1px var(--vc-action-tint); }
+#visor-app#visor-app #vv-editor .g19 .g19-prompt textarea { position: relative; display: block; resize: none; background: transparent !important; color: var(--vc-text); outline: none; box-shadow: none; border-radius: 0; overflow-y: auto; }
+#visor-app#visor-app #vv-editor .g19 .g19-prompt textarea::placeholder { color: var(--vc-faint); }
+#visor-app .g19 .g19-foot { display: flex; gap: 6px; flex-wrap: wrap; border-top: 1px solid var(--vc-line); padding-top: 8px; }
+
+#visor-app .g19 .g19-notes { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+#visor-app .g19 .g19-note { display: flex; align-items: center; gap: 6px; color: var(--vc-sub); font-size: 12px; }
+
+/* settings bar */
+#visor-app .g19 .g19-bar { height: 36px; display: flex; align-items: stretch; border: 1px solid var(--vc-line); border-radius: 12px; background: var(--g-card); overflow: hidden; }
+#visor-app#visor-app .g19 .g19-set { flex: 1; min-width: 0; min-height: 34px; height: 34px; margin: 0; padding: 0 4px; border: 0; border-radius: 0; background: transparent; color: var(--vc-text); font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; box-shadow: none; }
+#visor-app#visor-app .g19 .g19-set + .g19-set { border-left: 1px solid var(--vc-line); }
+#visor-app#visor-app .g19 .g19-set:hover:not(:disabled) { background: var(--hover, rgb(127 127 127 / 8%)); }
+#visor-app#visor-app .g19 .g19-set:disabled { color: var(--vc-faint); opacity: 1; cursor: default; }
+#visor-app .g19 .g19-set svg { width: 14px; height: 14px; flex: none; }
+#visor-app .g19 .g19-set span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Draft / Generate: the footer under the scrolling body, always in view */
+#visor-app .g19 .g19-go { flex: none; display: flex; gap: 8px; box-sizing: border-box; max-width: 100%; padding-top: 8px; border-top: 1px solid var(--vc-line); }
+#visor-app .g19 .g19-go:empty { display: none; }
+#visor-app#visor-app .g19 .g19-go .g19-btn { min-width: 0; overflow: hidden; }
+#visor-app#visor-app .g19 .g19-go .g19-btn:not(.primary) { flex: none; }
+#visor-app#visor-app .g19 .g19-go .g19-btn.primary { flex: 1; }
+#visor-app#visor-app .g19 .g19-generate { justify-content: space-between; padding: 0 16px; }
+#visor-app .g19 .g19-generate.busy .g19-cost { opacity: .55; }
+#visor-app .g19 .g19-go .g19-btn:not(.primary) .g19-cost { color: var(--vc-sub); margin-left: 2px; }
+
+/* not connected */
+#visor-app .g19 .g19-hello { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 12px 8px 4px; }
+#visor-app .g19 .g19-hello > svg { width: 26px; height: 26px; color: var(--vc-signal); margin-bottom: 2px; }
+#visor-app .g19 .g19-hello .g19-h { font-size: 17px; }
+#visor-app .g19 .g19-svc { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--vc-line); }
+#visor-app .g19 .g19-svc > div { flex: 1; min-width: 0; }
+
+/* runs and results */
+#visor-app .g19 .g19-jobs { display: flex; flex-direction: column; gap: 8px; }
+#visor-app .g19 .g19-job { background: var(--vc-raised); border-radius: var(--vc-r-md); padding: 10px; display: flex; gap: 10px; align-items: center; }
+#visor-app .g19 .g19-progress { height: 3px; border-radius: 2px; background: var(--g-strong); margin-top: 8px; overflow: hidden; }
+#visor-app .g19 .g19-progress i { display: block; height: 3px; background: var(--vc-signal); border-radius: 2px; transition: width var(--vc-t-med) var(--vc-ease-out); }
+#visor-app .g19 .g19-toggle { display: flex; align-items: center; gap: 10px; font-size: 13px; padding: 2px; }
+#visor-app#visor-app .g19 .g19-switch { width: 34px; min-height: 20px; height: 20px; padding: 0; margin: 0; flex: none; border-radius: 10px; border: 0; background: var(--g-strong); position: relative; cursor: pointer; box-shadow: none; }
+#visor-app .g19 .g19-switch::after { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform var(--vc-t-fast) var(--vc-ease-out); }
+#visor-app#visor-app .g19 .g19-switch[aria-checked=true] { background: var(--vc-action); }
+#visor-app .g19 .g19-switch[aria-checked=true]::after { transform: translateX(14px); }
+#visor-app .g19 .g19-fail { border: 1px solid color-mix(in srgb, var(--g-warn) 40%, transparent); border-radius: var(--vc-r-md); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+#visor-app .g19 .g19-fail .g19-sub { font-size: 13px; }
+#visor-app .g19 .g19-fail-h { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; color: var(--g-warn); }
+#visor-app .g19 .g19-fail-h svg { width: 16px; height: 16px; flex: none; }
+#visor-app .g19 .g19-fail .g19-row { flex-wrap: wrap; gap: 6px; }
+#visor-app .g19 .g19-recent { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#visor-app#visor-app .g19 .g19-res { position: relative; aspect-ratio: 4 / 3; min-height: 0; height: auto; margin: 0; padding: 0; border: 1px solid transparent; border-radius: var(--vc-r-sm); overflow: hidden; background: var(--vc-raised); cursor: pointer; box-shadow: none; display: block; }
+#visor-app#visor-app .g19 .g19-res.on { border-color: var(--vc-action); box-shadow: 0 0 0 1px var(--vc-action); }
+#visor-app .g19 .g19-res .g19-th { width: 100%; height: 100%; border-radius: 0; }
+#visor-app :is(.g19, .g19-layer) .g19-dur { position: absolute; right: 4px; bottom: 4px; background: rgb(11 11 12 / 80%); color: #F3EFE4; border-radius: 6px; padding: 1px 5px; font-size: 10px; line-height: 1.4; }
+#visor-app .g19 .g19-result { display: flex; flex-direction: column; gap: 10px; }
+#visor-app .g19 .g19-preview { display: block; width: 100%; max-height: 280px; aspect-ratio: 16 / 9; object-fit: contain; border-radius: var(--vc-r-md); background: var(--vc-ink); overflow: hidden; }
+#visor-app .g19 span.g19-preview img { width: 100%; height: 100%; object-fit: contain; display: block; }
+#visor-app .g19 .g19-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+/* thumbnails */
+#visor-app .g19-th { display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; background: var(--g-tile); color: var(--vc-sub); border-radius: 5px; }
+#visor-app .g19-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#visor-app .g19-th svg { width: 14px; height: 14px; }
+#visor-app .g19-th.slot { width: 22px; height: 28px; }
+#visor-app .g19-th.job { width: 54px; height: 72px; border-radius: 8px; }
+#visor-app .g19-th.frame { width: 34px; height: 46px; border-radius: 7px; }
+#visor-app .g19-th.tray { width: 40px; height: 52px; border-radius: 8px; }
+#visor-app .g19-th.conf { width: 54px; height: 72px; border-radius: 8px; }
+#visor-app .g19-th.cell { width: 100%; height: 118px; border-radius: 12px; }
+#visor-app .g19-none { border: 1px dashed var(--g-strong); background: transparent; font-size: 11px; }
+
+/* ---------- timeline: Fill gap ---------- */
+#visor-app#visor-app #vv-editor #vt-tracks .vt-block > .g19-fill { position: absolute; inset: 3px; z-index: 3; min-height: 0; height: auto; margin: 0; padding: 0 4px; border: 0; border-radius: 5px; background: color-mix(in srgb, var(--vc-panel) 70%, transparent); color: var(--vc-action-text); font: 600 11px var(--vc-font-ui); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; opacity: 0; cursor: pointer; box-shadow: none; overflow: hidden; white-space: nowrap; }
+#visor-app#visor-app #vv-editor #vt-tracks .vt-block:hover > .g19-fill, #visor-app#visor-app #vv-editor #vt-tracks .vt-block > .g19-fill:focus-visible { opacity: 1; }
+#visor-app #vv-editor #vt-tracks .vt-block > .g19-fill svg { width: 15px; height: 15px; flex: none; }
+
+/* ---------- layers: menus, model picker, dialogs ---------- */
+#visor-app .g19-layer { color: var(--vc-text); font: 400 14px/1.4 var(--vc-font-ui); }
+#visor-app .g19-menu, #visor-app .g19-picker { position: fixed; z-index: 10000; background: var(--vc-raised); border: 1px solid var(--g-strong); border-radius: var(--vc-r-md); box-shadow: 0 12px 30px rgb(0 0 0 / 28%); }
+#visor-app .g19-menu { min-width: 190px; padding: 6px; display: flex; flex-direction: column; gap: 1px; }
+#visor-app .g19-menu-h { padding: 6px 10px; font: 600 11px var(--vc-font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--vc-sub); }
+#visor-app#visor-app .g19-menu > button, #visor-app#visor-app .g19-menu > [role=option] { min-height: 36px; height: 36px; margin: 0; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--vc-text); display: flex; align-items: center; gap: 10px; font-size: 13px; text-align: left; cursor: pointer; box-shadow: none; width: 100%; }
+#visor-app#visor-app .g19-menu > :is(button, [role=option]):is(:hover, :focus-visible, [aria-checked=true], [aria-selected=true]) { background: color-mix(in srgb, var(--vc-text) 8%, transparent); outline: none; }
+#visor-app .g19-menu svg { width: 15px; height: 15px; flex: none; }
+#visor-app .g19-cost-slot { display: inline-flex; align-items: center; gap: 4px; }
+#visor-app .g19-at [role=option] .g19-th { width: 22px; height: 28px; }
+#visor-app .g19-at [role=option] .g19-mono { color: var(--vc-action-text); }
+
+#visor-app .g19-picker { display: flex; height: min(640px, calc(100vh - 24px)); max-width: calc(100vw - 24px); overflow: hidden; background: var(--vc-panel); border-radius: var(--vc-r-lg); box-shadow: 0 20px 50px rgb(0 0 0 / 35%); }
+#visor-app .g19-pk-list { flex: 1; min-width: 0; padding: 14px; display: flex; flex-direction: column; gap: 10px; position: relative; }
+#visor-app .g19-search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--g-strong); border-radius: var(--vc-r-sm); background: var(--g-card); color: var(--vc-sub); }
+#visor-app .g19-search:focus-within { border-color: var(--vc-action); }
+#visor-app .g19-search svg { width: 16px; height: 16px; flex: none; }
+#visor-app#visor-app .g19-search input { flex: 1; min-width: 0; height: 36px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--vc-text); font: 400 14px var(--vc-font-ui); outline: none; box-shadow: none; }
+#visor-app .g19-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+#visor-app .g19-pk-rows { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding-right: 2px; }
+#visor-app .g19-pk-rows .g19-label { margin: 8px 10px 4px; }
+#visor-app#visor-app .g19-pk-group, #visor-app#visor-app .g19-pk-row { width: 100%; margin: 0; border: 0; border-radius: var(--vc-r-sm); background: transparent; color: var(--vc-text); display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; box-shadow: none; font: 400 13px var(--vc-font-ui); flex: none; }
+#visor-app#visor-app .g19-pk-group { min-height: 40px; height: 40px; padding: 0 10px; }
+#visor-app#visor-app .g19-pk-group[aria-expanded=true] { background: var(--vc-raised); }
+#visor-app .g19-pk-group > svg { width: 15px; height: 15px; color: var(--vc-sub); transition: transform var(--vc-t-fast); }
+#visor-app .g19-pk-group[aria-expanded=true] > svg { transform: rotate(180deg); }
+#visor-app#visor-app .g19-pk-row { min-height: 38px; height: 38px; padding: 0 10px 0 48px; }
+#visor-app#visor-app .g19-pk-row:hover { background: color-mix(in srgb, var(--vc-text) 6%, transparent); }
+#visor-app#visor-app .g19-pk-row.focus { background: var(--vc-action-tint); }
+#visor-app .g19-pk-row .g19-cost { color: var(--vc-sub); }
+#visor-app .g19-check { width: 15px; display: inline-flex; color: var(--vc-action-text); }
+#visor-app .g19-check svg { width: 15px; height: 15px; }
+#visor-app .g19-badge { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; margin-left: 6px; border-radius: var(--vc-r-pill); background: var(--vc-action-tint); color: var(--vc-action-text); font-size: 10px; vertical-align: middle; }
+#visor-app .g19-pk-detail { width: 330px; flex: none; border-left: 1px solid var(--vc-line); padding: 18px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+#visor-app .g19-stats { display: flex; gap: 8px; }
+#visor-app .g19-stat { flex: 1; min-width: 0; background: var(--vc-raised); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+#visor-app .g19-stat > div + div { margin-top: 4px; }
+#visor-app .g19-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+#visor-app .g19-tag { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: var(--vc-r-pill); background: var(--vc-raised); color: var(--vc-sub); font-size: 12px; white-space: nowrap; }
+#visor-app .g19-tag svg { width: 12px; height: 12px; }
+#visor-app .g19-kv { display: flex; gap: 16px; }
+#visor-app .g19-kv > div { flex: 1; min-width: 0; }
+#visor-app .g19-kv .g19-label { margin: 0 0 6px; }
+#visor-app .g19-line { padding: 7px 0; font-size: 13px; border-top: 1px solid var(--vc-line); }
+#visor-app .g19-sub-menu { position: absolute; z-index: 2; }
+#visor-app .g19-pk-detail .g19-seg > button { flex: none; height: 26px; min-height: 26px; }
+
+#visor-app .g19-overlay { position: fixed; inset: 0; z-index: 10000; background: rgb(11 11 12 / 45%); display: flex; align-items: center; justify-content: center; padding: 24px; }
+#visor-app .g19-dialog { background: var(--vc-panel); border: 1px solid var(--g-strong); border-radius: var(--vc-r-lg); box-shadow: 0 20px 50px rgb(0 0 0 / 35%); max-height: calc(100vh - 48px); overflow: hidden; }
+#visor-app .g19-confirm { width: min(420px, 100%); padding: 20px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+#visor-app .g19-sum { background: var(--g-card); border-radius: var(--vc-r-md); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+#visor-app .g19-sum.g19-row { flex-direction: row; }
+#visor-app .g19-amount { font-size: 34px; font-weight: 500; line-height: 1.1; }
+#visor-app .g19-mid { font-size: 22px; margin-top: 2px; }
+#visor-app .g19-meter { height: 6px; border-radius: 3px; background: var(--vc-raised); overflow: hidden; }
+#visor-app .g19-meter i { display: block; height: 6px; border-radius: 3px; background: var(--vc-action); }
+#visor-app .g19-opt { display: flex; align-items: center; gap: 10px; border: 1px solid var(--vc-line); border-radius: 12px; padding: 10px 12px; }
+#visor-app .g19-draftcost { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; }
+#visor-app .g19-check-row { display: flex; align-items: center; gap: 10px; font-size: 13px; cursor: pointer; }
+#visor-app#visor-app .g19-check-row input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--vc-action); }
+#visor-app#visor-app .g19-num { width: 96px; height: 30px; margin: 0; padding: 0 8px; border: 1px solid var(--g-strong); border-radius: 8px; background: var(--g-card); color: var(--vc-text); font-size: 13px; }
+#visor-app .g19-warn, #visor-app .g19-warn svg { color: var(--g-warn); }
+#visor-app .g19-row.g19-warn svg { width: 18px; height: 18px; flex: none; }
+#visor-app .g19-row.g19-warn .g19-h { color: var(--vc-text); }
+
+/* reference picker */
+#visor-app .g19-refpicker { width: min(1170px, 100%); height: min(664px, calc(100vh - 48px)); display: flex; }
+#visor-app .g19-refpicker.single { width: min(900px, 100%); }
+#visor-app .g19-rp-src { width: 210px; flex: none; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--vc-line); }
+#visor-app#visor-app .g19-rp-src button { min-height: 38px; height: 38px; margin: 0; padding: 0 10px; border: 0; border-radius: var(--vc-r-sm); background: transparent; color: var(--vc-sub); display: flex; align-items: center; gap: 10px; text-align: left; font: 500 13px var(--vc-font-ui); cursor: pointer; box-shadow: none; }
+#visor-app#visor-app .g19-rp-src button[aria-pressed=true] { background: var(--vc-raised); color: var(--vc-text); font-weight: 600; }
+#visor-app .g19-rp-src svg { width: 16px; height: 16px; flex: none; }
+#visor-app .g19-rp-src .g19-mono { font-size: 11px; }
+#visor-app .g19-rp-main { flex: 1; min-width: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+#visor-app .g19-rp-main .g19-seg > button { flex: none; height: 26px; min-height: 26px; }
+#visor-app .g19-rp-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
+#visor-app .g19-rp-body > .g19-btn { align-self: flex-start; }
+#visor-app .g19-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
+#visor-app#visor-app .g19-cell { position: relative; min-height: 0; height: auto; margin: 0; padding: 0; border: 0; background: transparent; color: var(--vc-text); display: flex; flex-direction: column; gap: 6px; text-align: left; cursor: pointer; box-shadow: none; }
+#visor-app#visor-app .g19-cell[aria-pressed=true] .g19-th { outline: 2px solid var(--vc-action); outline-offset: 1px; }
+#visor-app#visor-app .g19-cell:disabled { opacity: .45; cursor: default; }
+#visor-app .g19-cell .g19-dur { bottom: auto; top: 94px; }
+#visor-app .g19-cell-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+#visor-app .g19-pick { position: absolute; left: 6px; top: 6px; background: var(--vc-action); color: var(--vc-on-action); border-radius: 6px; padding: 1px 6px; font-size: 11px; }
+#visor-app .g19-frames { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+#visor-app .g19-frow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--vc-line); }
+#visor-app .g19-rp-tray { width: 250px; flex: none; border-left: 1px solid var(--vc-line); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+#visor-app .g19-counts { display: flex; gap: 6px; flex-wrap: wrap; }
+#visor-app .g19-tray-list { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+#visor-app .g19-tray-item { display: flex; align-items: center; gap: 10px; }
+#visor-app .g19-tagtext { font-size: 13px; color: var(--vc-action-text); }
+#visor-app .g19-rp-tray .g19-row .g19-btn { flex: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  #visor-app .g19 .g19-progress i, #visor-app .g19 .g19-switch::after, #visor-app .g19-pk-group > svg { transition: none; }
+}
+
+/* The left panel can be as narrow as about 220 px. The settings bar then becomes a grid that wraps, the model button
+   drops the word "from" and its tile so the model name stays readable, and Draft / Generate tighten up so both fit. */
+#visor-app .g19 { container-type: inline-size; }
+@container (max-width: 320px) {
+  #visor-app .g19 .g19-bar { height: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #visor-app#visor-app .g19 .g19-set { border-left: 0; border-top: 1px solid var(--vc-line); }
+  #visor-app#visor-app .g19 .g19-set:nth-child(-n+3) { border-top: 0; }
+  #visor-app#visor-app .g19 .g19-set:not(:nth-child(3n+1)) { border-left: 1px solid var(--vc-line); }
+  #visor-app .g19 .g19-set span { overflow: visible; text-overflow: clip; }
+  #visor-app .g19 .g19-model .g19-cost > span:first-child, #visor-app .g19 .g19-model .g19-tile, #visor-app .g19 .g19-go .g19-cost > span:first-child { display: none; }
+  #visor-app#visor-app .g19 .g19-model { padding-left: 10px; }
+  #visor-app .g19 .g19-go { gap: 6px; }
+  #visor-app#visor-app#visor-app .g19 .g19-go .g19-btn { padding-inline: 10px; gap: 4px; font-size: 13px; }
+  #visor-app .g19 .g19-go .g19-cost { gap: 2px; }
+}
+@container (max-width: 235px) {
+  #visor-app#visor-app#visor-app .g19 .g19-go .g19-btn { padding-inline: 8px; }
+  #visor-app .g19 .g19-go .g19-cost svg { display: none; }
+}

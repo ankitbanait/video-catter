@@ -19,7 +19,7 @@ const connectionFile = at > 0 && process.argv[at + 1] ? process.argv[at + 1] : (
 const CLOSED = 'Video Catter is not reachable. Open the Video Catter app, switch on Settings → Connect an AI assistant, then try again.';
 
 const offline = createProtocol({
-  name: 'video-visor', version: 'bridge', instructions: catalog.instructions,
+  name: 'video-catter', version: 'bridge', instructions: catalog.instructions,
   listTools: () => catalog.visible(null),
   callTool: async name => catalog.check(name).unknown ? { unknown: true } : { content: [{ type: 'text', text: CLOSED }], isError: true }
 });

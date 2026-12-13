@@ -788,8 +788,15 @@ html.export-view #visor-app#visor-app #vv-editor .ed-canvas, html.export-view #v
 #visor-app .v17-toolform{display:flex;flex-direction:column;gap:8px}
 .v17-needtool{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:10px;max-width:min(760px,92vw);padding:8px 10px 8px 14px;border-radius:12px;background:var(--vc-panel,#19191B);color:#f2f2f2;border:1px solid #333;box-shadow:0 10px 30px #0009;font-size:13px}
 /* 0.17: Feedback */
-#vv-editor .v17-fb-btn{display:inline-flex;align-items:center;gap:6px}
-#vv-editor .v17-fb-btn[aria-disabled=true]{opacity:.55}
+#visor-app#visor-app #vv-editor .ed-timeline-top #v8-timeline-view #visor-app#visor-app #vv-editor button#v17-fb-btn svg{margin-right:8px;flex:none}
+#visor-app#visor-app #vv-editor .ed-header .ed-row button#a19-back{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--vc-line);background:transparent;color:var(--v-ink);font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;cursor:pointer}
+#visor-app#visor-app #vv-editor button#a19-back svg{width:16px;height:16px;margin-right:8px;flex:none}
+#visor-app#visor-app #vv-editor button#a19-back:hover{background:var(--hover)}
+#visor-app#visor-app #vv-editor .ed-timeline-top #v8-timeline-view button#v17-fb-btn{gap:0 !important;display:inline-flex !important;flex-direction:row !important;align-items:center !important;width:auto !important;height:34px !important;padding:0 13px !important;margin-right:8px;gap:7px;border-color:var(--vc-line) !important;white-space:nowrap}
+#visor-app#visor-app #vv-editor .ed-timeline-top #v8-timeline-view button#v17-fb-btn > span{display:inline !important;margin-left:8px !important;font-size:13.5px;font-weight:600}
+#vv-editor .v17-fb-btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;margin-right:8px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--v-ink);font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;cursor:pointer}
+#vv-editor .v17-fb-btn:hover{background:var(--hover)}
+#visor-app #vv-editor .v17-fb-btn svg{width:16px;height:16px;color:var(--vc-pink)}
 .v17-fb-need{position:fixed;right:24px;top:70px;z-index:90;max-width:340px;padding:14px;border-radius:12px;background:var(--vc-panel,#19191B);color:#f2f2f2;border:1px solid #333;box-shadow:0 10px 30px #0009;font-size:13px}
 #v17-fb{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;background:#0e0e10;color:#f2f2f2;pointer-events:none}
 #v17-fb>*{pointer-events:auto}
@@ -804,7 +811,7 @@ html.export-view #visor-app#visor-app #vv-editor .ed-canvas, html.export-view #v
 #v17-fb .v17-fb-player{display:none}
 #visor-app #vv-editor #ed-canvas>svg.v17-fb-draw{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;z-index:40;pointer-events:none}
 #visor-app #vv-editor #ed-canvas>svg.v17-fb-draw.on{pointer-events:auto;cursor:crosshair}
-#v17-fb .v17-fb-strip{position:relative;height:34px;border-radius:8px;background:#1b1b1f;border:1px solid #2a2a2e}
+#v17-fb .v17-fb-strip{cursor:ew-resize;touch-action:none;user-select:none;position:relative;height:34px;border-radius:8px;background:#1b1b1f;border:1px solid #2a2a2e}
 #v17-fb .v17-fb-track{position:absolute;inset:0}
 #v17-fb .v17-fb-mark{position:absolute;top:6px;height:20px;min-width:8px;transform:translateX(-4px);border:0;border-radius:5px;background:#F72F8E;cursor:pointer;padding:0}
 #v17-fb .v17-fb-mark.done,#v17-fb .v17-fb-mark.answered{background:#51B8A6}
@@ -828,3 +835,41 @@ html.export-view #visor-app#visor-app #vv-editor .ed-canvas, html.export-view #v
 #v17-fb .v17-fb-foot{padding:12px 14px;border-top:1px solid #2a2a2e;display:flex;flex-direction:column;gap:8px}
 #v17-fb .v17-fb-foot .v-button{justify-content:center}
 #v17-fb .v-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+/* Edit style: the pink sparkle, as on Magic Edit */
+#visor-app#visor-app .v-nav [data-route=styles] svg { color: var(--vc-pink) !important; stroke-width: 2.2; }
+#visor-app#visor-app[data-theme=light] .v-nav [data-route=styles] svg { color: var(--vc-pink-deep) !important; }
+
+/* 0.19 Home: start row + projects */
+#visor-app#visor-app .h19-home { display: flex; flex-direction: column; gap: 28px; border-radius: 16px; }
+#visor-app#visor-app .h19-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+#visor-app#visor-app .h19-head h1 { margin: 0; }
+#visor-app#visor-app .h19-starts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#visor-app#visor-app .h19-start { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 14px; padding: 16px; position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--v-panel); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, transform .15s, background .15s; }
+#visor-app#visor-app .h19-start:hover, #visor-app#visor-app .h19-start:focus-visible { border-color: var(--vc-action, #2B4BD3); transform: translateY(-2px); outline: none; }
+#visor-app#visor-app .h19-start > svg { position: absolute; right: 14px; top: 14px; width: 16px; height: 16px; color: var(--v-sub); opacity: 0; transition: opacity .15s, transform .15s; }
+#visor-app#visor-app .h19-start:hover > svg, #visor-app#visor-app .h19-start:focus-visible > svg { opacity: 1; transform: translateX(2px); }
+#visor-app#visor-app .h19-start-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: color-mix(in srgb, var(--vc-action, #2B4BD3) 20%, transparent); color: #9db0ff; }
+#visor-app#visor-app .h19-start-ic svg { width: 21px; height: 21px; }
+#visor-app#visor-app .h19-start.pink { border-color: color-mix(in srgb, var(--vc-pink) 45%, var(--line)); background: linear-gradient(135deg, color-mix(in srgb, var(--vc-pink) 13%, var(--v-panel)), var(--v-panel) 70%); }
+#visor-app#visor-app .h19-start.pink:hover, #visor-app#visor-app .h19-start.pink:focus-visible { border-color: var(--vc-pink); }
+#visor-app#visor-app .h19-start.pink .h19-start-ic { background: color-mix(in srgb, var(--vc-pink) 22%, transparent); color: var(--vc-pink); }
+#visor-app#visor-app .h19-start-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+#visor-app#visor-app .h19-start-tx b { font-size: 15px; font-weight: 600; }
+#visor-app#visor-app .h19-start-tx small { color: var(--v-sub); font-size: 12.5px; line-height: 1.35; }
+#visor-app#visor-app .h19-phead { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 16px; }
+#visor-app#visor-app .h19-phead h2 { margin: 0; display: flex; align-items: center; gap: 10px; }
+#visor-app#visor-app .h19-phead .v20-find { margin: 0; flex: 1 1 420px; justify-content: flex-end; }
+#visor-app#visor-app .h19-phead .v20-search { max-width: 280px; }
+#visor-app#visor-app .h19-count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: color-mix(in srgb, var(--v-ink) 10%, transparent); color: var(--v-sub); font-size: 12px; font-weight: 600; }
+#visor-app#visor-app .h19-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+#visor-app#visor-app .h19-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 220px; border: 1.5px dashed var(--line); border-radius: 16px; background: none; color: inherit; font: inherit; cursor: pointer; }
+#visor-app#visor-app .h19-empty:hover, #visor-app#visor-app .h19-empty:focus-visible { border-color: var(--vc-action, #2B4BD3); outline: none; }
+#visor-app#visor-app .h19-empty .v-button { pointer-events: none; }
+#visor-app#visor-app[data-theme=light] .h19-start-ic { color: var(--vc-action, #2B4BD3); }
+#visor-app#visor-app[data-theme=light] .h19-start.pink .h19-start-ic { color: var(--vc-pink-deep); }
+@media (max-width: 1100px) { #visor-app#visor-app .h19-starts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { #visor-app#visor-app .h19-starts { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { #visor-app#visor-app .h19-start, #visor-app#visor-app .h19-start > svg { transition: none; transform: none; } }
+
+#visor-app#visor-app #vv-editor .ed-header .ed-row button#a19-back > span{margin-left:8px !important}

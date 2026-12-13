@@ -132,13 +132,15 @@
   function filterFor(item, state, width) {
     const look = lookOf(item, state), key = item?.chroma && item.chroma.colour !== 'none' ? item.chroma : null;
     const edge = edgeOf(item, width);
-    if (!look && !key && !edge) return '';
-    const sig = JSON.stringify([look, key, edge]), id = 'lookH-' + String(item.id || 'x').replace(/[^\w-]/g, '');
+    /* 0.20: finer colour (tint, highlights, shadows, vibrance, per colour saturation; engines/picture-v20.js) comes first */
+    const P = globalThis.pictureV20, fine = P ? P.fineOf(item?.adjustments || (state?.clips?.some(c => c === item || (c.id && c.id === item?.id)) ? state.adjustments : null)) : null;
+    if (!look && !key && !edge && !fine) return '';
+    const sig = JSON.stringify([look, key, edge, fine]), id = 'lookH-' + String(item.id || 'x').replace(/[^\w-]/g, '');
     const root = host(); let f = root.querySelector('#' + id);
     if (f && f.dataset.sig === sig) return 'url(#' + id + ')';
     if (!f) { f = document.createElementNS('http://www.w3.org/2000/svg', 'filter'); f.id = id; root.append(f); }
     f.dataset.sig = sig; f.setAttribute('color-interpolation-filters', 'sRGB'); f.setAttribute('x', '0'); f.setAttribute('y', '0'); f.setAttribute('width', '1'); f.setAttribute('height', '1');
-    let html = '';
+    let html = fine ? P.svg(fine, id + '-f') : '';
     if (look) {
       html += '<feColorMatrix type="matrix" values="' + look.matrix.map(v => +v.toFixed(5)).join(' ') + '"/>';
       html += '<feComponentTransfer>' + ['r', 'g', 'b'].map(c => '<feFunc' + c.toUpperCase() + ' type="table" tableValues="' + look.tables[c].map(v => +clamp(v).toFixed(4)).join(' ') + '"/>').join('') + '</feComponentTransfer>';

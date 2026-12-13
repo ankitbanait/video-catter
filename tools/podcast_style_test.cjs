@@ -107,7 +107,9 @@ ok('hi: captions off',hi.captions===false);
 // ---------------------------------------------------------------- prompt
 const pr=P.prompt({...enIn,script:'Small cap funds returned 22 percent.',lessons:['Numbers bigger','Use coral for warnings']});
 ok('prompt: system has the recipe, the presets and the lessons',/Speech leads/.test(pr.system)&&/e-three/.test(pr.system)&&/Use coral for warnings/.test(pr.system)&&/Return JSON only/.test(pr.system));
-ok('prompt: user has word times, cuts and the script',/Northwind@\d/.test(pr.user)&&pr.user.includes(cutA.toFixed(2))&&/Script/.test(pr.user));
+ok('prompt: user has line times, cuts and the script, not every word time',!/Northwind@\d/.test(pr.user)&&/\[\d+\.\d\d-\d+\.\d\d\] .*Northwind/.test(pr.user)&&pr.user.includes(cutA.toFixed(2))&&/Script/.test(pr.user)&&/"word"/.test(pr.user));
+ok('prompt: wordTimes sends every word time',/Northwind@\d/.test(P.prompt({...enIn,wordTimes:true}).user));
+{const wN=wordAt(EN.words,'Northwind').start,r=P.check(JSON.stringify({frames:[{id:'n',t:wN+1.6,end:wN+3,word:'Northwind',card:null,camera:'push-in'}]}),enIn);ok('check: a frame moves onto the word it names',r.frames.length===1&&near(r.frames[0].t,wN),r.frames[0]);}
 ok('prompt: no host or channel names',!/nikhil|kamath|dollar rupee|wtf/i.test(pr.system+pr.user));
 
 // ---------------------------------------------------------------- check
@@ -165,9 +167,56 @@ ok('cover wipe: slides in over 11 frames',near(T.wipeAt(c,10,30).x,1)&&near(T.wi
 ok('cover wipe: fully on for 4 frames after the cut',[0,1,2,3,4].every(k=>near(T.wipeAt(c,cut+k/30,30).x,0)));
 ok('cover wipe: gone 11 frames later',T.wipeAt(c,cut+5/30,30).x<0&&near(T.wipeAt(c,cut+15/30,30).x,-1));
 ok('cover wipe: other motions have no wipe',T.wipeAt(e,11,30)===null);
-ok('catalog: Editorial collage category with nine presets',T.categories.some(x=>x[0]==='editorial'&&x[1]==='Editorial collage')&&P.PRESETS.every(id=>T.preset(id)?.category==='editorial'));
+ok('catalog: Editorial collage category holds every storyboard preset',T.categories.some(x=>x[0]==='editorial'&&x[1]==='Editorial collage')&&P.PRESETS.every(id=>T.preset(id)?.category==='editorial'));
 ok('catalog: motions listed for the editor',T.motionList.some(m=>m[0]==='paper')&&T.motionList.some(m=>m[0]==='cover-wipe'));
 ok('catalog: drawn arrow and circle are shapes',T.shapes.includes('ed-arrow')&&T.shapes.includes('ed-circle'));
+
+// 0.18.1: ordinary speech (no money, no fund) still gets a full storyboard
+{
+ const sp=speak(['Everyone I know is traveling these days.','So I thought, could this be an investment idea?','So I researched travel stocks, hotels, airlines, ticketing platforms.','Then I built a portfolio of them on Small Case and checked how it would have done against the Nifty 50.','I liked what I saw, so I start investing.','You can build your own ideas on Small Case too.','More than one crore investors already use Small Case.','Join them and start building your own ideas into small cases.']);
+ const r=P.storyboard({...sp,language:'en',shape:'16:9'}),cards=r.frames.filter(f=>f.card),by=p=>cards.filter(f=>f.card.preset===p);
+ ok('plain speech: at least 7 frames',r.frames.length>=7,r.frames.length);
+ ok('plain speech: hook headline on the first sentence',cards[0]&&cards[0].t<4&&/Hook/.test(cards[0].reason),cards[0]);
+ ok('plain speech: three listed items become a three-way card',by('e-three')[0]?.card.text==='HOTELS\nAIRLINES\nTICKETING PLATFORMS',by('e-three')[0]?.card);
+ ok('plain speech: a brand said twice gets a name frame',by('e-name')[0]?.card.text==='SMALL CASE',by('e-name')[0]?.card);
+ const n=by('e-stat')[0];
+ ok('count of people: no currency sign, labelled, a row of people',n&&n.card.text==='1 CRORE'&&n.card.subtitle==='INVESTORS'&&n.card.icon==='user',n?.card);
+ ok('frame kit: some headlines carry an icon',by('e-icon').length>=1&&by('e-icon').every(f=>/^[a-z0-9-]+$/.test(f.card.icon)),cards.map(f=>f.card.preset+':'+(f.card.icon||'')));
+ ok('frame kit: rule reported',r.rules.includes('frame-kit'));
+ ok('three-way rows get icons',(by('e-three')[0]?.card.icons||[]).length===3,by('e-three')[0]?.card);
+ ok('plain speech: the question keeps a clean push-in',r.frames.some(f=>!f.card&&f.camera==='push-in'));
+ ok('plain speech: key-phrases rule reported',r.rules.includes('key-phrases'));
+ ok('plain speech: passes its own check',P.check(r.frames,{...sp,language:'en'}).ok,P.check(r.frames,{...sp,language:'en'}).problems);
+ ok('plain speech: no visual gap over 9 s',r.frames.every((f,i)=>i===0||f.t-r.frames[i-1].t<=9),r.frames.map(f=>f.t));
+ const few=P.storyboard({...sp,language:'en',lessons:['fewer cards']});ok('fewer cards lesson still reduces',few.frames.length<r.frames.length);
+ ok('money still gets its sign',P.findNumbers(speak(['The fund manages five hundred crore rupees today.']).words)[0].text==='₹500 CRORE');
+}
+// 0.19 frame kit, pace, punch cuts and retakes
+{
+ const sp=speak(['Download our app today and track every rupee you spend.','My savings grew fast over ten years because of compounding.','Here are three simple steps: start early, stay consistent, and think long term.','This is how money works for people like us.','Most people never start, and that is the real problem.','So the thing is','So the thing is, you just have to begin.','We tried it with our team and it worked.']);
+ const r=P.storyboard({...sp,language:'en',shape:'9:16'}),cards=r.frames.filter(f=>f.card),by=p=>cards.filter(f=>f.card.preset===p);
+ ok('app sentence becomes a phone mock-up',by('e-phone').length===1,cards.map(f=>f.card.preset));
+ ok('growth sentence becomes a rising chart',by('e-chart')[0]?.card.trend==='up',cards.map(f=>f.card.preset));
+ const ck=by('e-check')[0];ok('steps become a checklist ticked as each is said',ck&&ck.card.ticks?.length===3&&ck.card.ticks.every(x=>x>=0)&&ck.sound==='tick',ck?.card);
+ ok('punch cuts between sentences',r.frames.some(f=>f.camera==='punch'&&!f.card),r.frames.map(f=>f.camera));
+ ok('no punch when asked',!P.storyboard({...sp,language:'en',punch:false}).frames.some(f=>f.camera==='punch'));
+ ok('calm pace has fewer cards than punchy',P.storyboard({...sp,language:'en',pace:'calm'}).frames.filter(f=>f.card).length<=P.storyboard({...sp,language:'en',pace:'punchy'}).frames.filter(f=>f.card).length);
+ const rt=P.retakes(sp.words);ok('a sentence started again is found as a retake',rt.length===1&&/So the thing/.test(rt[0].why),rt);
+ const kit=P.check(r.frames,{...sp,language:'en'});ok('kit cards pass check and keep their fields',kit.frames.some(f=>f.card?.preset==='e-chart'&&f.card.trend==='up')&&kit.frames.some(f=>f.card?.icon),kit.problems);
+ const st={ratio:'9/16',speed:1,clips:[{id:'c1',asset:'a1',start:0,end:sp.words.at(-1).end}],elements:[]};P.build(st,r.frames,{fps:30});
+ ok('build: phone and chart elements carry their fields',st.elements.some(e=>e.templateId==='e-phone'&&e.icon==='smartphone')&&st.elements.some(e=>e.templateId==='e-chart'&&e.trend==='up'),st.elements.map(e=>e.templateId));
+ const m=st.clips[0].motion;ok('build: punch cut is an instant scale step',m&&m.scale.some((k,i)=>i>0&&k.t-m.scale[i-1].t<.01&&Math.abs(k.v-m.scale[i-1].v)>5),m?.scale);
+}
+// placement beside the person
+{
+ const side=P.place('e-number','16:9',{person:{x:.35,y:.1,w:.29,h:.89},face:{x:.44,y:.17,w:.1,h:.18}});
+ ok('16:9 centred person: card goes to a free side',side.x>66&&side.maxW>=25,side);
+ const tall=P.place('e-number','9:16',{person:{x:.05,y:.3,w:.9,h:.7},face:{x:.35,y:.36,w:.3,h:.2}});
+ ok('9:16 with headroom: card above the head',tall.x===50&&tall.y<30,tall);
+ const tight=P.place('e-number','9:16',{person:{x:.05,y:.02,w:.9,h:.98},face:{x:.3,y:.08,w:.4,h:.25}});
+ ok('9:16 tight shot: card below the face',tight.y>=(.08+.25)*100+15,tight);
+ ok('no layout: default place',P.place('e-number','9:16',null).y===70);
+}
 
 if(bad){console.log(bad+' failed (podcast style)');process.exit(1);}
 console.log('all passed (podcast style)');

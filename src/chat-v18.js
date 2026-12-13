@@ -43,8 +43,15 @@
   const words = t => String(t || '').trim().split(/\s+/).filter(Boolean).length;
 
   // QA: a stand-in AI can be set from the debugging console (globalThis.__chatQaV18 = { reply(req) }); it never reaches the main process
-  const brain = req => globalThis.__chatQaV18 ? globalThis.__chatQaV18.reply(req) : native.chatAi(req);
-  async function aiReady() { if (globalThis.__chatQaV18) return { company: 'Test AI', model: 'stand-in' }; try { const s = await native.aiState(); const sv = (s.services || []).find(x => x.id === s.provider); return sv && sv.saved && sv.model ? { company: sv.company || sv.name, model: sv.model } : null; } catch { return null; } }
+  // 0.19: the chat can also be answered by the person's own Claude Code (Dev build only; src/ai/local-claude.cjs)
+  const ENGINE_KEY = 'vc-chat-engine-v19';
+  let local = { available: false, status: null }, apps = [];
+  const engine = () => local.available && localStorage.getItem(ENGINE_KEY) === 'claude-code' ? 'claude-code' : 'key';
+  const brain = req => globalThis.__chatQaV18 ? globalThis.__chatQaV18.reply(req) : engine() === 'claude-code' ? native.localAi('reply', req) : native.chatAi(req);
+  async function aiReady() { if (globalThis.__chatQaV18) return { company: 'Test AI', model: 'stand-in' };
+    try { local.available = !!(await native.localAi?.('available')); } catch { local.available = false; }
+    try { apps = await native.handoffApps?.() || []; } catch { apps = []; }
+    if (engine() === 'claude-code') { try { local.status = await native.localAi('status'); } catch { local.status = null; } return local.status?.signedIn ? { company: 'Claude Code', model: 'your Claude plan', local: true } : null; } try { const s = await native.aiState(); const sv = (s.services || []).find(x => x.id === s.provider); return sv && sv.saved && sv.model ? { company: sv.company || sv.name, model: sv.model } : null; } catch { return null; } }
 
   // ---------- page ----------
   async function page() {
@@ -65,7 +72,24 @@
   }
   const firstWords = c => (c.messages?.find(m => m.role === 'you')?.text || '').slice(0, 48);
   function noAi() {
-    return '<div class="c18-empty"><div class="c18-mark">' + ic('sparkle') + '</div><h2>Chat with your own AI</h2><p>Connect Anthropic, OpenAI or Google with your own key to brainstorm, write the script and plan the video here. Each message is sent with your key and billed to your account.</p><button class="v-button primary" data-c="settings">Open AI and tools</button></div>';
+    return '<div class="c18-empty"><div class="c18-mark">' + ic('sparkle') + '</div><h2>Chat with your own AI</h2><p>Connect Anthropic, OpenAI or Google with your own key to brainstorm, write the script and plan the video here. Each message is sent with your key and billed to your account.</p><button class="v-button primary" data-c="settings">Open AI and tools</button>' + handoffHTML() + localHTML() + '</div>';
+  }
+  // Chat in an assistant app you already use: Video Catter is connected to it (Assistant apps, MCP), so its own plan pays
+  function handoffHTML() {
+    if (!apps.length) return '';
+    return '<div class="c19-handoff"><p class="v-muted">Or chat in an assistant app you already use. Your message is copied, paste it there.</p><div class="c18-acts">' + apps.map(a => '<button class="v-button" data-c="handoff" data-app="' + esc(a.id) + '">' + ic('external-link') + ' Open in ' + esc(a.name) + '</button>').join('') + '</div></div>';
+  }
+  function localHTML() {
+    if (!local.available) return '';
+    if (engine() !== 'claude-code') return '<div class="c19-local"><button class="v-button quiet" data-c="engine" data-engine="claude-code">' + ic('terminal') + ' Use Claude Code on this Mac (test build)</button></div>';
+    const st = local.status;
+    if (!st?.cli) return '<div class="c19-local"><p class="v-muted">Claude Code was not found on this Mac.</p><button class="v-button quiet" data-c="engine" data-engine="key">Use my key instead</button></div>';
+    return '<div class="c19-local"><p class="v-muted">Claude Code is on this Mac but not signed in. Sign in once with your Claude plan: the command is copied, paste it in Terminal and follow the browser.</p><div class="c18-acts"><button class="v-button primary" data-c="local-signin">' + ic('log-in') + ' Sign in to Claude Code</button><button class="v-button" data-c="local-check">Check again</button><button class="v-button quiet" data-c="engine" data-engine="key">Use my key instead</button></div></div>';
+  }
+  function handoffText() {
+    const p = chat?.plan || {}, last = [...(chat?.messages || [])].reverse().find(m => m.role === 'you')?.text || '';
+    const filled = Object.fromEntries(Object.entries(p).filter(([, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length))), plan = Object.keys(filled).length ? '\n\nMy plan so far:\n' + JSON.stringify(filled, null, 2).slice(0, 12000) : '';
+    return 'Use the video-catter tools to help me make a video in Video Catter. Start with list_projects.' + (last ? '\n\n' + last : '') + plan;
   }
   function chatPane() {
     const msgs = chat.messages.map((m, i) => '<div class="c18-msg ' + m.role + '">' + (m.role === 'ai' ? '<span class="c18-who">' + ic('sparkle') + '</span>' : '') + '<div class="c18-bubble">' + fmtText(m.text) + (m.note ? '<small class="c18-note">' + esc(m.note) + '</small>' : '') + '</div></div>'
@@ -75,7 +99,9 @@
       + (err ? '<p class="j-error c18-err" role="alert">' + esc(err) + '</p>' : '')
       + '<form class="c18-compose" id="c18-form" onsubmit="return false"><textarea id="c18-input" class="v-input" rows="1" maxlength="6000" placeholder="Describe your idea, paste a script, or answer the question" aria-label="Message"' + (busy ? ' disabled' : '') + '></textarea>'
       + (busy ? '<button type="button" class="v-button" data-c="stop" aria-label="Stop">' + ic('circle-stop') + '</button>' : '<button type="button" class="v-button primary" data-c="send" aria-label="Send">' + ic('send-horizontal') + '</button>') + '</form>'
-      + '<small class="c18-foot v-muted">' + esc(ai.company) + ' · ' + esc(ai.model) + ' · your key</small>';
+      + '<small class="c18-foot v-muted">' + esc(ai.company) + ' · ' + esc(ai.model) + (ai.local ? ' · on this Mac' : ' · your key')
+      + (local.available ? ' · <button type="button" class="c19-link" data-c="engine" data-engine="' + (ai.local ? 'key' : 'claude-code') + '">' + (ai.local ? 'Use my key' : 'Use Claude Code') + '</button>' : '')
+      + (apps.length ? ' · ' + apps.map(a => '<button type="button" class="c19-link" data-c="handoff" data-app="' + esc(a.id) + '">Open in ' + esc(a.name) + '</button>').join(' · ') : '') + '</small>';
   }
   // Paragraphs, simple lists and bold; everything else is shown as typed
   function fmtText(t) {
@@ -180,7 +206,11 @@
     const b = e.target.closest('[data-c]'); if (!b || !b.closest('#v-content') || window.__routeV15 !== 'chat') return; const a = b.dataset.c;
     if (a === 'send') return send();
     if (a === 'choice') return send(b.textContent);
-    if (a === 'stop') { native.chatAiCancel(); return; }
+    if (a === 'stop') { if (engine() === 'claude-code') native.localAi('cancel'); else native.chatAiCancel(); return; }
+    if (a === 'engine') { localStorage.setItem(ENGINE_KEY, b.dataset.engine === 'claude-code' ? 'claude-code' : 'key'); err = ''; return page(); }
+    if (a === 'local-check') return page();
+    if (a === 'local-signin') return native.localAi('signIn').then(() => status('Command copied. Paste it in Terminal, finish in the browser, then press Check again.')).catch(e => { err = plain(e); render(); });
+    if (a === 'handoff') { const id = b.dataset.app, name = apps.find(x => x.id === id)?.name || 'the app'; return native.handoff(id, handoffText()).then(() => status('Message copied. Paste it in ' + name + '.')).catch(e => { err = plain(e); render(); }); }
     if (a === 'new') { if (busy) return; chat = fresh(); err = ''; return render(); }
     if (a === 'open') { if (busy) return; chat = chats.find(c => c.id === b.dataset.id) || chat; err = ''; return render(); }
     if (a === 'del') { const c = chats.find(x => x.id === b.dataset.id); if (!c || !confirm('Delete the chat “' + (c.plan?.title || firstWords(c) || 'New chat') + '”? This cannot be undone.')) return; chats = chats.filter(x => x.id !== c.id); saveAll(chats); if (chat.id === c.id) chat = chats[0] || fresh(); return render(); }

@@ -1,0 +1,6 @@
+/* 0.20: styles for the "text" wishlist features (drawn by src/wish-text-v20.js) */
+.v11.v11[data-box20="1"] .v11-box{background:var(--v20-box);padding:var(--v20-pad);border-radius:var(--v20-radius)}
+.v11 .v20-mark{padding:0 .12em;margin:0 -.04em;border-radius:.12em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.v11 .v20-run{white-space:inherit}
+.v11[data-layout=v20-callout] .v11-box{position:absolute;inset:0;display:block;padding:0;background:none}
+.v11 svg.v20-callout{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;overflow:visible;pointer-events:none}

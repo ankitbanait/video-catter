@@ -8,7 +8,9 @@
 // Every write keeps a copy of the previous file next to it and refuses a file it cannot read.
 const fs = require('node:fs/promises'), path = require('node:path'), os = require('node:os'), { randomUUID } = require('node:crypto');
 const { execFile } = require('node:child_process');
-const NAME = 'video-visor';
+// 13 Dec 2026: the connection is named video-catter. Entries made under the old name (video-visor) are still
+// recognised (state "old name"), and adding again or switching off removes them.
+const NAME = 'video-catter', OLD = 'video-visor';
 
 async function readText(file) { try { return await fs.readFile(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; throw e; } }
 async function exists(p) { return fs.access(p).then(() => true, () => false); }
@@ -19,7 +21,7 @@ async function writeSafely(file, text, previous) {
   file = await fs.realpath(file).catch(() => file);
   const mode = await fs.stat(file).then(st => st.mode & 0o777, () => 0o600);
   let backup = null;
-  if (previous !== null) { backup = file + '.before-video-visor-' + Date.now(); await fs.writeFile(backup, previous, { flag: 'wx', mode: 0o600 }); }
+  if (previous !== null) { for (let stamp = Date.now(), tries = 0; ; stamp++, tries++) { backup = file + '.before-video-visor-' + stamp; try { await fs.writeFile(backup, previous, { flag: 'wx', mode: 0o600 }); break; } catch (e) { if (e.code !== 'EEXIST' || tries > 20) throw e; } } }
   await fs.mkdir(path.dirname(file), { recursive: true });
   const temp = file + '.' + randomUUID() + '.tmp';
   try { await fs.writeFile(temp, text, { mode }); await fs.chmod(temp, mode); await fs.rename(temp, file); } finally { await fs.unlink(temp).catch(() => {}); }
@@ -40,14 +42,15 @@ function parseJsonConfig(previous, app) {
 }
 async function installJson(file, entry, app) {
   const previous = await readText(file), config = parseJsonConfig(previous, app);
-  const next = { ...config, mcpServers: { ...(config.mcpServers || {}), [NAME]: entry } };
+  const servers = { ...(config.mcpServers || {}) }; delete servers[OLD];
+  const next = { ...config, mcpServers: { ...servers, [NAME]: entry } };
   return { file, backup: await writeSafely(file, JSON.stringify(next, null, 2) + '\n', previous) };
 }
-async function jsonEntry(file) { const t = await readText(file); if (t === null) return null; try { return JSON.parse(t)?.mcpServers?.[NAME] || null; } catch { return null; } }
+async function jsonEntry(file) { const t = await readText(file); if (t === null) return null; try { const m = JSON.parse(t)?.mcpServers; return m?.[NAME] || (m?.[OLD] ? { ...m[OLD], oldName: true } : null); } catch { return null; } }
 
 // ---- Codex: TOML. Only our own tables are touched; the rest of the file is kept byte for byte. ----
 const tomlString = s => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t').replace(/[\u0000-\u001f\u007f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) + '"';
-const OURS = /^\s*\[\s*mcp_servers\s*\.\s*(?:video-visor|"video-visor"|'video-visor')\s*(?:\.[^\]]*)?\]\s*(?:#.*)?$/;
+const OURS = /^\s*\[\s*mcp_servers\s*\.\s*(?:video-catter|"video-catter"|'video-catter'|video-visor|"video-visor"|'video-visor')\s*(?:\.[^\]]*)?\]\s*(?:#.*)?$/;
 const HEADER = /^\s*\[/;
 function codexBlock(entry) {
   return '[mcp_servers.' + NAME + ']\n'
@@ -66,7 +69,7 @@ function withoutOurs(text) {
 }
 function codexCheck(text) {
   // An inline table (mcp_servers = { … } or mcp_servers.video-visor = { … }) cannot be edited safely line by line.
-  if (/^\s*mcp_servers\s*(=|\.\s*("?video-visor"?)\s*=)/m.test(text)) throw Error('Codex’s settings file lists its MCP servers in a form Video Catter does not edit, so it was left untouched. Use “Show manual setup” instead.');
+  if (/^\s*mcp_servers\s*(=|\.\s*("?(?:video-catter|video-visor)"?)\s*=)/m.test(text)) throw Error('Codex’s settings file lists its MCP servers in a form Video Catter does not edit, so it was left untouched. Use “Show manual setup” instead.');
   if (/^\s*\[\[\s*mcp_servers/m.test(text)) throw Error('Codex’s settings file has an unexpected shape, so it was left untouched. Use “Show manual setup” instead.');
 }
 async function installCodex(file, entry) {
@@ -81,7 +84,7 @@ async function codexEntry(file) {
   const t = await readText(file); if (t === null) return null;
   const lines = t.split('\n'); let inside = false, found = null;
   for (const line of lines) {
-    if (HEADER.test(line)) { inside = /^\s*\[\s*mcp_servers\s*\.\s*"?video-visor"?\s*\]/.test(line); if (inside) found = found || {}; continue; }
+    if (HEADER.test(line)) { const h = /^\s*\[\s*mcp_servers\s*\.\s*"?(video-catter|video-visor)"?\s*\]/.exec(line); inside = !!h; if (inside && !(found && !found.oldName)) found = h[1] === OLD ? { oldName: true } : {}; continue; }
     if (!inside) continue;
     const m = /^\s*(command|args|url)\s*=\s*(.+?)\s*$/.exec(line);
     if (m && m[1] === 'url') found.url = parseTomlString(m[2]);
@@ -93,10 +96,32 @@ async function codexEntry(file) {
 
 // ---- Claude Code: through its own command line tool ----
 const shellQuote = s => /^[\w@%+=:,./-]+$/.test(s) ? s : "'" + String(s).replace(/'/g, "'\\''") + "'";
-function claudeCodeArgs(entry) { return ['mcp', 'add', '--transport', 'stdio', '--scope', 'user', ...Object.entries(entry.env || {}).flatMap(([k, v]) => ['--env', k + '=' + v]), NAME, '--', entry.command, ...entry.args]; }
+// 13 Dec 2026: the name goes before --env. Claude Code's --env takes several values, so a name placed after it was
+// read as one more variable and the command failed ("Invalid environment variable format: video-visor").
+function claudeCodeArgs(entry) { return ['mcp', 'add', '--transport', 'stdio', '--scope', 'user', NAME, ...Object.entries(entry.env || {}).flatMap(([k, v]) => ['--env', k + '=' + v]), '--', entry.command, ...entry.args]; }
 async function findClaudeCli(home) {
   const list = process.platform === 'win32' ? [] : [path.join(home, '.local/bin/claude'), path.join(home, '.claude/local/claude'), '/opt/homebrew/bin/claude', '/usr/local/bin/claude', path.join(home, '.npm-global/bin/claude')];
   for (const p of list) if (await exists(p)) return p;
+  return process.platform === 'darwin' ? desktopClaudeCli(home) : null;
+}
+// 13 Dec 2026: people who use Claude Code only inside the Claude desktop app have no `claude` command on their PATH.
+// Claude keeps that copy at ~/Library/Application Support/Claude/claude-code/<version>/<build>/claude.app (with a
+// .verified marker once Claude has checked it). Take the newest such copy, and only when macOS says its code
+// signature is intact, since it is a program Video Catter did not install.
+const verNum = v => v.split('.').map(n => parseInt(n, 10) || 0);
+const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (y[i] || 0) - (x[i] || 0); return 0; };
+async function desktopClaudeCli(home) {
+  const root = path.join(home, 'Library/Application Support/Claude/claude-code');
+  let versions; try { versions = (await fs.readdir(root)).filter(v => /^\d+(\.\d+)*$/.test(v)).sort(newer); } catch { return null; }
+  for (const v of versions) {
+    let builds; try { builds = await fs.readdir(path.join(root, v)); } catch { continue; }
+    for (const b of builds) {
+      const dir = path.join(root, v, b), cli = path.join(dir, 'claude.app/Contents/MacOS/claude');
+      if (!(await exists(cli)) || !(await exists(path.join(dir, '.verified')))) continue;
+      const ok = await new Promise(r => execFile('/usr/bin/codesign', ['--verify', '--strict', path.join(dir, 'claude.app')], { timeout: 20000 }, e => r(!e)));
+      if (ok) return cli;
+    }
+  }
   return null;
 }
 const cleanEnv = () => { const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE; return env; };
@@ -112,8 +137,8 @@ function createTargets({ home = os.homedir(), appData, claudeConfigFile, platfor
   };
   const apps = platform === 'darwin' ? { claude: ['/Applications/Claude.app', path.join(home, 'Applications/Claude.app')], antigravity: ['/Applications/Antigravity.app', path.join(home, 'Applications/Antigravity.app')], codex: ['/Applications/Codex.app', path.join(home, 'Applications/Codex.app')] } : {};
   const TARGETS = [
-    { id: 'claude', name: 'Claude Desktop', restart: 'Quit Claude completely and open it again, then look for “video-visor” under its connectors.' },
-    { id: 'claude-code', name: 'Claude Code', restart: 'Start a new Claude Code session; “video-visor” is listed by /mcp.' },
+    { id: 'claude', name: 'Claude Desktop', restart: 'Quit Claude completely and open it again, then look for “video-catter” under its connectors.' },
+    { id: 'claude-code', name: 'Claude Code', restart: 'Start a new Claude Code session; “video-catter” is listed by /mcp.' },
     { id: 'antigravity', name: 'Antigravity', restart: 'Open Antigravity’s agent panel → … → MCP Servers and press Refresh, or restart Antigravity.' },
     { id: 'codex', name: 'Codex', restart: 'Restart Codex (or start a new session) so it reads the new server.' }
   ];
@@ -133,7 +158,7 @@ function createTargets({ home = os.homedir(), appData, claudeConfigFile, platfor
       // Ask Claude Code itself when its command is there; it knows where it keeps user servers.
       const cli = await findClaudeCli(home);
       if (cli) {
-        let out; try { out = await run(cli, ['mcp', 'get', NAME], 15000); } catch { return { state: 'not set up' }; }
+        let out; try { out = await run(cli, ['mcp', 'get', NAME], 15000); } catch { try { await run(cli, ['mcp', 'get', OLD], 15000); return { state: 'old name' }; } catch { return { state: 'not set up' }; } }
         if (out.includes(entry.args[0]) && out.includes(entry.command)) return { state: 'connected' };
         if (/https?:\/\/(127\.0\.0\.1|localhost):\d+\/mcp/.test(out)) return { state: httpUrl && out.includes(httpUrl) ? 'connected' : 'old address' };
         return { state: /bridge\.cjs/.test(out) ? 'app moved' : 'other copy' };
@@ -141,6 +166,7 @@ function createTargets({ home = os.homedir(), appData, claudeConfigFile, platfor
     }
     const e = await current(id).catch(() => null);
     if (!e) return { state: (await found(id)) ? 'not set up' : 'not found' };
+    if (e.oldName) return { state: 'old name' };
     // Phase M: an entry made with the HTTP setup has an address instead of a command
     const address = e.serverUrl || e.url;
     if (address && !e.command) return { state: httpUrl && address === httpUrl ? 'connected' : 'old address' };
@@ -161,14 +187,43 @@ function createTargets({ home = os.homedir(), appData, claudeConfigFile, platfor
     if (id === 'claude-code') {
       const cli = await findClaudeCli(home);
       if (!cli) throw Object.assign(Error('The claude command was not found on this Mac. Copy the command below and run it in Terminal.'), { manual: true });
-      await run(cli, ['mcp', 'remove', '--scope', 'user', NAME]).catch(() => {}); // replace an older entry
+      for (const n of [OLD, NAME]) await run(cli, ['mcp', 'remove', '--scope', 'user', n]).catch(() => {}); // replace an older entry, under either name
       try { await run(cli, claudeCodeArgs(entry)); }
       catch (e) { throw Error('Claude Code could not add the server: ' + (String(e.stderr || e.message).trim().split('\n').pop() || 'unknown error').slice(0, 200)); }
       return { file: files['claude-code'], backup: null };
     }
     throw Error('Unknown app.');
   }
-  return { TARGETS, files, status, manual, install, found };
+  // 13 Dec 2026: the per-app switch turned off. Only our own entry is taken out; the rest of the file is kept, with
+  // the same private backup as install. Nothing is written when there is no entry.
+  async function uninstall(id) {
+    if (id === 'claude' || id === 'antigravity') {
+      const app = id === 'claude' ? 'Claude Desktop' : 'Antigravity', file = files[id];
+      const previous = await readText(file); if (previous === null) return { file, backup: null };
+      const config = parseJsonConfig(previous, app);
+      if (!config.mcpServers || !(NAME in config.mcpServers || OLD in config.mcpServers)) return { file, backup: null };
+      const servers = { ...config.mcpServers }; delete servers[NAME]; delete servers[OLD];
+      return { file, backup: await writeSafely(file, JSON.stringify({ ...config, mcpServers: servers }, null, 2) + '\n', previous) };
+    }
+    if (id === 'codex') {
+      const previous = await readText(files.codex); if (previous === null) return { file: files.codex, backup: null };
+      codexCheck(previous);
+      const next = withoutOurs(previous).replace(/\s+$/, '') + '\n';
+      if (next.trim() === previous.trim()) return { file: files.codex, backup: null };
+      return { file: files.codex, backup: await writeSafely(files.codex, next, previous) };
+    }
+    if (id === 'claude-code') {
+      const cli = await findClaudeCli(home);
+      if (!cli) throw Error('The claude command was not found on this Mac. Run this in Terminal: claude mcp remove --scope user ' + NAME);
+      for (const n of [NAME, OLD]) {
+        try { await run(cli, ['mcp', 'remove', '--scope', 'user', n]); }
+        catch (e) { if (!/no mcp server|not found|no .*server found/i.test(String(e.stderr || e.message))) throw Error('Claude Code could not remove the server: ' + (String(e.stderr || e.message).trim().split('\n').pop() || 'unknown error').slice(0, 200)); }
+      }
+      return { file: files['claude-code'], backup: null };
+    }
+    throw Error('Unknown app.');
+  }
+  return { TARGETS, files, status, manual, install, uninstall, found };
 }
 // Round 4, Phase M (PM-11): the same apps connected over HTTP instead of starting the bridge. From each app's docs:
 //   Claude Code  claude mcp add --transport http <name> <url> --header "Authorization: Bearer …"   (code.claude.com/docs/en/mcp)
@@ -183,4 +238,4 @@ function httpManual(id, url, token, home = os.homedir()) {
   if (id === 'antigravity') return { file: path.join(home, '.gemini', 'config', 'mcp_config.json'), text: JSON.stringify({ mcpServers: { [NAME]: { serverUrl: url, headers: { Authorization: auth } } } }, null, 2) };
   return null;
 }
-module.exports = { writeSafely, httpManual, createTargets, codexBlock, withoutOurs, codexEntry, installCodex, installJson, claudeCodeArgs, tomlString, NAME };
+module.exports = { findClaudeCli, OLD, writeSafely, httpManual, createTargets, codexBlock, withoutOurs, codexEntry, installCodex, installJson, claudeCodeArgs, tomlString, NAME };

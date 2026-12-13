@@ -25,7 +25,7 @@ function explain(e) {
   return e instanceof Error ? e : Error(String(e));
 }
 
-function create({ apiKey, model = DEFAULT_MODEL, baseURL, maxRetries = 2 }) {
+function create({ apiKey, model = DEFAULT_MODEL, effort = 'high', baseURL, maxRetries = 2 }) {
   const client = providers.isolated('ANTHROPIC_', () => new Anthropic({ apiKey, authToken: null, baseURL: baseURL || 'https://api.anthropic.com', maxRetries }));
   return {
     async models() {
@@ -34,11 +34,13 @@ function create({ apiKey, model = DEFAULT_MODEL, baseURL, maxRetries = 2 }) {
         return found.sort((a, b) => (b.id === DEFAULT_MODEL) - (a.id === DEFAULT_MODEL));
       } catch (e) { throw explain(e); }
     },
-    start({ system, tools, prompt, signal }) {
-      const messages = [{ role: 'user', content: prompt }], withFallback = FALLBACK_MODELS.has(model);
+    // history: earlier chat turns, resent as they were so the service reuses them from its cache; tail: text that
+    // changes every turn (it goes after the cache point)
+    start({ system, tools, prompt, signal, history = [], tail = '' }) {
+      const messages = [...providers.turns(history).map(h => ({ role: h.role === 'ai' ? 'assistant' : 'user', content: h.text })), { role: 'user', content: tail ? [{ type: 'text', text: prompt, cache_control: { type: 'ephemeral' } }, { type: 'text', text: tail }] : prompt }], withFallback = FALLBACK_MODELS.has(model);
       const params = () => ({
         model, max_tokens: 64000, system,
-        output_config: { effort: 'high' },
+        output_config: { effort: ['low', 'medium', 'high', 'xhigh', 'max'].includes(effort) ? effort : 'high' },
         cache_control: { type: 'ephemeral' }, // the growing history is resent every turn; cache what has not changed
         // Inputs arrive as they are written; each one is checked against the tool's schema before it is used (draft.cjs).
         tools: tools.map(t => ({ name: t.name, description: t.description, input_schema: t.inputSchema, eager_input_streaming: true })),

@@ -29,7 +29,7 @@ function place(o,ratio,assetAspect){
 function css(o,width,assetAspect){
  const w=width*(o.scale||35)/100,border=Math.max(0,Number(o.border)||0)/1000*width,shape=o.shape||'rect';
  return{
-  aspectRatio:shape==='circle'?'1 / 1':assetAspect>0?String(assetAspect):'auto',objectFit:'cover',objectPosition:(o.focusX??50)+'% 50%',boxSizing:'border-box',
+  aspectRatio:shape==='circle'?'1 / 1':/* 0.20: a layout cell (add_layout) has its own shape; the picture is cropped to fill it */o.cellAspect>0?String(o.cellAspect):assetAspect>0?String(assetAspect):'auto',objectFit:'cover',objectPosition:(o.focusX??50)+'% '+(o.focusY??50)+'%',boxSizing:'border-box',
   borderRadius:shape==='circle'?'50%':shape==='rounded'?(w*.1).toFixed(2)+'px':'0',
   border:border>=.25?border.toFixed(2)+'px solid '+(/^#[0-9a-f]{6}$/i.test(o.borderColor||'')?o.borderColor:'#ffffff'):'0 solid transparent',
   boxShadow:o.shadow?'0 '+(width*.006).toFixed(2)+'px '+(width*.022).toFixed(2)+'px rgba(0,0,0,.45)':'none',

@@ -93,7 +93,9 @@
         const ex = new Set(excludeIds || []), words = String(query).toLowerCase().split(/\s+/).filter(Boolean);
         return items.filter(x => !ex.has(x.id) && (!category || x.category === category) && (!kind || x.kind === kind) && (minDuration == null || x.duration >= minDuration) && (maxDuration == null || x.duration <= maxDuration))
           .map(x => { const hay = (x.name + ' ' + (x.tags || []).join(' ')).toLowerCase(); return { ...x, score: words.filter(w => hay.includes(w)).length + (x.builtin ? 0 : .5) }; })
-          .sort((a, b) => b.score - a.score || a.duration - b.duration || String(a.id).localeCompare(String(b.id))).slice(0, limit);
+          .sort((a, b) => b.score - a.score || a.duration - b.duration || String(a.id).localeCompare(String(b.id)))
+          /* 0.20 "Prefer my sound library" (wish-timing-v20.js): the person's own sounds when any fits, built-in ones only when none does */
+          .filter((x, i, all) => !window.preferMySoundsV20?.() || !x.builtin || !all.some(y => !y.builtin)).slice(0, limit);
       }
     };
   }
@@ -142,21 +144,26 @@
     };
     C.commands.add_sound = async a => {
       const p = C.project(a.project_id), st = C.stateOf(p), sp = Number(st.speed) || 1, asset = await native.soundUse(a.sound_id);
+      // 0.19: the role comes from the sound's kind (music or sfx), so set_mix's music_volume and duck_music reach music added this way
+      let hit = null; try { hit = (await native.soundSearch({ query: String(asset.name || '').slice(0, 120), limit: 50 })).find(x => x.id === a.sound_id); } catch { }
+      const role = ['music', 'voice', 'sfx'].includes(a.role) ? a.role : hit ? (hit.kind === 'music' || /^music$/i.test(hit.category || '') ? 'music' : 'sfx') : (asset.duration || 0) >= 30 ? 'music' : 'sfx';
       return C.edit(p.id, 'Sound added', s => {
         if (!s.assets.some(x => x.id === asset.id)) s.assets.push(asset);
         const at = Math.max(0, (+a.time || 0) * sp - (a.align_hit && asset.peakAt ? asset.peakAt : 0)), dur = Math.min(asset.duration || 1, a.seconds ? a.seconds * sp : Infinity);
         const id = 'a' + crypto.randomUUID(); s.audioClips = s.audioClips || [];
-        s.audioClips.push({ id, asset: asset.id, name: asset.name, start: +at.toFixed(3), end: +(at + dur).toFixed(3), sourceIn: 0, volume: a.volume == null ? 56 : Math.max(0, Math.min(150, +a.volume)), sfx: true });
-        return { audio_id: id };
+        s.audioClips.push({ id, asset: asset.id, name: asset.name, start: +at.toFixed(3), end: +(at + dur).toFixed(3), sourceIn: 0, volume: a.volume == null ? 56 : Math.max(0, Math.min(150, +a.volume)), ...(role === 'sfx' ? { sfx: true } : { role }) });
+        return { audio_id: id, role };
       });
     };
     C.commands.add_sound_effects = async a => {
       const p = C.project(a.project_id), st = C.stateOf(p), style = a.style || 'default';
-      if (a.preview) { const r = await design(st, { style, density: a.density, preview: true }); return { placements: r.plan.placements.map(x => ({ at: Math.round(x.hit * 1000) / 1000, starts: Math.round(x.t * 1000) / 1000, sound: x.name, category: x.category, volume: x.volume, why: x.reason })), skipped: r.plan.skipped.slice(0, 40) }; }
+      /* 0.20: answers say whose sounds were used (the person's library or the built-in ones) */
+      const srcOf = x => /^builtin\d+$/.test(String(x.itemId)) ? 'built-in' : 'my library', sources = pl => { const o = { my_library: 0, built_in: 0 }; for (const x of pl || []) o[srcOf(x) === 'built-in' ? 'built_in' : 'my_library']++; return { sources: o, prefer_my_library: !!window.preferMySoundsV20?.() }; };
+      if (a.preview) { const r = await design(st, { style, density: a.density, preview: true }); return { placements: r.plan.placements.map(x => ({ at: Math.round(x.hit * 1000) / 1000, starts: Math.round(x.t * 1000) / 1000, sound: x.name, category: x.category, volume: x.volume, why: x.reason, source: srcOf(x) })), skipped: r.plan.skipped.slice(0, 40), ...sources(r.plan.placements) }; }
       const r = await design(st, { style, density: a.density || 'normal', remove: !!a.remove });
       if (!r.result.ok) throw Error(r.result.reason);
       const out = C.edit(p.id, a.remove ? 'Added sounds removed' : 'Sound effects added', s => { s.assets = r.state.assets; s.audioClips = r.state.audioClips; return { added: r.result.added || 0, removed: r.result.removed || 0, audio_ids: r.result.audio_ids }; });
-      return { ...out, ...(r.librarySize != null && r.librarySize < 12 ? { note: 'Few sounds to choose from. The person can add folders in Settings > Sound library.' } : {}) };
+      return { ...out, ...(a.remove ? {} : sources(r.plan?.placements)), ...(r.librarySize != null && r.librarySize < 12 ? { note: 'Few sounds to choose from. The person can add folders in Settings > Sound library.' } : {}) };
     };
   }
 })();

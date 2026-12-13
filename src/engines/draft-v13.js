@@ -81,8 +81,8 @@ function addMedia(s,assets,toTimeline=true){
  return{added_to_timeline:added,media:assets.map(a=>({asset_id:a.id,name:a.name,kind:a.kind}))};
 }
 function create(template,assets,options={}){
- const s=blank(template),info=addMedia(s,assets,true);
- if(!s.clips.length)fail('Give at least one video or image. Audio files alone cannot start a project.');
+ const s=blank(template),info=addMedia(s,assets,options.toTimeline!==false);
+ if(!assets.some(a=>a.kind==='video'||a.kind==='image'))fail('Give at least one video or image. Audio files alone cannot start a project.');
  const first=assets.find(a=>a.kind==='video')||assets.find(a=>a.kind==='image');
  s.ratio=options.canvas?SHAPES[options.canvas]:(first?.width>0&&first?.height>0?first.width+'/'+first.height:'16/9');s.originalRatio=s.ratio;
  if(!options.canvas&&/^\d+\/\d+$/.test(options.preferredRatio||''))s.ratio=options.preferredRatio;

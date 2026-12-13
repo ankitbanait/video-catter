@@ -338,6 +338,8 @@ def main():
     build_lift(os.path.join(res, "native-bin", "lift"))
     build_lift(os.path.join(res, "native-bin", "cutout"), os.path.join(ROOT, "tools", "cutout.swift"), "cutout", "12")
     build_lift(os.path.join(res, "native-bin", "heads"), os.path.join(ROOT, "tools", "heads.swift"), "heads", "14")  # 0.16.1: head lock / follow a head
+    build_lift(os.path.join(res, "native-bin", "seeing"), os.path.join(ROOT, "tools", "seeing.swift"), "seeing", "14")  # 0.20: find_moments, find_people (Vision, SoundAnalysis)
+    build_lift(os.path.join(res, "native-bin", "picture"), os.path.join(ROOT, "tools", "picture.swift"), "picture", "14")  # 0.20: faces and person cut-out in stills (picture tools)
 
     plist_path = os.path.join(app, "Contents", "Info.plist")
     with open(plist_path, "rb") as f:

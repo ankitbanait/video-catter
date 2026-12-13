@@ -8,26 +8,40 @@ const fs = require('node:fs/promises'), { randomUUID } = require('node:crypto');
 const providers = require('./providers.cjs'), draft = require('./draft.cjs');
 
 function createAiHost({ keys, settingsFile, editor, execute, register, dialog, window: getWindow, log = () => {} }) {
-  let settings = { provider: 'anthropic', models: {} }, active = null;
+  let settings = { provider: 'anthropic', models: {}, quality: 'balanced', quick: {} }, active = null;
   const picked = new Map(), prepared = new Map();
   const save = () => fs.writeFile(settingsFile, JSON.stringify(settings, null, 1), { mode: 0o600 });
   const modelOf = id => settings.models[id] || providers.get(id).defaultModel || '';
   // Text that is safe to show: the adapter's own plain message, or a general one. Never the raw error,
   // which may quote request headers.
   const explain = (e, service) => { log('ai: ' + String(e?.plain || e?.message || e).slice(0, 300)); return Error(e?.plain || `${service.company} could not be reached. Check your internet connection and try again.`); };
-  function adapter(id = settings.provider) {
+  /* 0.19: the model and effort for a kind of task, from the Quality setting. 'edit' (Re-edit, Draft with AI) keeps
+     the chosen model; 'chat' and 'plan' (storyboards, talking-head frames) use a lighter one unless Quality is Best.
+     A lighter model never replaces a cheaper one the person chose. */
+  const TIER = m => /fable|mythos/.test(m) ? 4 : /opus/.test(m) ? 3 : /sonnet/.test(m) ? 2 : /haiku/.test(m) ? 1 : 0;
+  function pick(id, task, main) {
+    const q = settings.quality, claude = id === 'anthropic';
+    if (task === 'edit') return q === 'economy' && claude && TIER(main) > 2 ? { model: 'claude-sonnet-5-5', effort: 'medium' } : { model: main, effort: q === 'economy' ? 'medium' : 'high' };
+    if (q === 'best') return { model: main, effort: 'high' };
+    const own = settings.quick[id], light = own || (claude ? (q === 'economy' && task === 'chat' ? 'claude-haiku-5-5' : 'claude-sonnet-5-5') : main);
+    return { model: claude && !own && TIER(main) && TIER(light) > TIER(main) ? main : light, effort: q === 'economy' || task === 'chat' ? 'low' : 'medium' };
+  }
+  function adapter(id = settings.provider, task = 'edit') {
     const service = providers.get(id); if (!service.factory) throw Error(`${service.name} is not available in this build.`);
     const apiKey = keys.get(id); if (!apiKey) throw Error(`Add your ${service.company} API key in Settings > AI and tools first.`);
-    const model = modelOf(id); if (!model) throw Error(`Choose a ${service.company} model in Settings > AI and tools first.`);
-    return { service, model, client: service.factory({ apiKey, model }) };
+    const main = modelOf(id); if (!main) throw Error(`Choose a ${service.company} model in Settings > AI and tools first.`);
+    const { model, effort } = pick(id, task, main);
+    return { service, model, effort, task, client: service.factory({ apiKey, model, effort }) };
   }
-  const state = () => { const k = keys.status(); return { provider: settings.provider, keychain: k.keychain, busy: !!active, services: providers.list().map(s => ({ ...s, ...k.keys[s.id], model: modelOf(s.id) })) }; };
+  const state = () => { const k = keys.status(); return { provider: settings.provider, quality: settings.quality, keychain: k.keychain, busy: !!active, services: providers.list().map(s => ({ ...s, ...k.keys[s.id], model: modelOf(s.id), quick: settings.quick[s.id] || '' })) }; };
   const plainSpeechless = e => /no speech|nothing on the timeline has sound/i.test(String(e?.message || ''));
   return {
-    async load() { try { const data = JSON.parse(await fs.readFile(settingsFile, 'utf8')); settings = { provider: providers.list().some(s => s.id === data.provider) ? data.provider : 'anthropic', models: data.models && typeof data.models === 'object' ? Object.fromEntries(Object.entries(data.models).filter(([k, v]) => providers.list().some(s => s.id === k) && typeof v === 'string' && v.length < 120)) : {} }; } catch { } await keys.load(); },
+    async load() { try { const data = JSON.parse(await fs.readFile(settingsFile, 'utf8')); settings = { provider: providers.list().some(s => s.id === data.provider) ? data.provider : 'anthropic', models: data.models && typeof data.models === 'object' ? Object.fromEntries(Object.entries(data.models).filter(([k, v]) => providers.list().some(s => s.id === k) && typeof v === 'string' && v.length < 120)) : {} }; settings.quality = ['economy', 'balanced', 'best'].includes(data.quality) ? data.quality : 'balanced'; settings.quick = data.quick && typeof data.quick === 'object' ? Object.fromEntries(Object.entries(data.quick).filter(([k, v]) => providers.list().some(s => s.id === k) && typeof v === 'string' && /^[\w.:\-/]{1,120}$/.test(v))) : {}; } catch { } await keys.load(); },
     state,
     async choose(id) { providers.get(id); settings.provider = id; await save(); return state(); },
     async setModel(id, model) { providers.get(id); if (typeof model !== 'string' || !/^[\w.:\-/]{1,120}$/.test(model)) throw Error('That is not a model name.'); settings.models[id] = model; await save(); return state(); },
+    async setQuality(q) { if (!['economy', 'balanced', 'best'].includes(q)) throw Error('That is not a quality setting.'); settings.quality = q; await save(); return state(); },
+    async setQuick(id, model) { providers.get(id); if (model === '' || model == null) delete settings.quick[id]; else if (typeof model !== 'string' || !/^[\w.:\-/]{1,120}$/.test(model)) throw Error('That is not a model name.'); else settings.quick[id] = model; await save(); return state(); },
     async saveKey(id, key, remember) { const r = await keys.save(id, key, remember !== false); return { ...state(), kept: r.kept }; },
     async clearKey(id) { await keys.clear(id); return state(); },
     // Lists the models the saved key can use. Doubles as the "is this key right?" check.
@@ -78,7 +92,7 @@ function createAiHost({ keys, settingsFile, editor, execute, register, dialog, w
     },
     cancel() { active?.controller.abort(); return !!active; },
     // Round 4, Phase J: the Styles studio plans a film with the same service, key and model.
-    client() { return adapter(); }
+    client(task = 'edit') { return adapter(settings.provider, ['chat', 'plan', 'edit'].includes(task) ? task : 'edit'); }
   };
 }
 module.exports = { createAiHost };

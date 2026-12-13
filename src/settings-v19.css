@@ -1,0 +1,169 @@
+/* 0.19: Settings redesign. A left list of pages, cards with rows, and the AI and tools page
+   (AI that edits, Media you generate, Assistant apps). Colours come from the brand tokens in brand-vc.css,
+   so light and dark both work; the boards were drawn on the graphite (dark) theme. */
+
+#visor-app .v19-settings { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 0 20px; max-width: 1180px; align-items: start; }
+#visor-app .v19-snav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; padding: 2px 8px 24px 0; }
+#visor-app .v19-snav h1 { margin: 0; padding: 0 10px 14px; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -.02em; color: var(--vc-text); }
+#visor-app .v19-snav-label { padding: 12px 10px 6px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--vc-faint); }
+#visor-app .v19-snav button { height: 36px; padding: 0 10px; border: 0; border-radius: var(--vc-r-sm); background: none; color: var(--vc-sub); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+#visor-app .v19-snav button:hover { background: var(--hover, rgb(241 233 210 / 5%)); color: var(--vc-text); }
+#visor-app .v19-snav button.active { background: var(--vc-raised); color: var(--vc-text); font-weight: 600; }
+
+#visor-app .v19-main { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+#visor-app .v19-head { display: flex; align-items: center; gap: 12px; min-height: 36px; }
+#visor-app .v19-head[hidden] { display: none; }
+#visor-app .v19-head h2 { flex: 1; margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.015em; color: var(--vc-text); }
+#visor-app .v19-head-note { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--vc-sub); }
+#visor-app .v19-head-note[hidden] { display: none; }
+#visor-app .v19-head-note svg { width: 15px; height: 15px; flex: none; }
+
+#visor-app#visor-app .v19-main .v10-settings { display: flex; flex-direction: column; gap: 16px; max-width: none; }
+#visor-app#visor-app .v19-main .v10-settings > section[hidden] { display: none; }
+
+/* Cards */
+#visor-app#visor-app .v19-card { display: block; margin: 0; padding: 0; background: var(--vc-panel); border: 1px solid var(--vc-line); border-radius: var(--vc-r-lg); box-shadow: none; text-align: left; cursor: default; color: var(--vc-text); overflow: hidden; }
+#visor-app#visor-app .v19-card.v10-setting { padding: 20px 24px; }
+#visor-app#visor-app .v19-card > h2.v19-card-title { margin: 0; padding: 20px 24px 14px; font-size: 17px; line-height: 22px; font-weight: 600 !important; letter-spacing: -.01em; }
+#visor-app#visor-app .v19-card > .v15-theme-tiles, #visor-app#visor-app .v19-card > #v15-storage, #visor-app#visor-app .v19-card > .v-row, #visor-app#visor-app .v19-card > .v155-location, #visor-app#visor-app .v19-card > p { margin: 0 24px 20px; }
+#visor-app#visor-app .v19-card > #v15-storage + .v-row { margin-top: -6px; }
+#visor-app .v19-card-head { display: flex; align-items: baseline; gap: 12px; padding: 20px 24px 14px; }
+#visor-app .v19-card-head-row { align-items: center; }
+#visor-app#visor-app .v19-card-head h2 { margin: 0; font-size: 17px; line-height: 22px; font-weight: 600 !important; letter-spacing: -.01em; }
+#visor-app .v19-sub { font-size: 13px; color: var(--vc-sub); }
+#visor-app .v19-pad { padding: 0 24px 20px; margin: 0; }
+#visor-app .v19-grow { flex: 1; min-width: 0; }
+#visor-app .v19-mono { font-family: var(--vc-font-mono); }
+#visor-app .v19-msg { margin: 0; padding: 10px 24px 14px; font-size: 13px; color: var(--vc-text); }
+#visor-app .v19-msg.bad { color: var(--vc-signal-text); }
+#v-overlay .v19-sheet .v19-msg { padding: 0; }
+
+/* General rows */
+#visor-app .v19-srow { display: flex; align-items: center; gap: 16px; padding: 12px 24px; min-height: 64px; border-top: 1px solid var(--vc-line); }
+#visor-app .v19-srow-label { width: 230px; flex: none; font-weight: 500; }
+#visor-app .v19-srow-ctl { flex: 1; min-width: 0; display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
+#visor-app #v-content code.v19-path, #visor-app code.v19-path { font-family: var(--vc-font-mono); font-size: 13px; color: var(--vc-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+/* Small buttons (pill, 30px) */
+#visor-app#visor-app :is(.v-page, #v-overlay) .v-button.v19-s { min-height: 30px; height: 30px; padding: 0 12px; font-size: 13px; border-radius: var(--vc-r-pill); display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+#visor-app#visor-app :is(.v-page, #v-overlay) .v-button.v19-s svg { width: 14px; height: 14px; }
+#visor-app#visor-app :is(.v-page, #v-overlay) .v-button.v19-tall { min-height: 44px; }
+
+/* Segmented control */
+#visor-app .v19-seg { display: inline-flex; padding: 3px; border-radius: var(--vc-r-pill); background: var(--vc-bar); border: 1px solid var(--vc-line); flex-wrap: wrap; }
+#visor-app .v19-seg button { height: 30px; padding: 0 14px; border: 0; border-radius: var(--vc-r-pill); background: transparent; color: var(--vc-sub); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+#visor-app .v19-seg button:hover { color: var(--vc-text); }
+#visor-app .v19-seg button.on { background: #2B2B2E; color: var(--vc-text); }
+#visor-app[data-theme=light] .v19-seg button.on { background: var(--vc-panel); box-shadow: 0 1px 3px rgb(21 21 22 / 12%); }
+
+/* Switch */
+#visor-app .v19-tg { position: relative; flex: none; width: 38px; height: 22px; padding: 0; border: 0; border-radius: var(--vc-r-pill); background: #3A3A3E; cursor: pointer; transition: background var(--vc-t-fast); }
+#visor-app .v19-tg::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #F3EFE4; transition: left var(--vc-t-fast) var(--vc-ease-out); }
+#visor-app .v19-tg.on { background: var(--vc-action); }
+#visor-app .v19-tg.on::after { left: 19px; }
+#visor-app[data-theme=light] .v19-tg:not(.on) { background: #D6CFBC; }
+#visor-app[data-theme=light] .v19-tg::after { background: #FFFFFF; }
+#visor-app .v19-tgrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+#visor-app .v19-tgrow-inline { height: 40px; flex: none; }
+
+/* Status, chips, tiles */
+#visor-app .v19-st { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--vc-sub); white-space: nowrap; }
+#visor-app .v19-st i { width: 8px; height: 8px; border-radius: 50%; background: var(--vc-faint); flex: none; }
+#visor-app .v19-st.on { color: #9BE0B3; }
+#visor-app .v19-st.on i { background: #4CC27A; }
+#visor-app[data-theme=light] .v19-st.on { color: #1E7A45; }
+#visor-app .v19-st.warn i { background: #E8B33F; }
+#visor-app .v19-chip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: var(--vc-r-pill); background: var(--vc-action-tint); color: #C3CCF9; font-size: 12px; font-weight: 500; white-space: nowrap; }
+#visor-app[data-theme=light] .v19-chip { color: var(--vc-action-text); }
+#visor-app .v19-chip.g { background: var(--vc-raised); color: var(--vc-sub); }
+#visor-app .v19-tile { width: 36px; height: 36px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: var(--vc-r-sm); color: #0B0B0C; font-weight: 700; font-size: 15px; }
+#visor-app[data-theme=light] .v19-tile { box-shadow: inset 0 0 0 1px rgb(21 21 22 / 8%); }
+
+/* Service rows (AI that edits, Media you generate) */
+#visor-app .v19-svc { display: flex; align-items: center; gap: 14px; padding: 14px 24px; border-top: 1px solid var(--vc-line); }
+#visor-app .v19-svc-name { width: 150px; flex: none; font-weight: 600; font-size: 15px; }
+#visor-app .v19-chips { flex: 1; min-width: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+#visor-app#visor-app :is(.v-page, #v-overlay) .v-button.v19-svc-btn { width: 96px; }
+#visor-app .v19-foot { display: flex; align-items: center; gap: 14px 20px; flex-wrap: wrap; padding: 14px 24px; border-top: 1px solid var(--vc-line); }
+#visor-app .v19-foot-label { font-weight: 500; }
+#visor-app .v19-foot-end { align-items: flex-end; gap: 14px; padding: 16px 24px 20px; }
+
+/* Fields */
+#visor-app .v19-field { display: flex; flex-direction: column; gap: 6px; margin: 0; min-width: 0; }
+#visor-app .v19-flex { flex: 1 1 200px; }
+#visor-app .v19-lbl { font-size: 12px; color: var(--vc-sub); }
+#visor-app .v19-field :is(.v-select, .v-input) { height: 40px; width: 100%; min-width: 0; border-radius: var(--vc-r-sm); }
+#visor-app .v19-inrow { display: flex; gap: 8px; align-items: center; }
+#visor-app .v19-inrow .v-select { flex: 1; }
+
+/* Assistant apps: summary card */
+#visor-app .v19-apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; padding: 0 24px 16px; }
+#visor-app .v19-app { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid var(--vc-line); border-radius: var(--vc-r-md); background: var(--vc-bg); }
+#visor-app .v19-app-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#visor-app .v19-app-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#visor-app .v19-app-foot .v19-st { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* Assistant apps: its own page */
+#visor-app#visor-app .v19-main .v10-settings > .v19-apps-page { display: flex; flex-direction: column; gap: 18px; }
+#visor-app .v19-apps-head { display: flex; align-items: center; gap: 12px; min-height: 36px; }
+#visor-app .v19-apps-head h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.015em; }
+#visor-app .v19-apps-head > svg { width: 14px; height: 14px; color: var(--vc-sub); flex: none; }
+#visor-app .v19-cols { display: flex; gap: 18px; align-items: flex-start; }
+#visor-app .v19-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+#visor-app#visor-app .v19-pcard { padding: 18px 22px 10px; }
+#visor-app .v19-pcard-head { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; }
+#visor-app .v19-pcard-head h3 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; }
+#visor-app .v19-arow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--vc-line); }
+#visor-app .v19-arow-name { flex: 1; min-width: 0; font-weight: 500; }
+#visor-app .v19-arow .v19-st { max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
+#visor-app#visor-app :is(.v-page, #v-overlay) .v-button.v19-arow-add { min-width: 76px; }
+#visor-app .v19-manual { padding: 4px 0 12px; }
+#visor-app .v19-manual[hidden] { display: none; }
+#visor-app .v19-manual .v-row { gap: 8px; flex-wrap: wrap; }
+#visor-app .v19-trow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--vc-line); }
+#visor-app .v19-trow-title { font-weight: 500; }
+#visor-app .v19-grow-row { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+#visor-app .v19-empty { padding: 6px 0 12px; margin: 0; }
+#visor-app .v19-pcard .v13-activity { margin: 0 0 8px; }
+#visor-app .v19-pcard .v13-activity li { border-color: var(--vc-line); }
+#visor-app#visor-app .v19-settings .v13-code { background: var(--vc-bg); border-color: var(--vc-line); color: var(--vc-text); }
+
+/* Sheets (Connect a service, manage an AI key) */
+#v-overlay .v19-sheet { display: flex; flex-direction: column; gap: 16px; min-width: min(380px, 80vw); }
+#v-overlay .v19-sheet .v13-code { background: var(--vc-bg); border-color: var(--vc-line); color: var(--vc-text); }
+#v-overlay .v19-sheet-status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+#v-overlay .v19-sheet-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#v-overlay .v19-opt { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1.5px solid color-mix(in srgb, var(--vc-text) 14%, transparent); border-radius: var(--vc-r-md); cursor: pointer; margin: 0; }
+#v-overlay .v19-opt.on { border-color: var(--vc-action); background: var(--vc-action-tint); }
+#v-overlay .v19-opt input { appearance: none; -webkit-appearance: none; flex: none; width: 18px; height: 18px; margin: 2px 0 0; border-radius: 50%; border: 2px solid var(--vc-faint); background: transparent; display: grid; place-items: center; cursor: pointer; }
+#v-overlay .v19-opt input:checked { border-color: var(--vc-cobalt-soft); }
+#v-overlay .v19-opt input:checked::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--vc-cobalt-soft); }
+#visor-app[data-theme=light] #v-overlay .v19-opt input:checked { border-color: var(--vc-action); }
+#visor-app[data-theme=light] #v-overlay .v19-opt input:checked::after { background: var(--vc-action); }
+#v-overlay .v19-opt-body { display: flex; flex-direction: column; gap: 4px; }
+#v-overlay .v19-opt-title { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+#v-overlay .v19-opt-title svg { width: 16px; height: 16px; }
+#v-overlay .v19-keyform { display: flex; flex-direction: column; gap: 14px; margin: 0; }
+#v-overlay .v19-keyform .v19-sub { margin: 0; }
+#v-overlay .v19-kv > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--vc-line); }
+#v-overlay .v19-kv:empty { display: none; }
+
+/* Older key form (shown only when the generate service is missing) */
+#visor-app .v19-card .v17-tools { display: grid; gap: 12px; }
+
+@media (max-width: 980px) {
+  #visor-app .v19-settings { grid-template-columns: 1fr; }
+  #visor-app .v19-snav { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; padding-bottom: 8px; }
+  #visor-app .v19-snav h1 { width: 100%; padding-bottom: 6px; }
+  #visor-app .v19-snav-label { display: none; }
+  #visor-app .v19-cols { flex-direction: column; align-items: stretch; }
+  #visor-app .v19-srow-label { width: 160px; }
+  #visor-app .v19-svc { flex-wrap: wrap; }
+  #visor-app .v19-svc-name { width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { #visor-app .v19-tg, #visor-app .v19-tg::after { transition: none; } }
+
+/* 13 Dec 2026: per-app switch in the Apps list */
+#visor-app .v19-arow .v19-tg:disabled { opacity: .4; cursor: default; }
+/* 0.20: a longer state ("Set up for another copy") wraps instead of being cut off */
+#visor-app .v19-app-foot .v19-st { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }

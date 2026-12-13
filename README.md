@@ -113,6 +113,9 @@ Nothing leaves the computer unless the person turns it on. These are every outbo
 | The person connects ElevenLabs (sound effects, music, voice) with their own key | `api.elevenlabs.io` |
 | The person connects Higgsfield (pictures, video) with their own key ID and secret | `api.higgsfield.ai`, plus the result links it returns |
 | The person connects Magnific (sound, music, pictures, upscale) with their own key | `api.magnific.com`, plus the result links it returns |
+| The person signs in to Magnific in the browser (Settings > AI and tools) | `auth.magnific.com` (device sign-in), then `api.magnific.com` |
+| The person signs in to Higgsfield in the browser | `mcp.higgsfield.ai` and the sign-in server it names (`higgsfield.ai/_clerk`); the reply comes to a one-time listener on 127.0.0.1 |
+| The person presses Generate or Draft in the editor's Generate tab | the chosen service's API above; inputs they picked from the project are sent with the request (Magnific) or to the upload link Higgsfield gives |
 | The person downloads a style in Styles | The style's pinned download (hash checked) |
 | `"updateFeed"` is set in `package.json` | That JSON file |
 

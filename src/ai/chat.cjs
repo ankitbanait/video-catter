@@ -20,17 +20,21 @@ const system = locked => ['You are the creative partner inside Video Catter, a v
   'Language is English (en) or Hindi (hi) only. Never present invented facts or statistics as true; mark examples as examples. Use offer_choices whenever a short tap answer fits.',
   'Locked fields (do not change): ' + (locked.join(', ') || 'none') + '.'].join('\n');
 
-function createChat({ aiAdapter }) {
+function createChat({ aiAdapter, memory = () => '' }) {
   let current = null;
   async function reply(req = {}) {
-    const history = (Array.isArray(req?.history) ? req.history : []).slice(-40).map(m => ({ role: m?.role === 'ai' ? 'ai' : 'you', text: String(m?.text || '').slice(0, 6000) })).filter(m => m.text.trim());
+    const all = (Array.isArray(req?.history) ? req.history : []).slice(-400);
+    // 0.19: earlier turns go as turns, so the service reuses them from its cache. Old ones are dropped 20 at a time
+    // (not one per turn), so the start of the chat stays the same between turns and the cache keeps working.
+    const from = all.length > 40 ? (Math.floor((all.length - 40) / 20) + 1) * 20 : 0;
+    const history = all.slice(from).map(m => ({ role: m?.role === 'ai' ? 'ai' : 'you', text: String(m?.text || '').slice(0, 6000) })).filter(m => m.text.trim());
     if (!history.length || history[history.length - 1].role !== 'you') throw Error('Write something first.');
     const plan = JSON.stringify(req?.plan && typeof req.plan === 'object' ? req.plan : {}).slice(0, 30000);
     const locked = (Array.isArray(req?.locked) ? req.locked : []).map(String).filter(x => /^[a-z_]{1,20}$/.test(x)).slice(0, 12);
-    const prompt = 'The plan so far (JSON):\n' + plan + '\n\nThe chat so far:\n' + history.map(m => (m.role === 'ai' ? 'You: ' : 'Person: ') + m.text).join('\n\n') + "\n\nAnswer the person's last message.";
+    const prompt = history[history.length - 1].text, tail = (from ? 'Earlier messages of this chat are left out; the plan holds what was decided.\n' : '') + 'The plan so far (JSON):\n' + plan + (() => { let m = ''; try { m = memory() || ''; } catch { } return m ? '\n\nFrom this person\'s editing memory (follow it unless they say otherwise now):\n' + m : ''; })();
     const a = aiAdapter(); current?.abort(); const ctl = new AbortController(); current = ctl;
     try {
-      const convo = a.client.start({ system: system(locked), tools: TOOLS, prompt, signal: ctl.signal }); let results = null; const patch = {}, texts = []; let choices = [];
+      const convo = a.client.start({ system: system(locked), tools: TOOLS, prompt, tail, history: history.slice(0, -1), signal: ctl.signal }); let results = null; const patch = {}, texts = []; let choices = [];
       for (let turn = 0; turn < 4; turn++) {
         const r = await convo.next(results); if (r.stop === 'refused') throw Error(a.service.company + ' declined to answer that.'); if (r.text) texts.push(r.text);
         if (!r.calls.length) break;
@@ -48,4 +52,4 @@ function createChat({ aiAdapter }) {
   }
   return { reply, cancel() { const had = !!current; current?.abort(); return had; }, TOOLS };
 }
-module.exports = { createChat, TOOLS };
+module.exports = { createChat, TOOLS, system };

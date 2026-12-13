@@ -12,7 +12,7 @@ const SAFE = /^[a-z0-9][a-z0-9-]{0,40}$/, VERSION = /^\d+\.\d+\.\d+$/;
 // `pins` (package.json "stylesFeedSha256") lists the SHA-256 of every Styles download list this version trusts. The
 // file hashes inside a list come from the same GitHub Release as the files, so without the pin they only catch broken
 // downloads; with it, a list that was changed on GitHub (for example by someone who took over the account) is refused.
-function createPacks({ dir, feed, pins = null, fetch: doFetch = globalThis.fetch, log = () => {} }) {
+function createPacks({ dir, devDir = null, feed, pins = null, fetch: doFetch = globalThis.fetch, log = () => {} }) {
   const packsDir = path.join(dir, 'packs'), downloads = path.join(dir, 'downloads'), installedFile = path.join(dir, 'installed.json');
   let manifest = null, active = null, manifestAt = 0;
   async function installed() { try { const j = JSON.parse(await fsp.readFile(installedFile, 'utf8')); return j && typeof j === 'object' ? j : {}; } catch { return {}; } }
@@ -110,6 +110,12 @@ function createPacks({ dir, feed, pins = null, fetch: doFetch = globalThis.fetch
   // An installed pack: its folder and its style.json.
   async function get(id) {
     const rec = (await installed())[id]; if (!rec) return null;
+    // 0.19, Dev build only: a newer copy of the style under styles/dev-packs is used before it is published
+    if (devDir && SAFE.test(id)) try {
+      const d = path.join(devDir, id), st = JSON.parse(await fsp.readFile(path.join(d, 'style.json'), 'utf8'));
+      const n = v => String(v).split('.').map(Number), a = n(st.version), b = n(rec.version);
+      if (VERSION.test(st.version || '') && (a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) > 0) return { ...rec, version: st.version, style: st, dir: d };
+    } catch { }
     const style = JSON.parse(await fsp.readFile(path.join(rec.dir, 'style.json'), 'utf8'));
     return { ...rec, style, dir: rec.dir };
   }

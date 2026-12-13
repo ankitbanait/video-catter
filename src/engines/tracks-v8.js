@@ -30,11 +30,12 @@ function normalize(s,opts={}){
  const ordered=items.map((e,i)=>({e,i,assigned:s.timelineTracks.some(t=>t.id===e.item[e.field]&&t.group===e.group)})).sort((a,b)=>Number(b.assigned)-Number(a.assigned)||/* Round 4 (T-19): items that were just moved give way, so their neighbours keep their tracks */Number(!!opts.last?.has(a.e.item))-Number(!!opts.last?.has(b.e.item))||a.i-b.i);
  for(const {e,assigned}of ordered){
   const free=t=>!overlaps(occupied.get(t.id)||[],e.ranges);
-  const valid=t=>t.group===e.group&&(e.fixed?t.id==='video-main':t.id!=='video-main')&&free(t);
+  /* 0.20: a guide track (import_reference_audio) holds only guide sounds, and a guide sound only goes on one */
+  const valid=t=>t.group===e.group&&(e.fixed?t.id==='video-main':t.id!=='video-main')&&!!t.guide===!!e.item.guide&&free(t);
   let track=e.fixed?s.timelineTracks.find(t=>t.id==='video-main'):null;
   if(!track&&assigned&&opts.assignOnly)track=s.timelineTracks.find(t=>t.id===e.item[e.field]);
   track??=s.timelineTracks.find(t=>t.id===e.item[e.field]&&valid(t));
-  track??=s.timelineTracks.find(t=>!t.locked&&valid(t));track??=ensure(e.group);e.item[e.field]=track.id;occupied.set(track.id,[...(occupied.get(track.id)||[]),...e.ranges]);
+  track??=s.timelineTracks.find(t=>!t.locked&&valid(t));track??=ensure(e.group);if(e.item.guide&&!track.guide&&!(occupied.get(track.id)||[]).length){track.guide=true;track.name='Guide';track.manual=true;}e.item[e.field]=track.id;occupied.set(track.id,[...(occupied.get(track.id)||[]),...e.ranges]);
  }
  if(!opts.assignOnly){const used=new Set(items.map(e=>e.item[e.field]));s.timelineTracks=s.timelineTracks.filter(t=>PERMANENT.includes(t.id)||t.manual||used.has(t.id));}
  if(!s.trackSchema){const names={video:'Video',source:'Audio',overlay:'Overlay',audioClip:'Audio clip',caption:'Captions',music:'Music',voiceover:'Narration',zoom:'Effects'};for(const e of items){const name=names[e.type]||(e.group==='effects'?'Effects':'Graphics');if(s.lockedTracks?.[name+' track'])s.timelineTracks.find(t=>t.id===e.item[e.field]).locked=true;}s.lockedTracks={};}
@@ -42,7 +43,7 @@ function normalize(s,opts={}){
 }
 function canPlace(s,refs,targetId,delta=0){
  const all=entries(s),chosen=all.filter(e=>refs.some(r=>r.type===e.type&&r.id===e.id)),target=s.timelineTracks?.find(t=>t.id===targetId);
- if(!target||target.locked||!chosen.length||chosen.some(e=>e.fixed||e.group!==target.group||e.type==='source'||e.type==='caption'||((e.item.tracking||e.item.linkId)&&delta!==0)))return false;
+ if(!target||target.locked||!chosen.length||chosen.some(e=>e.fixed||e.group!==target.group||e.type==='source'||e.type==='caption'||!!e.item.guide!==!!target.guide||((e.item.tracking||e.item.linkId)&&delta!==0)))return false;
  const ranges=chosen.flatMap(e=>e.ranges.map(r=>({start:r.start+delta,end:r.end+delta})));
  if(ranges.some(r=>r.start<-.00001||r.end>duration(s)+.00001))return false;
  for(let i=0;i<chosen.length;i++)for(let j=0;j<i;j++)if(overlaps(chosen[i].ranges,chosen[j].ranges))return false;

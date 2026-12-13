@@ -93,8 +93,11 @@ console.log('all passed (beats)');
   assert.equal(t.transcript[0].start, 1.5); assert.equal(t.transcript[0].end, 3); assert.equal(t.transcript[0].words[1].end, 3);
   const r0 = t.clips.find(c => c.asset !== 'blank');
   t.fit = 'cover';
+  // 0.19: the picture is clipped to its box, so at scale 100 there is no room to move without an empty edge
   go(x => N2.setClip(x, { clip_id: r0.id, focus_x: 100 }));
-  assert.ok(t.clips.find(c => c.id === r0.id).transform.x < 0, 'focus on the right moves the picture left');
+  assert.equal(t.clips.find(c => c.id === r0.id).transform.x, 0, 'no room at scale 100: the picture stays put');
+  go(x => N2.setClip(x, { clip_id: r0.id, scale: 150, focus_x: 100 }));
+  assert.equal(t.clips.find(c => c.id === r0.id).transform.x, -25, 'focus on the right moves the picture left, as far as it covers the frame');
   go(x => N2.setMix(x, { loudness: -14 })); assert.equal(t.audio.lufs, -14);
   console.log('all passed (connector clip tools)');
 }

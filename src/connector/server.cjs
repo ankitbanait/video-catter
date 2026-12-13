@@ -7,7 +7,7 @@
 const http = require('node:http'), fs = require('node:fs/promises'), path = require('node:path'), crypto = require('node:crypto');
 const { createProtocol, headerProblem } = require('./protocol.cjs');
 const catalog = require('./tools.cjs');
-const DEFAULTS = { enabled: false, token: '', port: 0, permissions: { read: true, edit: true, render: true }, folders: [] };
+const DEFAULTS = { enabled: false, token: '', port: 0, permissions: { read: true, edit: true, render: true }, groups: {}, folders: [] };
 /* Round 4, Phase J: 24 MB, so an assistant can send a picture for a style film (add_generated_image) */
 const LIMIT = { body: 24 << 20, callsPerMinute: 240 };
 
@@ -16,14 +16,15 @@ function createConnector({ file, connectionFile, version, execute, log = () => {
   const newToken = () => crypto.randomBytes(32).toString('base64url');
   const allowed = () => settings.permissions;
   const protocol = createProtocol({
-    name: 'video-visor', version, instructions: catalog.instructions,
-    listTools: () => catalog.visible(allowed()),
+    name: 'video-catter', version, instructions: catalog.instructions,
+    listTools: () => catalog.visible(allowed(), settings.groups),
     callTool: async (name, args) => {
       const checked = catalog.check(name, args), entry = { at: Date.now(), tool: name, ok: false };
       if (checked.unknown) return { unknown: true };
       recent.unshift(entry); recent = recent.slice(0, 30);
       const text = (t, isError = false) => ({ content: [{ type: 'text', text: t }], isError });
       if (!allowed()[checked.tool.permission]) return text(`"${name}" is switched off. In Video Catter, open Settings → Connect an AI assistant and allow "${catalog.permissions.find(p => p[0] === checked.tool.permission)[1]}".`, true);
+      if (catalog.groupOff(name, settings.groups)) return text(`"${name}" is switched off. In Video Catter, open Settings → Connect an AI assistant and switch on "${catalog.groups.find(g => g[0] === catalog.groupOf(name))[1]}".`, true);
       if (checked.problem) return text('That request was not understood: ' + checked.problem + '. Nothing was changed.', true);
       const now = Date.now(); calls = calls.filter(t => now - t < 60000); if (calls.length >= LIMIT.callsPerMinute) return text('Too many requests in one minute. Wait a moment and try again.', true); calls.push(now);
       try {
@@ -86,14 +87,15 @@ function createConnector({ file, connectionFile, version, execute, log = () => {
   }
   return {
     async load() {
-      try { const saved = JSON.parse(await fs.readFile(file, 'utf8')); settings = { ...DEFAULTS, ...saved, permissions: { ...DEFAULTS.permissions, ...(saved.permissions || {}) }, folders: Array.isArray(saved.folders) ? saved.folders.filter(f => typeof f === 'string' && path.isAbsolute(f)).slice(0, 20) : [] }; } catch { }
+      try { const saved = JSON.parse(await fs.readFile(file, 'utf8')); settings = { ...DEFAULTS, ...saved, permissions: { ...DEFAULTS.permissions, ...(saved.permissions || {}) }, groups: Object.fromEntries(catalog.groups.filter(([k]) => saved.groups?.[k] === false).map(([k]) => [k, false])), folders: Array.isArray(saved.folders) ? saved.folders.filter(f => typeof f === 'string' && path.isAbsolute(f)).slice(0, 20) : [] }; } catch { }
       if (!settings.token) { settings.token = newToken(); await save().catch(() => {}); }
       if (settings.enabled) await start(); else await fs.unlink(connectionFile).catch(() => {});
     },
-    state: () => ({ enabled: settings.enabled, running: !!server, port, problem, permissions: { ...settings.permissions }, folders: settings.folders.slice(), token: settings.token, url: server ? `http://127.0.0.1:${port}/mcp` : '', recent: recent.slice(0, 12), tools: catalog.tools.length }),
+    state: () => ({ enabled: settings.enabled, running: !!server, port, problem, permissions: { ...settings.permissions }, groups: catalog.groups.map(([k, title, names]) => ({ id: k, title, tools: names.length, on: settings.groups[k] !== false })), visibleTools: catalog.visible(settings.permissions, settings.groups).length, folders: settings.folders.slice(), token: settings.token, url: server ? `http://127.0.0.1:${port}/mcp` : '', recent: recent.slice(0, 12), tools: catalog.tools.length }),
     async update(change = {}) {
       if (typeof change.enabled === 'boolean') settings.enabled = change.enabled;
       if (change.permissions && typeof change.permissions === 'object') for (const [key] of catalog.permissions) if (typeof change.permissions[key] === 'boolean') settings.permissions[key] = change.permissions[key];
+      if (change.groups && typeof change.groups === 'object') for (const [key] of catalog.groups) if (typeof change.groups[key] === 'boolean') { if (change.groups[key]) delete settings.groups[key]; else settings.groups[key] = false; }
       if (Array.isArray(change.folders)) settings.folders = [...new Set(change.folders.filter(f => typeof f === 'string' && path.isAbsolute(f)))].slice(0, 20);
       if (change.newToken) settings.token = newToken();
       await save();
