@@ -54,8 +54,8 @@ These rules apply to people and AI assistants working on this code.
    - API keys and tokens live only in `safeStorage`.
    - They never go into logs, problem reports, error messages, URLs or the window.
    - Never commit `.env` files, keys or tokens.
-8. **Network:** nothing goes out unless the person asked for it. New outbound calls use https and are mentioned in the
-   README.
+8. **Network:** nothing goes out unless the person asked for it. New outbound calls use https and are listed in
+   `docs/NETWORK.md`.
 9. **Downloads:** anything downloaded is checked against a hash that was fixed before the download (pinned in the app or in
    the build script).
    Media the person asked for (generated pictures, video and sound, and public-domain sounds found with the online
@@ -73,7 +73,7 @@ These rules apply to people and AI assistants working on this code.
 
 - **App release:**
   - Run `python3 -I tools/build.py --release --dmg`.
-  - Upload the `.dmg` **and** `dist/SHA256SUMS` to the release, otherwise `install.sh` refuses to install it.
+  - Upload the `.dmg`, `dist/SHA256SUMS` **and** `install.sh` to the release. The README's install command needs all three.
 - **Styles update:**
   - Run `node tools/build_styles.cjs`. It prints the new list's SHA-256.
   - Add that SHA-256 to `stylesFeedSha256` in `package.json`, and ship an app update before (or with) the new list.

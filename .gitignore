@@ -1,20 +1,23 @@
-/vendor/
+# libraries and build output
+/vendor
 /dist-win/
+/dist-styles/
 /speech-win/
 /win-res/
 dist/
-.DS_Store
 __pycache__/
 *.pyc
+.DS_Store
 tools/preview/samples/
-# the vendor folder is a link on the Mac build machine; /vendor/ above only matches a real folder
-/vendor
-# built Styles packs (uploaded to the Styles release, not kept here)
-/dist-styles/
-# audit screenshots of the owner's own screen
+# local notes and settings
 /qa-round-4/
-# working notes and local tool settings: kept on the build Mac, not published (7 Dec 2026)
 /Video-Catter-*.md
 /WINDOWS-FIXES.md
 /CLAUDE.md
 /.claude/
+/docs/*
+!/docs/DEVELOPMENT.md
+!/docs/NETWORK.md
+/brand/*
+!/brand/logo/
+/brand/logo/dock-variations/

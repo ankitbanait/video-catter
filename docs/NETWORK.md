@@ -1,0 +1,24 @@
+# What goes over the network
+
+Nothing leaves the computer unless the person turns it on. These are every outbound connection, all over https:
+
+| When | Host |
+|---|---|
+| The person connects an AI with their own key (Settings > AI and tools) | That provider's API only (Anthropic, OpenAI or Google) |
+| The person connects ElevenLabs (sound effects, music, voice) with their own key | `api.elevenlabs.io` |
+| The person connects Higgsfield (pictures, video) with their own key ID and secret | `api.higgsfield.ai`, plus the result links it returns |
+| The person connects Magnific (sound, music, pictures, upscale) with their own key | `api.magnific.com`, plus the result links it returns |
+| The person signs in to Magnific in the browser (Settings > AI and tools) | `auth.magnific.com` (device sign-in), then `api.magnific.com` |
+| The person signs in to Higgsfield in the browser | `mcp.higgsfield.ai` and the sign-in server it names (`higgsfield.ai/_clerk`); the reply comes to a one-time listener on 127.0.0.1 |
+| The person presses Generate or Draft in the editor's Generate tab | the chosen service's API above; inputs they picked from the project are sent with the request or to the upload link the service gives (Magnific keeps them in the person's own Magnific project) |
+| The person downloads a style in Styles | The style's pinned download (hash checked) |
+| The person or their assistant searches sounds online (`search_sounds` with `online`) | `api.openverse.org` gets the search words; a chosen sound is downloaded from the address Openverse returned (Freesound, Wikimedia and similar) |
+| `"updateFeed"` is set in `package.json` | That JSON file |
+
+Results from ElevenLabs, Higgsfield and Magnific are new files made for the person, so they cannot be hash-pinned like
+downloads ([SECURITY.md](../SECURITY.md) rule 9). They are saved only inside the app's `generated` folder, over https, at most 2 GB each,
+and then imported like any other file.
+
+Online sounds are public-domain files picked from a search, so they cannot be hash-pinned either. Only CC0 and
+public-domain results are asked for. A file is fetched over https from an address Openverse returned in that session,
+may be at most 25 MB, must decode as audio, and is kept in the app's own `Online sounds` folder with a `credits.json`.
