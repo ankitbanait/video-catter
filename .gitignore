@@ -18,6 +18,7 @@ tools/preview/samples/
 /docs/*
 !/docs/DEVELOPMENT.md
 !/docs/NETWORK.md
+!/docs/images/
 /brand/*
 !/brand/logo/
 /brand/logo/dock-variations/

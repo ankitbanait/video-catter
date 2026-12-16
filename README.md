@@ -2,7 +2,21 @@
 
 <h1 align="center">Video Catter</h1>
 
-A video editor, screen recorder and set of file tools for Mac and Windows. It runs on your computer, and your files stay there.
+<p align="center">An AI video editor for Mac and Windows. Plan, edit and finish videos with your own AI, on your own computer.</p>
+
+<p align="center"><a href="https://youtu.be/-6E5wRbu4dw"><img src="docs/images/intro-video.jpg" width="640" alt="Watch the Video Catter intro"></a><br><a href="https://youtu.be/-6E5wRbu4dw">Watch the intro (1 minute)</a></p>
+
+## What it does
+
+- **Plan with AI:** go from idea to script to storyboard in Chat with AI
+- **Let your assistant edit:** connect Claude, Codex or Antigravity, and it can cut, add titles, sound and graphics, and check the result in your project
+- **Styles:** turn footage into a finished film, then change every layer in the editor
+- **Generate:** make pictures, video and sound with your own Higgsfield, Magnific or ElevenLabs account
+- **Review:** comment or draw on a frame, and your AI makes the changes
+- **Edit by hand:** a full timeline with captions, titles, shapes, masks, effects, colour and music
+- **Record and convert:** screen, camera and voice recording, plus tools for video, audio, pictures and PDFs
+
+AI is optional. The editor, recorder and file tools work without it.
 
 ## Download
 
@@ -13,7 +27,12 @@ A video editor, screen recorder and set of file tools for Mac and Windows. It ru
 
 What's new in each version is on the [Releases](https://github.com/ankitbanait/video-catter/releases) page.
 
-## Install on a Mac
+## Install
+
+<a href="https://youtu.be/woZ_t7YgKtM"><img src="docs/images/install-video.jpg" width="420" alt="Watch how to install Video Catter"></a><br>
+[Watch how to install (40 seconds)](https://youtu.be/woZ_t7YgKtM)
+
+### Mac
 
 **Quickest:** paste this in Terminal and press Return. It checks the download, installs the newest version and opens it.
 
@@ -23,17 +42,9 @@ curl -fsSL https://github.com/ankitbanait/video-catter/releases/latest/download/
 
 **By hand:** open the `.dmg` and drag Video Catter onto Applications. The app is not signed with an Apple Developer ID yet, so macOS blocks it the first time. Click **Done**, open **System Settings > Privacy & Security**, and click **Open Anyway**.
 
-## Install on Windows
+### Windows
 
 Run the installer. It is not code-signed yet, so if SmartScreen shows a warning, click **More info**, then **Run anyway**. A few features are only on the Mac for now.
-
-## What it does
-
-- **Edit:** timeline, titles, captions, shapes, masks, graphics, effects, colour, sound and music
-- **Record:** screen, camera, microphone and screenshots
-- **Styles:** turn footage into a finished film, then change every layer in the editor
-- **AI, if you want it:** plan and edit with your own AI key or assistant
-- **File tools:** convert, compress, PDF, text from images and more
 
 ## Privacy
 
