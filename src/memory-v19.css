@@ -45,3 +45,28 @@
 @media (prefers-reduced-motion: reduce) { #v17-fb .v17-fb-live::before { animation: none; } }
 #visor-app #m19-card .m19-card-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 24px 20px; }
 #visor-app #m19-card .m19-card-row p { margin: 0; }
+/* 0.21: an assistant app that cannot reach this app, with its Fix button */
+#v17-fb .v17-fb-fix { grid-column: 1 / -1; padding: 10px 12px; border-radius: 8px; background: #2a1d12; border: 1px solid #5a3a1c; font-size: 12px; line-height: 1.5; }
+#v17-fb .v17-fb-fix p { margin: 0 0 8px; }
+#v17-fb .v17-fb-fix svg { width: 14px; height: 14px; vertical-align: -2px; }
+/* 0.21: one press Re-edit, and before and after with Keep, Undo and Try again on each comment */
+#v17-fb #v21-fb-way { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+#v17-fb #v21-fb-way:empty, #v17-fb #v17-fb-send:empty, #v17-fb #v17-fb-status:empty { display: none; }
+#v17-fb #v21-fb-way label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #aaa; }
+#v17-fb #v21-fb-way select { width: auto; min-height: 30px; padding: 2px 8px; font-size: 12px; }
+#v17-fb .v21-fb-go { display: flex; gap: 8px; }
+#v17-fb .v21-fb-go [data-fb=reedit] { flex: 1; }
+#v17-fb .v17-fb-list li.answered { opacity: 1; border-color: #2f5f56; }
+#v17-fb .v17-fb-list li.working { border-color: #51B8A6; }
+#v17-fb .v17-fb-list li.working .v17-fb-state { color: #9fe3d6; }
+#v17-fb .v17-fb-list [data-pick] { width: 16px; height: 16px; margin: 0; accent-color: #F72F8E; }
+#v17-fb .v21-fb-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; margin-top: 8px; padding: 0; border: 0; background: none; color: #aaa; font: inherit; font-size: 11px; cursor: pointer; text-align: left; }
+#v17-fb .v21-fb-pair > span { grid-column: 1 / -1; padding: 10px 0; }
+#v17-fb .v21-fb-pair figure { margin: 0; min-width: 0; }
+#v17-fb .v21-fb-pair img { display: block; width: 100%; max-height: 220px; object-fit: contain; border-radius: 6px; background: #000; }
+#v17-fb .v21-fb-pair figcaption { margin-top: 3px; text-align: center; }
+#v17-fb [data-again] { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+#v17-fb [data-again] textarea { width: 100%; resize: vertical; }
+#v17-fb .v21-fb-direct .v17-fb-send { margin: 8px 0 0; }
+#v17-fb .v17-fb-list .v21-fb-del { min-height: 28px; height: 28px; padding: 0 7px; border-color: transparent; }
+#v17-fb .v21-fb-direct .v-button { min-height: 34px; padding: 0 12px; font-size: 13px; }

@@ -1,0 +1,47 @@
+/* 0.22: custom shapes (src/shapes-v22.js) */
+.v11[data-s22] .v11-box{position:absolute;inset:0;display:block;padding:0;max-width:none;background:none}
+#visor-app #vv-editor .v11[data-s22],.v11[data-s22]{max-width:none!important;min-width:0!important;min-height:0!important;padding:0!important;border:0!important;background:none!important}
+.v11 svg.g24{font-optical-sizing:none;letter-spacing:0;word-spacing:0;text-transform:none;font-style:normal;text-shadow:none}
+.v11 svg.s22{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;overflow:visible;pointer-events:none;transform-origin:50% 50%}
+#visor-app #vv-editor .s22-grad{position:relative;height:24px;margin:6px 8px 18px}
+#visor-app #vv-editor .s22-track{position:absolute;inset:0;display:block;border-radius:6px;cursor:copy;box-shadow:inset 0 0 0 1px #ffffff2e;background-color:#777}
+#visor-app #vv-editor button.s22-stop{position:absolute;top:16px;width:16px;height:16px;min-width:0;min-height:0;margin-left:-8px;padding:0;border:2px solid #fff;border-radius:50%;background:var(--c);cursor:ew-resize;touch-action:none;box-shadow:0 1px 3px #0008}
+#visor-app #vv-editor button.s22-stop.on{box-shadow:0 0 0 2px var(--vc-action,#2b4bd3)}
+#visor-app #vv-editor .s22-pen{margin-bottom:8px}
+#visor-app #vv-editor .s22-penlayer{position:absolute;inset:0;z-index:60;cursor:crosshair;touch-action:none;outline:none;background:#0003}
+.s22-penlayer>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.s22-ghost{fill:#f72f8e33;stroke:#fff;stroke-width:2}
+.s22-arm{stroke:#fff9;stroke-width:1}
+.s22-grip{fill:#2b4bd3;stroke:#fff}
+.s22-node{fill:#fff;stroke:#2b4bd3;stroke-width:2}
+.s22-node.first{fill:#f72f8e;stroke:#fff}
+#visor-app #vv-editor .s22-penbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:6px;cursor:default;white-space:nowrap}
+/* 0.23: custom masks (src/masks-v23.js) */
+#visor-app #vv-editor .s23-new{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 10px}
+#visor-app #vv-editor .s23-new button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;min-height:64px;font-size:12px}
+#visor-app #vv-editor .s23-new svg{width:20px;height:20px}
+#visor-app #vv-editor .s23-list{display:grid;gap:4px;margin-bottom:10px}
+#visor-app #vv-editor .s23-row{display:flex;gap:4px;border-radius:8px;border:1px solid transparent}
+#visor-app #vv-editor .s23-row.on{border-color:var(--vc-action,#2b4bd3);background:#ffffff0d}
+#visor-app #vv-editor .s23-row button{border:0;background:none;display:flex;align-items:center;gap:8px;min-height:34px}
+#visor-app #vv-editor .s23-row button:first-child{flex:1;justify-content:flex-start;text-align:left}
+#visor-app #vv-editor .s23-row svg{width:15px;height:15px}
+#visor-app #vv-editor .s23-keys{display:flex;align-items:center;gap:4px;margin:8px 0}
+#visor-app #vv-editor .s23-keys span{flex:1}
+#visor-app #vv-editor .s23-keys button{width:32px;min-width:0;min-height:30px;padding:0;display:grid;place-items:center}
+#visor-app #vv-editor .s23-keys button.on svg{fill:currentColor}
+#visor-app #vv-editor .s23-keys svg{width:15px;height:15px}
+#visor-app #vv-editor svg.s23-edit{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;z-index:58;overflow:visible;fill:none;stroke-width:1.5;pointer-events:none;outline:none;touch-action:none}
+.s23-edit path{fill:none}
+.s23-shade{stroke:#0009;stroke-width:3.5}.s23-line{stroke:#fff;stroke-width:1.5}
+.s23-edit .s23-area{fill:#0000;pointer-events:all;cursor:move}
+.s23-edit .s23-seg{stroke:#0000;stroke-width:12;pointer-events:stroke;cursor:copy}
+.s23-edit .s23-node,.s23-edit .s23-grip{pointer-events:all;cursor:grab}.s23-edit .s23-node.on{fill:#f72f8e;stroke:#fff}
+.s23-corner{fill:#2b4bd3;stroke:#fff;pointer-events:all;cursor:nwse-resize}.s23-corner[data-i="1"],.s23-corner[data-i="3"]{cursor:nesw-resize}
+/* 0.24: keyframes of a shape and saved shapes */
+#visor-app #vv-editor .s22-keys{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+#visor-app #vv-editor button.s22-key{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:0 10px;border-radius:8px;font-size:13px}
+#visor-app #vv-editor button.s22-key[aria-pressed=true]{background:var(--vc-action,#2b4bd3);color:#fff;border-color:transparent}
+#visor-app #vv-editor button.s22-key svg{width:14px;height:14px}
+#visor-app #vv-editor .s22-saved{margin-bottom:12px}
+#visor-app #vv-editor .s22-saved .v161-kit>button:first-child{display:inline-flex;align-items:center;gap:6px}

@@ -19,7 +19,8 @@ const HOW = 'You answer with one JSON object that matches the given schema: "tex
 function cleanEnv() {
   const env = { ...process.env };
   // ELECTRON_RUN_AS_NODE would leak into Claude Code; an API key in the environment would bill that key instead of the plan
-  for (const k of ['ELECTRON_RUN_AS_NODE', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDECODE']) delete env[k];
+  // 0.21: settings of another Claude session (a different server, a stripped-down mode) must not reach this one either
+  for (const k of Object.keys(env)) if (k === 'ELECTRON_RUN_AS_NODE' || /^(CLAUDE|ANTHROPIC)/.test(k)) delete env[k];
   return env;
 }
 function createLocalClaude({ findCli, workDir, log = () => {} }) {
@@ -62,6 +63,39 @@ function createLocalClaude({ findCli, workDir, log = () => {} }) {
     if (!text && !Object.keys(patch).length && !choices.length) throw Error('Claude Code sent an empty answer. Try again.');
     return { text, patch: JSON.parse(JSON.stringify(patch)), choices, service: 'Claude Code', model: Object.keys(r.modelUsage || {})[0] || 'your plan' };
   }
-  return { status, reply, cancel() { const had = !!child; child?.kill(); return had; }, SCHEMA };
+  /* 0.21: Re-edit. Claude Code gets no tools of its own, only this app's connector, and of that only the tools the
+     comments need; everything else is refused (dontAsk). The connector's key is not passed: the bridge reads it. */
+  let editing = null;
+  async function reEdit({ projectId, tools, all, entry, system: rules, memory = '' }, onStep = () => {}) {
+    if (editing) throw Error('Re-edit is already running.');
+    if (typeof projectId !== 'string' || !/^[\w-]{1,80}$/.test(projectId)) throw Error('Invalid project');
+    const cli = await findCli(); if (!cli) throw Error('Claude Code was not found on this Mac.');
+    await fs.mkdir(workDir, { recursive: true });
+    const full = n => 'mcp__video-catter__' + n, use = new Set(tools);
+    const args = ['-p', '--output-format', 'stream-json', '--verbose', '--mcp-config', JSON.stringify({ mcpServers: { 'video-catter': entry } }), '--strict-mcp-config', '--restricted', '--tools', '', '--permission-mode', 'dontAsk',
+      '--allowedTools', [...use].map(full).join(','), '--disallowedTools', all.filter(n => !use.has(n)).map(full).join(','), '--no-session-persistence', '--disable-slash-commands', '--system-prompt', rules.replace(/reply_to_comment/g, 'reply_to_feedback').replace(/call finish with a one-line summary/, 'end with a one-line summary').replace('The project as it is now is in the first message: do not read it again before your first change. Read', 'Start with get_feedback, then get_project. Read')];
+    const input = `Project id: ${projectId}. Read the open comments with get_feedback and apply them.` + (memory ? `\n\nFrom this person's editing memory (follow it while making these changes):\n${memory}` : '');
+    let edits = 0, summary = '', error = null, loaded = true;
+    const out = await new Promise((resolve, reject) => {
+      const c = spawn(cli, args, { cwd: workDir, env: cleanEnv(), stdio: ['pipe', 'pipe', 'pipe'] }); editing = c;
+      let buf = '', se = ''; const timer = setTimeout(() => c.kill(), 20 * 60000);
+      const line = text => {
+        let m; try { m = JSON.parse(text); } catch { return; }
+        if (m.type === 'system' && m.subtype === 'init') loaded = (m.mcp_servers || []).some(s => s.name === 'video-catter' && s.status !== 'failed');
+        if (m.type === 'assistant') for (const b of m.message?.content || []) if (b.type === 'tool_use') { const name = String(b.name || '').replace(/^mcp__video-catter__/, ''); if (name !== 'reply_to_feedback' && !/^(get|list|find|check|search)_/.test(name)) edits++; onStep({ tool: name }); }
+        if (m.type === 'result') { summary = String(m.result || '').trim().slice(0, 300); if (m.is_error) error = m; }
+      };
+      c.stdout.on('data', d => { buf += d; if (buf.length > 4e7) return c.kill(); const parts = buf.split('\n'); buf = parts.pop(); parts.forEach(line); }); c.stderr.on('data', d => { se = (se + d).slice(-4000); });
+      c.on('error', e => { clearTimeout(timer); editing = null; reject(e); });
+      c.on('close', (code, sig) => { clearTimeout(timer); editing = null; if (buf.trim()) line(buf); resolve({ code, sig, se }); });
+      c.stdin.on('error', () => {}); c.stdin.end(input);
+    });
+    if (out.sig) throw Object.assign(Error('Stopped. The changes made so far are kept.'), { stopped: true });
+    if (error) { if (error.api_error === 'no_credential' || /not logged in|\/login/i.test(error.result || '')) throw Object.assign(Error('Claude Code is not signed in on this Mac.'), { code: 'signin' }); throw Error('Claude Code: ' + String(error.result || error.api_error || 'it could not finish').slice(0, 200)); }
+    if (out.code) { log('local re-edit: ' + out.se.slice(-300)); throw Error('Claude Code stopped early. Try again.'); }
+    if (!loaded) throw Error('Claude Code could not reach Video Catter. Check that the assistant connection is on in Settings > AI and tools.');
+    return { replies: {}, edits, summary, service: 'Claude Code' };
+  }
+  return { reEdit, cancelEdit() { const had = !!editing; editing?.kill(); return had; }, status, reply, cancel() { const had = !!child; child?.kill(); return had; }, SCHEMA };
 }
 module.exports = { createLocalClaude, SCHEMA };

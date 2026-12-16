@@ -36,6 +36,8 @@ Contact: https://www.anthropic.com/contact-sales
 - **Hand-off:** on Chat with AI, "Open in Claude / Antigravity / Codex" copies a starter message (the last message and the plan) and opens that app. The app must have Video Catter connected under Settings > Assistant apps (MCP).
 - **Local engine (Dev build only):** src/ai/local-claude.cjs starts the user's Claude Code with `-p`, no tools, no MCP servers, no saved session, and a JSON schema for the answer. It removes ANTHROPIC_API_KEY from the environment so the plan, not a key, is used. Claude Code must be signed in once with `claude auth login`.
 
+- **Re-edit (0.21):** the Review window sends comments without pasting in three ways: an assistant that is waiting in its chat (`wait_for_feedback`, every build), the person's own AI key (every build), or their own Claude Code (Dev build only, same rule as the local engine). Claude Code then gets no tools of its own, only the connector tools the comments need; rendering, importing and deleting projects are refused.
+
 ## Sources
 
 - https://code.claude.com/docs/en/legal-and-compliance

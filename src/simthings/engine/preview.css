@@ -1,0 +1,9 @@
+html,body{margin:0;width:100%;height:100%;background:#000;overflow:clip}
+#fit{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0}
+#cut{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+.stage .panel canvas.foot{position:absolute;display:block;max-width:none;object-fit:cover}
+body.hands{touch-action:none;user-select:none}
+#hold,#hint{position:absolute;z-index:40;pointer-events:none;box-sizing:border-box}#hold[hidden],#hint[hidden],#say[hidden]{display:none}
+#hold{outline:6px solid #4B63DF;outline-offset:6px}#hint{outline:3px dashed rgb(255 255 255 / 90%);outline-offset:6px;box-shadow:0 0 0 9px rgb(0 0 0 / 18%)}
+#hold i{position:absolute;right:-26px;bottom:-26px;width:40px;height:40px;box-sizing:border-box;border-radius:50%;background:#fff;border:6px solid #4B63DF;pointer-events:auto;cursor:nwse-resize}
+#say{position:absolute;z-index:50;box-sizing:border-box;margin:0;padding:12px 20px;border:6px solid #4B63DF;border-radius:14px;background:#fff;color:#141414;font:600 52px/1.15 Poppins,sans-serif;text-align:center;resize:none;outline:0;user-select:text}

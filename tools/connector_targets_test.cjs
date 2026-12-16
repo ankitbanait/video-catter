@@ -67,8 +67,8 @@ const toml = file => JSON.parse(execFileSync(PY, ['-I', '-c', 'import tomllib,js
     ok((await t.status('claude-code', entry)).state === 'not set up', 'Claude Code: "claude mcp get" fails, so not set up');
     await t.install('claude-code', entry);
     const calls = fs.readFileSync(log, 'utf8').split('---\n').filter(Boolean).map(c => c.trim().split('\n'));
-    ok(calls[0].join(' ') === 'mcp remove --scope user video-catter', 'Claude Code: removes an older entry first');
-    ok(JSON.stringify(calls[1]) === JSON.stringify(['mcp', 'add', '--transport', 'stdio', '--scope', 'user', 'video-catter', '--env', 'ELECTRON_RUN_AS_NODE=1', '--', entry.command, ...entry.args]), 'Claude Code: add called with each argument intact (spaces in paths kept)');
+    ok(calls[0].join(' ') === 'mcp remove --scope user video-visor' && calls[1].join(' ') === 'mcp remove --scope user video-catter', 'Claude Code: removes an older entry first, under either name');
+    ok(JSON.stringify(calls[2]) === JSON.stringify(['mcp', 'add', '--transport', 'stdio', '--scope', 'user', 'video-catter', '--env', 'ELECTRON_RUN_AS_NODE=1', '--', entry.command, ...entry.args]), 'Claude Code: add called with each argument intact (spaces in paths kept)');
     fs.writeFileSync(got, 'video-catter:\n  Scope: User\n  Type: stdio\n  Command: ' + entry.command + '\n  Args: ' + entry.args.join(' ') + '\n');
     ok((await t.status('claude-code', entry)).state === 'connected', 'Claude Code: connected, from "claude mcp get"');
     ok((await t.status('claude-code', { ...entry, command: '/elsewhere/Video Catter', args: ['/elsewhere/bridge.cjs'] })).state === 'app moved', 'Claude Code: an entry for another path shows as moved');

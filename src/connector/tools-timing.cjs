@@ -19,7 +19,7 @@ module.exports = ({ tool, id, seconds, percent, colour, files, shape }) => ({
     }, ['project_id', 'clip_id', 'source_time']),
     tool('set_beat_lock', 'edit', 'Lock cuts to beats', 'Turns the project setting "lock cuts to beats" on or off. While on, any edit that moves a cut on the main track (speed changes, trims, inserts, deletes) moves the cuts back to their nearest beats from find_beats; fixed clips keep their length and place. Turning it on snaps the cuts now. Needs find_beats first. Edits made by hand in the editor are not re-snapped.', {
       project_id: id, on: { type: 'boolean' },
-      fixed_clip_ids: { type: 'array', maxItems: 200, items: { type: 'string', minLength: 1, maxLength: 80 }, description: 'Clips the lock never changes. Replaces the list; leave out to keep it.' }
+      fixed_clip_ids: { type: 'array', maxItems: 1000, items: { type: 'string', minLength: 1, maxLength: 80 }, description: 'Clips the lock never changes. Replaces the list; leave out to keep it.' }
     }, ['project_id', 'on']),
     tool('import_reference_audio', 'edit', 'Add a guide track', 'Adds a sound file (for example the song Instagram will play) on its own guide track from the start of the video. It plays in the editor and find_beats, cut_to_beats and align_moment can use it, but it is never exported or rendered. Remove it with set_audio_clip remove.', {
       project_id: id, file: { type: 'string', minLength: 2, maxLength: 1024, description: 'Absolute path of an audio or video file inside an allowed folder.' },

@@ -156,3 +156,8 @@
 .v155-safemenu button{all:unset;cursor:pointer;padding:7px 10px;border-radius:6px;font:500 13px/1.2 inherit;color:inherit}
 .v155-safemenu button:hover,.v155-safemenu button:focus-visible{background:rgb(255 255 255 / 8%)}
 .v155-safemenu button[aria-checked=true]{color:var(--vc-action,#4d8dff)}
+/* DM Sans is wider at small sizes (its "opsz" axis, 9 to 40). The preview is drawn smaller than the export, so its words came out about
+   5% wider and a line could break in another place. The canvas always uses the letter shapes of the large size, which is what an export
+   has; fonts without this axis are not affected. Graphics measure their words without it and turn it off. */
+#ed-canvas,.ed-canvas,.p18-stage,.v11-thumb{font-variation-settings:"opsz" 40}
+.v11 svg.g24{font-variation-settings:normal}

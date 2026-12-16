@@ -4,6 +4,8 @@
    → "Open in editor" (one clip per shot). Settings → Styles lists the downloads with Remove buttons. */
 (() => {
   'use strict';
+  /* a shot picture that is not there yet leaves no broken image (the page policy allows no inline handlers) */
+  document.addEventListener('error', e => { if (e.target?.matches?.('img[data-gone]')) e.target.remove(); }, true);
   const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ic = n => '<i data-lucide="' + n + '" aria-hidden="true"></i>';
@@ -16,14 +18,15 @@
   const media = (job, file) => 'visor://media/styles/' + encodeURIComponent(job.id) + '/' + String(file).split(/[\\/]/).slice(-2).map(encodeURIComponent).join('/');
   const TABS = ['Animated', 'Talking head'];
   // What the gallery shows before anything is downloaded. The preview loops ship with the app.
-  const CATALOG = [{ id: 'podcast-edit', tab: 'Talking head', builtin: true, name: 'Podcast style edit', summary: 'Your talking-head footage cut into a warm editorial podcast edit: stitched paper cards on the spoken word, big numbers, name reveals, push-ins on claims and a card over every jump cut.', goodFor: ['Interviews', 'Finance and business', 'Explainers to camera'], notFor: ['Animation', 'Music videos'], lengths: '30 s to 10 min', uses: 'English or Hindi. AI optional: it writes the storyboard from your footage' }, { id: 'paper-collage', tab: 'Animated', name: 'Paper collage', preview: 'styles/previews/paper-collage.mp4', summary: 'An explainer made of paper: cut-out pictures with sticker edges, words cut from magazines letter by letter, torn paper and flat paper shapes, in stop motion.', goodFor: ['Explainers', 'History and science', 'Reels and shorts'], notFor: ['Product demos', 'Talking head'], lengths: '20 s to 2 min', uses: 'AI optional: an assistant or API key can write the plan and add pictures' }];
-  const STATE = { planning: ['Writing the plan', 'run'], 'plan ready': ['Plan ready to check', 'wait'], 'plan approved': ['Ready to render', 'ok'], rendering: ['Rendering', 'run'], review: ['In review', 'wait'], approved: ['Approved', 'ok'], questions: ['Questions', 'wait'] };
+  const CATALOG = [{ id: 'podcast-edit', tab: 'Talking head', builtin: true, name: 'Podcast style edit', summary: 'Your talking-head footage cut into a warm editorial podcast edit: stitched paper cards on the spoken word, big numbers, name reveals, push-ins on claims and a card over every jump cut.', goodFor: ['Interviews', 'Finance and business', 'Explainers to camera'], notFor: ['Animation', 'Music videos'], lengths: '30 s to 10 min', uses: 'English or Hindi. AI optional: it writes the storyboard from your footage' }, { id: 'sim-things', tab: 'Talking head', builtin: true, name: 'Sim Things', summary: 'Your talking-head footage cut clean, then turned into a paper-collage reel: illustrated cut-out scenes and pastel plates on the spoken word, big editorial type, a moving camera, sound effects and music.', goodFor: ['Reels and shorts', 'Explainers to camera', 'Stories with jokes'], notFor: ['Landscape video', 'Long interviews'], lengths: '20 s to 2 min', uses: 'Vertical 9:16. An AI writes the storyboard; pictures from you or a generator' }, { id: 'paper-collage', tab: 'Animated', name: 'Paper collage', preview: 'styles/previews/paper-collage.mp4', summary: 'An explainer made of paper: cut-out pictures with sticker edges, words cut from magazines letter by letter, torn paper and flat paper shapes, in stop motion.', goodFor: ['Explainers', 'History and science', 'Reels and shorts'], notFor: ['Product demos', 'Talking head'], lengths: '20 s to 2 min', uses: 'AI optional: an assistant or API key can write the plan and add pictures' }];
+  const STATE = { cutting: ['Cutting the footage', 'run'], planning: ['Writing the plan', 'run'], 'plan ready': ['Plan ready to check', 'wait'], 'plan approved': ['Ready to render', 'ok'], rendering: ['Rendering', 'run'], review: ['In review', 'wait'], approved: ['Approved', 'ok'], questions: ['Questions', 'wait'] };
   const STEPS = [['Storyboard', ['planning', 'plan ready']], ['Build', ['plan approved', 'rendering']], ['In the editor', ['review', 'approved']]];
 
   let view = { screen: 'gallery', tab: 'Animated', jobId: null, editPlan: false, compare: null }, cat = null, job = null, jobs = [], dl = null, prog = {}, err = null, refreshTimer = null;
 
   // ---------------------------------------------------------------- gallery
-  async function load() { loadLessons().catch(() => { }); try { [cat, jobs] = await Promise.all([call('catalog'), call('jobs')]); err = null; await loadLessons(); } catch (e) { err = plain(e); cat = cat || { available: [], installed: {}, styles: [] }; } }
+  const allJobs = async () => [...await call('talk', 'list').catch(() => []), ...await call('jobs')].sort((a, b) => String(b.updated || b.created || '').localeCompare(String(a.updated || a.created || '')));
+  async function load() { loadLessons().catch(() => { }); try { [cat, jobs] = await Promise.all([call('catalog'), allJobs()]); err = null; await loadLessons(); } catch (e) { err = plain(e); cat = cat || { available: [], installed: {}, styles: [] }; } }
   function cardFor(c) {
     const a = (cat?.available || []).find(x => x.id === c.id), inst = cat?.installed?.[c.id], busy = dl && dl.id === c.id;
     const size = a ? mb(a.size) : '';
@@ -42,6 +45,7 @@
   // 0.17: a drawn poster for styles that ship without a preview loop (the podcast edit uses only your footage)
   function posterFor(id) {
     if (id === 'podcast-edit') return '<div class="j-loop j17-poster pod" aria-hidden="true"><div class="j17-p-bg"></div><div class="j17-p-card"><b>₹4.2 L Cr</b><span>in small caps</span></div><div class="j17-p-label"><i>WHY IT MATTERS</i></div><div class="j17-p-cap">the market <u>doubled</u> in 3 years</div></div>';
+    if (id === 'sim-things') return '<div class="j-loop j17-poster s25-poster" aria-hidden="true"><i class="blob"></i><i class="sheet"></i><span>This is the</span><b>Style.</b><em>₹4,200</em></div>';
     return '<div class="j-loop j17-poster"></div>';
   }
   // 0.17 (5.4): what each style has learnt from the person's corrections, visible and editable
@@ -266,7 +270,7 @@
   function versionOf(n) { return job.versions.find(v => v.n === n) || job.versions.at(-1); }
   function reviewRoom() {
     const v = versionOf(view.version || job.versions.length), b = view.compare ? versionOf(view.compare) : null, notes = job.notes.slice().sort((x, y) => (y.status === 'open') - (x.status === 'open') || (y.version === v.n) - (x.version === v.n) || y.version - x.version); // open first, then this version, then earlier ones with their answers
-    const strip = v.shots.map((s, i) => { const t = v.timing?.[s.id] || {}; return '<button class="j-tile" data-j="seek" data-t="' + t.start + '" title="' + esc(s.line) + '"><img src="' + media(job, 'shots/' + s.id + '-' + v.keys[s.id] + '.jpg') + '" alt="" onerror="this.remove()"><small>' + (i + 1) + ' · ' + esc(s.word) + '</small>' + (v.changed?.includes(s.id) && v.n > 1 ? '<em>changed</em>' : '') + '</button>'; }).join('');
+    const strip = v.shots.map((s, i) => { const t = v.timing?.[s.id] || {}; return '<button class="j-tile" data-j="seek" data-t="' + t.start + '" title="' + esc(s.line) + '"><img src="' + media(job, 'shots/' + s.id + '-' + v.keys[s.id] + '.jpg') + '" alt="" data-gone><small>' + (i + 1) + ' · ' + esc(s.word) + '</small>' + (v.changed?.includes(s.id) && v.n > 1 ? '<em>changed</em>' : '') + '</button>'; }).join('');
     const send = job.answers.ai === 'api' ? '<button class="v-button" data-j="revise"' + (job.notes.some(n => n.status === 'open') ? '' : ' disabled') + '>' + ic('send') + ' Send notes for v' + (job.versions.length + 1) + '</button>' : job.answers.ai === 'assistant' ? '<p class="j-note">' + ic('message-square') + ' Your assistant reads open notes with get_review_notes. Ask it: “Read my notes on ' + esc(job.name) + ' and make the next version.”</p>' : '<button class="v-button" data-j="editplan">' + ic('pencil') + ' Change shots</button>';
     return '<div class="j-review"><div class="j-stage"><div class="j-videos' + (b ? ' ab' : '') + '"><figure><div class="j-vwrap"><video id="j-video" src="' + media(job, v.file) + '" controls preload="auto" tabindex="0"></video><svg id="j-draw" class="j-draw" hidden></svg></div><figcaption>v' + v.n + (v.summary ? ' · ' + esc(v.summary) : '') + '</figcaption></figure>' + (b ? '<figure><video id="j-video-b" src="' + media(job, b.file) + '" muted preload="auto"></video><figcaption>v' + b.n + '</figcaption></figure>' : '') + '</div>'
       + '<div class="j-tiles j-strip">' + strip + '</div>'
@@ -363,6 +367,7 @@
     if (a === 'install') { dl = { id: b.dataset.id, done: 0, total: 1 }; gallery(); try { await call('install', b.dataset.id); status('Paper collage downloaded.'); err = null; } catch (e) { status(plain(e)); err = plain(e); } dl = null; await load(); return gallery(); }
     if (a === 'cancel-dl') { await call('cancelDownload'); return; }
     if (a === 'make') { view.screen = 'ask'; return ask(b.dataset.id); }
+    if (a === 'open' && b.dataset.id.startsWith('talk-')) { view.screen = 'talk'; return void await globalThis.simThingsV25.open(b.dataset.id); }
     if (a === 'open') { view = { ...view, screen: 'job', jobId: b.dataset.id, version: null, compare: null, editPlan: false }; prog = {}; job = await call('job', b.dataset.id); return jobPage(); }
     if (a === 'pick-voice') { const f = await call('pickVoice'); if (f) { askFiles.voice = f; askFilesDraw(); } return; }
     if (a === 'pick-music') { const f = await call('pickMusic'); if (f) { askFiles.music = f; askFilesDraw(); } return; }
@@ -379,7 +384,7 @@
     if (a === 'approve-plan') { await run(async () => { await call('savePlan', id, readPlan()); job = await call('approvePlan', id, true); view.editPlan = false; jobPage(); if (job.answers.ai !== 'assistant') { prog = {}; await call('renderAndPublish', id); view.version = null; await refresh(); status('Version ready to review.'); } }); return; }
     if (a === 'editplan') { view.editPlan = true; return jobPage(); }
     // 0.17: storyboard, lessons, built-in styles
-    if (a === 'make-builtin') { if (globalThis.podcastV17) return globalThis.podcastV17.start(b.dataset.id); return; }
+    if (a === 'make-builtin') { if (b.dataset.id === 'sim-things') { view.screen = 'talk'; return globalThis.simThingsV25.start(); } if (globalThis.podcastV17) return globalThis.podcastV17.start(b.dataset.id); return; }
     if (a === 'addlesson' || a === 'dellesson') { const sid = b.dataset.id, l = [...(lessonsCache[sid] || [])]; if (a === 'addlesson') { const inp = b.parentElement.querySelector('input'); if (!inp.value.trim()) return; l.push(inp.value.trim()); } else l.splice(+b.dataset.i, 1); lessonsCache[sid] = await call('saveLessons', sid, l); const open = b.closest('details'); gallery(); const d = q('.j17-lessons[data-style="' + sid + '"]'); if (d && open) d.open = true; return; }
     const remember = async () => { const add = rememberList(); if (add.length) { lessonsCache[job.style] = await call('saveLessons', job.style, [...(lessonsCache[job.style] || await call('lessons', job.style)), ...add]); status(add.length + ' lesson' + (add.length > 1 ? 's' : '') + ' remembered for this style.'); } };
     if (a === 'regen') { await run(async () => { await call('savePlan', id, readPlan()); await call('setComments', id, readComments()); await remember(); job = await call('regenerate', id); jobPage(); }, 'Applying your comments…'); return; }
@@ -446,11 +451,11 @@
     if (row.dataset.a19 === String(pid)) return;
     backBusy = true; backFor = pid; row.dataset.a19 = String(pid);
     try {
-      const mine = pid ? (await call('jobs')).find(j => j.project === pid) : null; q('#a19-back')?.remove();
+      const mine = pid ? (await allJobs()).find(j => j.project === pid) : null; q('#a19-back')?.remove();
       if (mine) { const b = document.createElement('button'); b.type = 'button'; b.id = 'a19-back'; b.title = 'Change the frames of this film'; b.innerHTML = ic('layout-panel-top') + '<span>Storyboard</span>'; b.onclick = () => globalThis.stylesJ.openJob(mine.id); row.prepend(b); icons(); }
     } catch { } finally { backBusy = false; }
   }
   new MutationObserver(() => backButton()).observe(document.body, { childList: true, subtree: true });
 
-  globalThis.stylesJ = { async openJob(id) { q('.v-nav [data-route=styles]')?.click(); await this.loading?.catch?.(() => { }); job = await call('job', id); prog = {}; view = { ...view, screen: 'job', tab: 'Animated', jobId: id, version: null, compare: null, editPlan: true }; return jobPage(); }, async openWith(styleId, pre) { await load(); view = { ...view, screen: 'ask', tab: 'Animated', jobId: null }; if (!(cat?.styles || []).some(s => s.id === styleId)) { view.screen = 'gallery'; gallery(); return false; } ask(styleId, pre); return true; }, page() { view = { ...view, screen: 'gallery', jobId: null, editPlan: false, compare: null, version: null }; return (this.loading = load().then(() => { if (view.screen === 'gallery') gallery(); })); }, refresh, state: () => ({ view, job, prog }) };
+  globalThis.stylesJ = { tab(t) { view.tab = t; return this.page(); }, async openJob(id) { q('.v-nav [data-route=styles]')?.click(); await this.loading?.catch?.(() => { }); if (String(id).startsWith('talk-')) { view.screen = 'talk'; return globalThis.simThingsV25.open(id); } job = await call('job', id); prog = {}; view = { ...view, screen: 'job', tab: 'Animated', jobId: id, version: null, compare: null, editPlan: true }; return jobPage(); }, async openWith(styleId, pre) { await load(); view = { ...view, screen: 'ask', tab: 'Animated', jobId: null }; if (!(cat?.styles || []).some(s => s.id === styleId)) { view.screen = 'gallery'; gallery(); return false; } ask(styleId, pre); return true; }, page() { view = { ...view, screen: 'gallery', jobId: null, editPlan: false, compare: null, version: null }; return (this.loading = load().then(() => { if (view.screen === 'gallery') gallery(); })); }, refresh, state: () => ({ view, job, prog }) };
 })();

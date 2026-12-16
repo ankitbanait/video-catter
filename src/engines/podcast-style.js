@@ -548,7 +548,7 @@ function build(state,frames,opt={}){
  for(const f of frames||[]){
   const t=clamp(+f.t||0,0,total),end=clamp(+f.end||t+2,0,total);
   if(f.card&&end-t>=.1){
-   if(state.elements.length>=100){notes.push('Stopped at 100 titles.');break;}
+   if(state.elements.length>=500){notes.push('Stopped at 500 titles.');break;}
    // beside the person a bare headline is too small to read: there it becomes a paper card (mint, then cream)
    const at0=f.card.cover?{}:place(f.card.preset,shape,opt.layout),paper=at0.maxW>0&&['e-subtitle','e-name'].includes(f.card.preset);
    const e=T.create(paper?'e-number':f.card.preset,t*sp,end*sp,state.ratio||'16/9');if(!e){notes.push('Frame '+f.id+': unknown preset '+f.card.preset+'.');continue;}

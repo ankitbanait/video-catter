@@ -179,7 +179,7 @@
 
   /* ---------- results into the project ---------- */
   function landed(job) {
-    if (G.handled.has(job.id)) return; G.handled.add(job.id); keepHandled();
+    if (job.quiet || G.handled.has(job.id)) return; G.handled.add(job.id); keepHandled();
     const media = (job.media || []).filter(a => a?.id); if (!media.length) return;
     const pid = projectId(true);
     if (job.projectId && pid && job.projectId !== pid) { notify('"' + jobName(job) + '" is ready. It is in Generated.'); return; }
@@ -247,7 +247,7 @@
   /* ---------- the panel ---------- */
   const tabs = document.createElement('div');
   tabs.className = 'g19-tabs g19-seg'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Media or Generate');
-  tabs.innerHTML = '<button type="button" role="tab" id="g19-tab-media" data-tab="media">' + ic('film') + '<span>Media</span></button><button type="button" role="tab" id="g19-tab-gen" data-tab="gen" aria-controls="g19-root">' + ic('sparkles') + '<span>Generate</span></button>';
+  tabs.innerHTML = '<button type="button" role="tab" id="g19-tab-media" data-tab="media">' + ic('film') + '<span>Media</span></button>' + '<button type="button" role="tab" id="g19-tab-gen" data-tab="gen" aria-controls="g19-root">' + ic('sparkles') + '<span>Generate</span></button>';
   const root = document.createElement('div');
   root.className = 'g19'; root.id = 'g19-root'; root.setAttribute('role', 'tabpanel'); root.setAttribute('aria-labelledby', 'g19-tab-gen');
   let ta = null, built = false;

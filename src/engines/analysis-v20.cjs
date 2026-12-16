@@ -376,13 +376,13 @@ function clipping(samples, rate, { level = 0.999 } = {}) {
 
 // ------------------------------------------------------------------ hook
 // The first moments of an edit. Numbers in, a plain verdict out.
-function hookVerdict({ motion, motionThreshold = 4, textAt, textLayers = [], firstCut, soundDb, duration }) {
+function hookVerdict({ motion, motionThreshold = 4, textAt, textLayers = [], firstCut, soundDb, duration, moved }) {
   const checks = [];
   const moving = motion != null && motion >= motionThreshold;
-  checks.push({ check: 'motion in the first 0.5 s', pass: moving, value: motion == null ? null : r1(motion), note: motion == null ? 'Could not be measured.' : moving ? 'The picture moves.' : motion >= 2 ? 'Only slight movement (small people far away, or a slow pan).' : 'The picture is nearly still.' });
+  checks.push({ check: 'motion in the first 0.5 s', pass: moving, value: motion == null ? null : r1(motion), note: motion == null ? 'Could not be measured.' : moving ? (moved ? 'The picture moves (an effect: ' + moved + ').' : 'The picture moves.') : motion >= 2 ? 'Only slight movement (small people far away, or a slow pan).' : 'The picture is nearly still.' });
   const text = textAt != null && textAt <= 0.5;
   checks.push({ check: 'readable text by 0.5 s', pass: text, value: textAt == null ? null : r2(textAt), note: textAt == null ? 'No text layer or caption is on screen in the first 2 s.' : text ? 'Text is on screen: ' + textLayers.slice(0, 3).join(' | ') : 'The first text comes at ' + r2(textAt) + ' s.' });
-  const cut = firstCut != null && firstCut < 2;
+  const cut = firstCut != null && firstCut < 2.2; /* 0.21: a cut on the frame or beat just after 2 s still counts */
   checks.push({ check: 'first cut before 2 s', pass: cut, value: firstCut == null ? null : r2(firstCut), note: firstCut == null ? (duration != null && duration <= 2 ? 'The video is one shot of ' + r2(duration) + ' s.' : 'There is no cut at all.') : cut ? 'First cut at ' + r2(firstCut) + ' s.' : 'The first shot holds for ' + r2(firstCut) + ' s.' });
   const sound = soundDb != null && soundDb > -40;
   checks.push({ check: 'sound in the first second', pass: sound, value: soundDb == null ? null : r1(soundDb), note: soundDb == null ? 'Could not be measured.' : sound ? 'Sound is heard (loudest ' + r1(soundDb) + ' dBFS).' : 'The first second is silent or nearly silent.' });

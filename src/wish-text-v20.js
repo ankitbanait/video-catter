@@ -105,6 +105,10 @@
     if (e.follow20?.keys?.length > 1) { const p = followAt(e.follow20, time); el.style.left = clamp(p.x + (+e.follow20.ox || 0), 0, 100) + '%'; el.style.top = clamp(p.y + (+e.follow20.oy || 0), 0, 100) + '%'; el.dataset.follow20 = '1'; }
     else if (el.dataset.follow20) { delete el.dataset.follow20; el.style.left = e.x + '%'; delete el.dataset.fitV11; }
     if (d.layout === 'v20-callout') return frameCallout(el, e, d, time);
+    /* 0.21: a box behind text that animates in grows in with the first words (it used to stand empty for the first
+       frames, then the words arrived): it fades in with the first word */
+    if (e.box20 && e.animation && e.animation !== 'none') { const bx = e.box20, u0 = A.unit(e, time, 'main', 0), k = clamp(Math.max(u0.raw * 2.2, 0), 0, 1); /* with the first word: no sooner, and solid by the time that word is half in */
+      el.style.setProperty('--v20-box', rgba(bx.color || '#000000', (bx.opacity ?? 100) / 100 * k)); }
     // exits
     el.style.clipPath = ''; d.box.style.scale = '';
     const exit = e.animateOut === false ? null : e.exit20;
@@ -168,8 +172,9 @@
   const speedOf = s => Number(s.speed) || 1;
   const hexOk = v => /^#[0-9a-fA-F]{6}$/.test(String(v || ''));
   const numIn = (v, lo, hi, name) => { const n = Number(v); if (!Number.isFinite(n) || n < lo || n > hi) fail(name + ' must be a number from ' + lo + ' to ' + hi + '.'); return n; };
-  const OWN = ['runs', 'italic', 'stroke', 'shadow', 'box', 'tracking', 'leading', 'below', 'gap', 'anchor', 'snap_to_safe', 'platform', 'animate_by', 'stagger', 'on_beat', 'behind_subject', 'attach_to', '_v20'];
-  const SAFE = { instagram: { left: 4, top: 10, right: 88, centre: 74, label: 'Instagram Reels' }, shorts: { left: 4, top: 8, right: 86, centre: 75, label: 'YouTube Shorts' }, tiktok: { left: 4, top: 9, right: 87, centre: 74, label: 'TikTok' } };
+  const OWN = ['runs', 'italic', 'stroke', 'shadow', 'box', 'tracking', 'leading', 'below', 'gap', 'anchor', 'snap_to_safe', 'platform', 'animate_by', 'stagger', 'on_beat', 'behind_subject', 'above_video', 'attach_to', '_v20'];
+  /* 0.21: the lower limit is the text's lower edge, not its centre, and sits where the platforms' own guidance puts it (Meta: keep the bottom third free) */
+  const SAFE = { instagram: { left: 5, top: 12, right: 88, bottom: 68, label: 'Instagram Reels' }, shorts: { left: 5, top: 10, right: 86, bottom: 70, label: 'YouTube Shorts' }, tiktok: { left: 5, top: 11, right: 87, bottom: 68, label: 'TikTok' } };
   const elementAt = (s, id) => { const e = (s.elements || []).find(x => x.id === id); if (!e) fail(`There is no title or text with id "${id}". get_project lists them.`); return e; };
 
   function fontKnown(name) {
@@ -214,8 +219,8 @@
     if (box.top < z.top - .05) problems.push('top is above ' + z.top + '% (the app\'s top bar)');
     if (box.right > z.right + .05) problems.push('right edge is past ' + z.right + '% (the like and share buttons)');
     if (box.left < z.left - .05) problems.push('left edge is closer than ' + z.left + '% to the side');
-    if (cy > z.centre + .05) problems.push('centre is lower than ' + z.centre + '% (the caption and buttons area)');
-    return { platform: z.label, safe_box: { left: z.left, top: z.top, right: z.right, lowest_centre: z.centre }, inside: !problems.length, ...(problems.length ? { problems } : {}) };
+    if (box.bottom > z.bottom + .05) problems.push('lower edge is below ' + z.bottom + '% (the caption and buttons area)');
+    return { platform: z.label, safe_box: { left: z.left, top: z.top, right: z.right, bottom: z.bottom }, inside: !problems.length, ...(problems.length ? { problems } : {}) };
   }
   const POINTS = { 'top-left': [0, 0], top: [.5, 0], 'top-right': [1, 0], left: [0, .5], centre: [.5, .5], right: [1, .5], 'bottom-left': [0, 1], bottom: [.5, 1], 'bottom-right': [1, 1] };
   const pointOf = (b, anchor) => { const [u, v] = POINTS[anchor] || POINTS.centre; return { x: b.left + (b.right - b.left) * u, y: b.top + (b.bottom - b.top) * v }; };
@@ -242,8 +247,8 @@
       const m = measure(s, e); if (!m) return null; const b = m.box; let dx = 0, dy = 0;
       if (b.right - b.left > z.right - z.left) return 'The text is wider than the safe area: make size smaller or width narrower.';
       if (b.left < z.left) dx = z.left - b.left; else if (b.right > z.right) dx = z.right - b.right;
-      const cy = (b.top + b.bottom) / 2; if (b.top < z.top) dy = z.top - b.top; else if (cy > z.centre) dy = z.centre - cy;
-      if (b.top + dy < z.top - .1) return 'The text is too tall to keep its centre above ' + z.centre + '% and its top below ' + z.top + '%.';
+      if (b.top < z.top) dy = z.top - b.top; else if (b.bottom > z.bottom) dy = z.bottom - b.bottom;
+      if (b.top + dy < z.top - .1) return 'The text is too tall to fit between ' + z.top + '% and ' + z.bottom + '% of the frame.';
       if (Math.abs(dx) < .1 && Math.abs(dy) < .1) return null; e.x = r2(clamp(e.x + dx, 0, 100)); e.y = r2(clamp(e.y + dy, 0, 100));
     }
     return null;
@@ -308,9 +313,16 @@
       if (!b) fail('No beat leaves room for the whole text before the end of the video.');
       prep.beat = { from: r2(e.start / sp), to: r2(b.t / sp) }; e.start = b.t; e.end = b.t + len; changed.push('on_beat');
     }
+    if (has(a, 'above_video')) { if (a.above_video) e.over = true; else delete e.over; changed.push('above_video'); }
     if (has(a, 'behind_subject')) {
-      if (a.behind_subject) { if (!prep.layer) fail('behind_subject needs its own add_text or update_elements call (or apply_edits), so the cut-out can be found or made first.'); e.behind20 = { layer: prep.layer }; }
-      else delete e.behind20; changed.push('behind_subject');
+      if (a.behind_subject) delete e.over;
+      if (a.behind_subject) { if (!prep.layer) fail('behind_subject needs its own add_text or update_elements call (or apply_edits), so the cut-out can be found or made first.'); e.behind20 = { layer: prep.layer, ...(prep.madeCutout === prep.layer || e.behind20?.made ? { made: true } : {}) }; }
+      else {
+        /* 0.21: a cut-out layer made only for this text goes with it; left behind, it covers the text (text is under video layers again) */
+        const was = e.behind20; delete e.behind20;
+        if (was?.made && !(s.elements || []).some(x => x.behind20?.layer === was.layer)) { const n = (s.overlays || []).length; s.overlays = (s.overlays || []).filter(o => o.id !== was.layer); if (s.overlays.length < n) changed.push('cut-out layer removed'); }
+      }
+      changed.push('behind_subject');
     }
     if (has(a, 'attach_to')) {
       if (!a.attach_to) delete e.follow20;
@@ -450,11 +462,20 @@
     const changes = []; for (const c of a.changes || []) changes.push(needsPrep(c) || has(c, 'text') ? { ...c, _v20: await prepare(a.project_id, c, c.element_id) } : c);
     const r = await updCmd({ ...a, changes });
     for (const item of r.updated || []) report(a.project_id, item, changes.find(c => c.element_id === item.element_id) || {});
+    /* 0.21: many layers at once get a short answer each: does it fit, is it inside the safe area, and its box */
+    if ((r.updated || []).length > 4) r.updated = r.updated.map(u => ({ element_id: u.element_id, ...(u.text_fit ? { fits: u.text_fit.fits, box: u.text_fit.box, ...(u.text_fit.overflow ? { overflow: u.text_fit.overflow } : {}) } : {}), ...(u.safe_area ? { in_safe_area: u.safe_area.inside, ...(u.safe_area.problems ? { outside: u.safe_area.problems } : {}) } : {}), ...(u.on_beat ? { on_beat: u.on_beat } : {}) }));
     return r;
   };
   C.commands.apply_edits = async a => {
     const edits = []; for (const e of a.edits || []) edits.push(e.action === 'add_text' && needsPrep(e) ? { ...e, _v20: await prepare(a.project_id, e, null) } : e.action === 'update_elements' && Array.isArray(e.changes) ? { ...e, changes: await Promise.all(e.changes.map(async c => needsPrep(c) ? { ...c, _v20: await prepare(a.project_id, c, c.element_id) } : c)) } : e);
-    return applyCmd({ ...a, edits });
+    const r = await applyCmd({ ...a, edits });
+    /* 0.21: text added or changed in a batch is measured too; only what does not fit or sits outside the safe area is listed */
+    try { if (!a.preview && r && Array.isArray(r.results)) { const s = C.stateOf(C.project(a.project_id)), bad = []; const ids = new Set();
+      for (const x of r.results) { if (x.element_id) ids.add(x.element_id); for (const u of x.updated || []) if (u.element_id) ids.add(u.element_id); for (const id of x.element_ids || []) ids.add(id); }
+      for (const id of ids) { const e = (s.elements || []).find(x => x.id === id); if (!e || e.kind === 'icon') continue; const m = measure(s, e); if (!m) continue; const f = fitOf(m), z = safeOf(m.box, a.platform);
+        if (!f.fits || !z.inside) bad.push({ element_id: id, text: String(e.text || '').slice(0, 40), box: m.box, ...(f.overflow ? { overflow: f.overflow } : {}), ...(z.problems ? { outside_safe_area: z.problems } : {}) }); }
+      r.text_check = bad.length ? { problems: bad } : { ok: true, measured: ids.size }; } } catch {}
+    return r;
   };
 
   // ---------------------------------------------------------------- drawn callouts
@@ -480,7 +501,7 @@
     if (callout.pa) { callout.a = [(callout.pa[0] - box.l) / W, (callout.pa[1] - box.t) / H]; callout.b = [(callout.pb[0] - box.l) / W, (callout.pb[1] - box.t) / H]; delete callout.pa; delete callout.pb; }
     callout.draw = a.draw_on === false ? false : typeof a.draw_on === 'number' ? numIn(a.draw_on, .1, 3, 'draw_on') : .6;
     if (a.thickness != null) callout.thickness = numIn(a.thickness, 1, 10, 'thickness');
-    e.callout20 = callout; s.elements = s.elements || []; if (s.elements.length >= 100) fail('A project can hold 100 titles and graphics at most.'); s.elements.push(e);
+    e.callout20 = callout; s.elements = s.elements || []; if (s.elements.length >= D.MAX_ELEMENTS) fail('A project can hold 500 titles and graphics at most.'); s.elements.push(e);
     return { element_id: e.id, start: r2(st), end: r2(en), box: { left: r1(box.l), top: r1(box.t), right: r1(box.r), bottom: r1(box.b) } };
   });
 

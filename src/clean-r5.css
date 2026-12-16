@@ -330,3 +330,9 @@ html.r5-fullscreen #visor-app#visor-app.plat-darwin #vv-editor > .ed-tabs::befor
 }
 #visor-app#visor-app #vv-editor .v30-add-tile svg { width: 22px; height: 22px; }
 #visor-app#visor-app #vv-editor .v30-add-tile:is(:hover, :focus-visible) { border-color: var(--accent, var(--vc-action)) !important; color: var(--vc-action-text); }
+/* 0.22: dark caption words (on a light picture) get a light glow instead of the black shadow of their style */
+body #vv-editor .v15-cap:is(#v15z,[data-cs])[data-ink=dark]:not([data-cs=boxed],[data-cs=subtitle],[data-cs=typewriter],[data-cs=neon]){text-shadow:0 0 .3em #fff9!important;filter:none!important}
+/* 0.22: an export draws one frame at a time, so nothing may ease in real time. The 0.12 s interface transition on layers
+   (opacity, transform, colours) made exported text trail its timeline: fades arrived late or were lost, more so the faster
+   the export ran. */
+html.export-view *, html.export-view *::before, html.export-view *::after { transition: none !important; }

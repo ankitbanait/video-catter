@@ -28,8 +28,8 @@ function create({ apiKey, model, baseURL, maxRetries = 2 }) {
       try { return (await client.models.list()).data.filter(m => usable(m.id)).sort((a, b) => (b.created || 0) - (a.created || 0)).map(m => ({ id: m.id, name: m.id })); }
       catch (e) { throw explain(e); }
     },
-    start({ system, tools, prompt, signal, history = [], tail = '' }) {
-      const input = [...providers.turns(history).map(h => ({ role: h.role === 'ai' ? 'assistant' : 'user', content: h.text })), { role: 'user', content: tail ? prompt + '\n\n' + tail : prompt }];
+    start({ system, tools, prompt, signal, history = [], tail = '', images = [] }) {
+      const input = [...providers.turns(history).map(h => ({ role: h.role === 'ai' ? 'assistant' : 'user', content: h.text })), { role: 'user', content: images.length ? [...images.map(i => ({ type: 'input_image', image_url: `data:${i.mimeType};base64,${i.data}`, detail: 'auto' })), { type: 'input_text', text: tail ? prompt + '\n\n' + tail : prompt }] : tail ? prompt + '\n\n' + tail : prompt }];
       // strict: false because several options are optional; every request is checked against the schema before use (draft.cjs).
       const definitions = tools.map(t => ({ type: 'function', name: t.name, description: t.description, parameters: t.inputSchema, strict: false }));
       return {

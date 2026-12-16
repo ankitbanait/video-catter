@@ -41,7 +41,7 @@ const VIBES = [
     colour: 'Clean and neutral, matched across shots. No grain.',
     text: 'One family, two weights, generous margins, the brand\'s colours only.',
     sound: 'Restrained. Soft whooshes and clicks, no meme sounds.' } },
-  { id: 'talking-head', name: 'Talking head / explainer', signals: 'one person speaking to camera, the words carry it', recipe: {
+  { id: 'talking-head', name: 'Talking head', signals: 'one person speaking to camera, the words carry it', recipe: {
     structure: 'Hook sentence in the first 2 s, then the points, then one call to action.',
     pacing: 'Remove pauses, cut on words, punch in on key lines.',
     text: 'Captions always on, 2 to 4 words per line, key word highlighted.',
@@ -52,6 +52,29 @@ const VIBES = [
     colour: 'Natural, matched across shots.',
     text: 'Short place and time labels, one style.',
     sound: 'Keep the sound of the place under light music.' } },
+  /* 0.21: from the Mysore trip and the spondylitis explainer test edits, and from published guidance (see docs/editing-guidelines-sources.md) */
+  { id: 'travel', name: 'Travel montage / trip reel', signals: 'many short phone clips of places, food and animals over one or more days, no speech that matters', recipe: {
+    structure: 'Hook: the single most striking shot of the trip in the first 2 s, already moving, with the place name. Then time order: the way there, each place opened by a wide shot, then a medium and a detail, food and people between places, the best place on the lift of the music, and a calm or smiling last shot.',
+    pacing: 'Music first, then cut to it. 2 beats per shot as the base (about 1 s at 120 bpm), 1 beat only in bursts of 4 to 8 shots and never on fine detail, 3 or 4 beats for an establishing shot and for the shot on the drop. 25 to 35 shots for 30 to 35 s. Keep about 1 clip in 10.',
+    shots: 'Take the steadiest 1 to 2 s of each clip (footage_report shake: avoid the worst seconds) and skip the first second of a phone clip. Mix wide, medium, close and moving shots; never two near-identical shots in a row. Give a static shot a slow zoom when it sits next to a moving one.',
+    colour: 'auto_balance on every clip, then the same small lift on all of them (contrast +6, vibrance +10 to +15). Grey sky stays grey: no warm look pasted on overcast footage. Check one frame with skin.',
+    text: 'No boxes, pills or plates behind text: they look dated. White type straight on the picture with a soft shadow, on a calm part of the shot (sky, road, wall), never on a face or the subject. Two styles only: a lower-case italic serif line for the day or the feeling (Instrument Serif italic, size 30 to 44: "day one", "the palace, finally") and a small line of wide-tracked capitals for the place under or over it (size 10 to 13, tracking 20 or more). Hook: the place name large in the italic serif with the small capitals line above it. 5 to 7 labels in a 30 s reel, not one on every shot. Entrance: a soft fade or blur-in by word; exit: fade. A shot that carries a label lasts at least 3 beats or 1.8 s and the label stays for all of it.',
+    sound: 'Their own music pack: upbeat or acoustic, 100 to 125 bpm for an energetic trip, 80 to 100 for a reflective one, with a quiet intro and a lift. Clip sound at 20 to 25 percent for the sound of the place; mute a clip where someone speaks half a sentence. One riser and one impact into the drop, a whoosh only at a chapter change.',
+    effects: 'Clean cuts on the beat. One punch-in on the drop, a slow zoom on the hook and on the last shot. No transition packs.',
+    ending: 'A face or a calm wide shot, a short sign-off line placed off the face, picture fade 0.5 s, music fade 1.2 s.' } },
+  { id: 'explainer', name: 'Explainer with voiceover and pictures', signals: 'a topic or a script and no footage of a presenter: pictures, voiceover and text carry it', recipe: {
+    structure: 'Tell it as a story, not a list of facts. Hook in the first 3 s: a line that goes against what the viewer believes or that they recognise themselves in, spoken and on screen. Then one person or one everyday moment to follow, what is really going on inside (one picture per idea, cause before effect), the turn ("the good news"), what to do as 3 numbered steps, the warning signs, and one thing to do today that ties back to the hook. Each section ends on a line that makes the next one wanted.',
+    script: '120 to 180 spoken words for 60 to 90 s (about 2.5 words a second). One idea per sentence, short sentences that still make sense without the picture.',
+    pacing: 'Something new on screen every 2 to 4 s, changing at the start of a sentence. Never one still picture for more than 5 s without a move.',
+    pictures: 'One illustration style and one palette for the whole film, written once as a style line and pasted into every prompt, with the same character in every picture. Ask for the size of the frame they fill (generate_media resolution 2k) and one shape for all of them. Every picture shows exactly the thing the sentence names: look at each one before placing it and remake a wrong one. The subject is large (60 to 80 percent of its picture), never a small drawing floating in an empty frame.',
+    layout: 'Design one layout and keep it for the whole film: a headline zone, a picture zone and a caption zone that never overlap. For 9:16: tag and headline between 12 and 26 percent of the height, the picture as a large rounded card or full-width panel below it, captions under the picture with their lower edge at 62 to 68 percent. Text never sits on top of the illustration and nothing hides the part of the picture the sentence is about. The same margins left and right (6 to 8 percent) for every element. Check every scene on a contact sheet as a designer would: alignment, equal gaps, nothing touching an edge, nothing overlapping.',
+    motion: 'Every scene change is animated the same way: the picture card moves or scales in over 0.3 to 0.4 s with an ease-out, the headline enters word by word just after it, and both leave together. Inside a scene the picture keeps a slow drift (zoom 100 to 106 percent). A number or key word gets one accent (a pop, an underline or a colour), not three. No hard cuts between two stills without movement.',
+    voice: 'The voice carries the film: it needs warmth and changes of pace. Use the most natural voice available (a connected voice tool before the computer\'s built-in voice), write the script for the ear with short sentences, questions and pauses (commas and full stops are the pauses), and say when only a flat built-in voice was available.',
+    text: 'Captions on, 2 to 4 words at a time, one clean sans-serif, in their own zone under the picture (set_captions y 62 to 68), one highlight colour, no plate that covers the picture. Headlines are 2 to 5 words in a heavy weight, the same size and place in every scene, with the step number in the accent colour; they add to the voice (the key term), they do not repeat the captions. Held at least 0.3 s per word.',
+    sound: 'The voice leads: a calm music bed without vocals at 10 to 15 percent, lowered under speech. A soft pop or click when a step number lands.',
+    colour: 'Generated pictures share one palette; text contrast of at least 4.5 to 1 against what is behind it.',
+    trust: 'Health, money and law: careful claims only ("may", "can help"), never "cure", "reverse" or "permanent", no medicine doses, say it is general information and not medical advice, and name the warning signs that need a doctor.',
+    ending: 'Stop when the idea is complete: one action, no long outro.' } },
   { id: 'satire', name: 'Satire / deadpan', signals: 'a serious frame around an unserious subject (for example a news treatment)', recipe: {
     structure: 'Broadcast frame: ident, headline strap, reporter line, ticker, sign-off.',
     pacing: 'Slow and formal on purpose. The humour is the gap between tone and subject.',
@@ -68,7 +91,8 @@ const SIGNALS = [
   'Faces and emotion: laughing, posing and mistakes are comedy material; focus and effort are hype material.',
   'Speech: get_transcript. If people talk and it matters, build the edit on the words, not on the music.',
   'Colour of the location: strong coloured light or surfaces mean grade lightly.',
-  'Frame rate: without 60 or 120 fps, slow motion must be short (under about 2.5 s).'
+  'Frame rate: without 60 or 120 fps, slow motion must be short (under about 2.5 s).',
+  'Many dated clips from several days and places, with no speech that matters: a travel montage. A topic or script with no presenter footage: an explainer with voiceover and pictures.'
 ];
 const ORDER = [
   'Read the editing memory (lessons beat defaults) and the person\'s request again.',
@@ -87,7 +111,7 @@ const HARD = [
   'Everyone appears. In a group edit, list the people and tick each one off against the shot list.',
   'Natural colour by default. No look preset, grain, vignette or bars unless asked or the vibe is Cinematic; then low strength, and look at a skin-tone frame before and after.',
   'The person\'s assets first: their sound pack, fonts, text kits and brand colours before anything built in.',
-  'Text stays in the safe area. For Reels: centre no lower than 74 percent of the height, right edge left of 88 percent, nothing in the top 10 percent.',
+  'Text stays in the safe area. For Reels: lower edge no lower than 68 percent of the height, right edge left of 88 percent, nothing in the top 12 percent.',
   'Text never covers a face or the action it describes.',
   'One accent colour per video.',
   'No more than 3 text styles (headline, tag, small caption).',
@@ -103,6 +127,44 @@ const CHECKS = [
   'Contact sheet at every title: readable, not cut off, not on a face.',
   'Music runs to the end and fades; nothing is silent by accident.',
   'check_project with the platform shows no warnings.'
+];
+/* 0.21: craft guidelines that apply to any video, gathered from platform and editor guidance (numbers are the
+   common convention where no platform publishes one), and notes on how the editing tools really behave. */
+const CRAFT = [
+  'The first frame works with the sound off: motion already under way plus text or a striking picture. No logo, no slow intro.',
+  'First cut before 2 s. Viewers leaving near 4 s means the hook failed: recut the opening first.',
+  'Music is chosen and placed before cutting. Big scene changes go on the first beat of a bar.',
+  'A clean cut on the beat is the default. A transition only at a chapter change, one accent on the drop at most; dissolves only in slow passages.',
+  'Text is held at least 0.3 s per word and never under 1.2 s; 3 to 8 words per screen; never more than a third of the frame.',
+  'Reels and Shorts: the safest place for text is between 14 and 65 percent of the height, 6 percent in from each side. The bottom 35 percent (40 on the right) belongs to the app\'s caption and buttons.',
+  'Small text on sky or busy footage needs a dark pill or a scrim. Judge contrast on the real frame.',
+  'Colour order: white balance, exposure, match every clip to one hero shot, then any look at reduced strength.',
+  'Slow motion only from 60 fps footage (down to 50 percent) or 120 fps (down to 25 percent). Never two speed ramps back to back.',
+  'Loudness near -14 LUFS with the true peak at or under -1 dB. Platforms turn loud audio down but do not turn quiet audio up.',
+  'Length: 30 to 35 s for a montage reel, 45 to 60 s for an explainer, nothing over 90 s unless asked.',
+  'What makes an edit look weak: every shot the same length, shots held too long, too many fonts and effects, colour that changes between clips, music that fights the mood.'
+];
+const TOOL_NOTES = [
+  'Montage: create_draft with add_to_timeline false, get_source_frames for the long clips, add_sound for the music, find_beats, build_timeline with beats, and only then colour, text and sounds.',
+  'build_timeline with beats: shots that add up to N beats end on beat N of find_beats. Count the beats before the drop (describe_sound gives the drop time) so the best shot starts on it.',
+  'A shot cannot be longer than its file from source_start: check the file length first.',
+  'build_timeline makes new clips, so volume, colour and fades must be set again after a rebuild. Finish the cut before grading.',
+  'Music added with add_sound runs at its full length: set its end to the video length with fade_out, then lower its volume until mix_report reads about -14 LUFS (around 50 for a loud track).',
+  'Sounds from the internet: when the library has nothing that fits and the person is fine with going online, search_sounds with online true also returns public-domain sounds from Openverse (by name only). add_sound with online_id downloads one into the library; run describe_sound on it afterwards and remove it if the shape is wrong for the moment. Library sounds first: they are measured, online ones are not until downloaded.',
+  'Choosing an effect without hearing it: search_sounds gives feel (punchy or swelling, dark to airy, heavy or thin, short or long tail) and place_at; describe_sound gives the full shape. Pick punchy and short for a cut or a label, swelling for a build, and avoid bright, long-tailed sounds under speech.',
+  'add_sound with align_hit and no volume: the sound lands by its arrival or peak and gets the level its kind should have (hit about -4 dB peak, whoosh -9, riser -12, click or pop -14, ambience -24), 6 dB lower under a voice. Only give volume to depart from that.',
+  'Effect density: 3 to 9 effects per 10 s under voice or music, one in the first 2 s, heavy hits on no more than a third of the cuts, no stretch over 5 s without any in a short video. mix_report gives effects.per_10_seconds and the longest gap.',
+  'search_sounds lists the shortest sounds first: give min_seconds and max_seconds (riser 1.5 to 3 s, whoosh 0.4 to 0.9 s, impact 0.8 s or more) and add with align_hit so the hit lands on the cut.',
+  'behind_subject only suits a person who covers a small part of the text. With a face filling the frame the text disappears.',
+  'A box behind animated text now fades in with the first word. Still, prefer text without a box: a box is for a label on a busy picture only.',
+  'An explainer can start empty: create_draft with only a name and a canvas, add_voiceover (its answer gives each sentence with its time), generate_media for the pictures, build_timeline cut on the sentence times, then add_audio_clip for the voice. Captions come from the voiceover (set_captions enabled).',
+  'apply_edits answers with text_check: any text that does not fit or sits outside the safe area. Fix those before looking at frames.',
+  'get_folder_frames shows one frame of every file in a folder (48 a sheet): choose shots and spot files to leave out before create_draft.',
+  'search_sounds understands the words of a sound pack\'s own catalogue (vibes such as calm, upbeat, travel, documentary) and energy low, medium or high.',
+  'set_captions y places the captions exactly (lower edge, percent from the top); generate_media resolution 2k makes a picture that fills a 1080p frame.',
+  'A speed change makes the clip longer or shorter: trim it back to its beats afterwards and read the cut times again.',
+  'Look at the rendered file as well (the numbers under final, plus frames), not only get_frames.',
+  'To save tokens: get_project with detail brief, one get_frames sheet for many moments, apply_edits for batches, list_media with kind and limit.'
 ];
 const HOW = 'Lessons and preferences come from this person and beat every default below. Before the first edit: read this, read the vibe of the footage (read_vibe), choose one main vibe and record it with log_edit. After the person reacts: turn each reaction into add_lesson with the exact setting that caused it. Each comment under feedback_to_learn_from needs either add_lesson (pass its id in feedback_ids) or update_editing_memory action "dismiss_feedback" when it only concerns that one video.';
 
@@ -125,6 +187,16 @@ function createMemory({ dir, log = () => { } }) {
     try { const d = JSON.parse(fs.readFileSync(file, 'utf8')); if (d && typeof d === 'object' && Array.isArray(d.rules)) data = { ...fresh(), ...d }; } catch (e) { if (e.code !== 'ENOENT') { try { fs.copyFileSync(file, file + '.unreadable-' + Date.now()); } catch { } log('editing memory unreadable, started fresh: ' + e.message); } }
     if (!data) data = fresh();
     for (const k of ['vibes', 'rules', 'preferences', 'lessons', 'log', 'feedback']) if (!Array.isArray(data[k])) data[k] = fresh()[k];
+    /* 0.21: the seeded safe-area rule follows the app's safe area (only while it still has the text it was seeded with) */
+    { const old = 'Text stays in the safe area. For Reels: centre no lower than 74 percent of the height, right edge left of 88 percent, nothing in the top 10 percent.', now = HARD.find(t => t.startsWith('Text stays in the safe area.')); for (const r of data.rules) if (r.text === old && now) r.text = now; }
+    /* 0.21: vibes added to the app after this file was made (a vibe the person edited keeps their text) */
+    for (const v of VIBES) {
+      const mine = data.vibes.find(x => x.id === v.id);
+      if (!mine) { const at = data.vibes.findIndex(x => x.id === 'satire'); data.vibes.splice(at < 0 ? data.vibes.length : at, 0, JSON.parse(JSON.stringify(v))); continue; }
+      // a built-in recipe improves with the app; the parts this person rewrote (own) stay theirs. A vibe changed before parts were tracked stays as it is.
+      if (mine.changed && !mine.own) continue;
+      mine.name = v.name; mine.signals = v.signals; for (const [k, t] of Object.entries(v.recipe)) if (!(mine.own || []).includes(k)) mine.recipe[k] = t;
+    }
     return data;
   }
   function save() {
@@ -132,12 +204,12 @@ function createMemory({ dir, log = () => { } }) {
     const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(data, null, 1), { mode: 0o600 }); fs.renameSync(tmp, file);
     try { fs.writeFileSync(mdFile, markdown(), { mode: 0o600 }); } catch (e) { log('rule book copy not written: ' + e.message); }
   }
-  const vibeId = v => { const s = clip(v, 40).toLowerCase(); if (!s) return ''; const hit = load().vibes.find(x => x.id === s || x.name.toLowerCase() === s || x.name.toLowerCase().split(' / ').includes(s) || x.id.replace('-', ' ') === s); if (!hit) throw plainError(`There is no vibe "${v}". Use one of: ${load().vibes.map(x => x.id).join(', ')}.`); return hit.id; };
+  const vibeId = v => { const s = clip(v, 40).toLowerCase(); if (!s) return ''; const hit = load().vibes.find(x => x.id === s) /* 0.21: an exact id first ("explainer" is also a word in "Talking head / explainer") */ || load().vibes.find(x => x.name.toLowerCase() === s || x.name.toLowerCase().split(' / ').includes(s) || x.id.replace('-', ' ') === s); if (!hit) throw plainError(`There is no vibe "${v}". Use one of: ${load().vibes.map(x => x.id).join(', ')}.`); return hit.id; };
   const scopeOf = v => { const s = clip(v, 40).toLowerCase(); return !s || s === 'always' || s === 'all' ? 'always' : vibeId(s); };
 
   // ---------------------------------------------------------------- reading
   function read({ vibe, project_id } = {}) {
-    const d = load(), want = vibe ? vibeId(vibe) : ''; lastRead = Date.now();
+    const d = load(), want = vibe ? vibeId(vibe) : '', lastVibe = d.log.slice(-1)[0]?.vibe || ''; lastRead = Date.now();
     const active = x => x.status !== 'retired';
     const out = {
       how_to_use: HOW,
@@ -146,7 +218,10 @@ function createMemory({ dir, log = () => { } }) {
       lessons: d.lessons.filter(active).slice(-30).reverse().map(l => ({ id: l.id, date: l.date, ...(l.project ? { project: l.project } : {}), what_happened: l.what, rule: l.rule, ...(l.cause ? { cause: l.cause } : {}), ...(l.scope !== 'always' ? { for_vibe: l.scope } : {}), status: l.status === 'promoted' ? 'now a rule' : l.count > 1 ? 'confirmed ' + l.count + ' times' : 'new' })),
       feedback_to_learn_from: d.feedback.filter(f => f.status === 'new').slice(-30).map(f => ({ feedback_id: f.id, ...(f.project ? { project: f.project } : {}), date: f.date, comment: f.text })),
       vibe_signals: SIGNALS,
-      vibes: d.vibes.map(v => ({ id: v.id, name: v.name, typical_signals: v.signals, ...(!want || want === v.id ? { recipe: v.recipe } : {}) })),
+      /* 0.21: recipes are long. Without a vibe only this person's last vibe comes in full; ask again with vibe for another. */
+      vibes: d.vibes.map(v => ({ id: v.id, name: v.name, typical_signals: v.signals, ...(want ? (want === v.id ? { recipe: v.recipe } : {}) : (lastVibe === v.id ? { recipe: v.recipe } : {})) })),
+      ...(want ? {} : { recipes: 'Each vibe has a full recipe (structure, pacing, colour, text, sound, effects). Call get_editing_memory with vibe once the vibe is chosen.' }),
+      craft_guidelines: CRAFT, tool_notes: TOOL_NOTES,
       order_of_work: ORDER, checks_before_done: CHECKS,
       recent_edits: d.log.slice(-8).reverse().map(e => ({ date: e.date, project: e.project, vibe: e.vibe + (e.secondary ? ' + ' + e.secondary : ''), ...(e.music ? { music: e.music } : {}), ...(e.length ? { length_s: e.length } : {}), ...(e.recipe ? { recipe: e.recipe } : {}), reaction: e.reaction || 'not recorded yet' }))
     };
@@ -171,7 +246,7 @@ function createMemory({ dir, log = () => { } }) {
   function addLesson(a = {}) {
     const d = load(), rule = clip(a.rule, 400), what = clip(a.what_happened, 600);
     if (!rule) throw plainError('Give rule: what to do or not do next time, in one sentence.');
-    const scope = scopeOf(a.scope), ids = Array.isArray(a.feedback_ids) ? a.feedback_ids.map(x => clip(x, 40)) : [];
+    const scope = scopeOf(a.scope ?? a.vibe), ids = Array.isArray(a.feedback_ids) ? a.feedback_ids.map(x => clip(x, 40)) : [];
     let l = a.confirms ? d.lessons.find(x => x.id === a.confirms) : d.lessons.find(x => x.status !== 'retired' && x.scope === scope && alike(x.rule, rule));
     if (a.confirms && !l) throw plainError(`There is no lesson "${a.confirms}". get_editing_memory lists them.`);
     let state;
@@ -207,7 +282,7 @@ function createMemory({ dir, log = () => { } }) {
     else if (act === 'edit') { const x = find(); if (!text) throw plainError('Give text.'); if (d.lessons.includes(x)) x.rule = text; else x.text = text; if (a.scope && (d.rules.includes(x) || d.lessons.includes(x))) x.scope = scopeOf(a.scope); }
     else if (act === 'promote') { const x = d.lessons.find(l => l.id === id); if (!x) throw plainError(`There is no lesson "${id}".`); promote(x); }
     else if (act === 'dismiss_feedback') { const ids = (Array.isArray(a.feedback_ids) ? a.feedback_ids : [id]).map(x => clip(x, 40)); let n = 0; for (const f of d.feedback) if (ids.includes(f.id) && f.status === 'new') { f.status = 'dismissed'; n++; } if (!n) throw plainError('None of those feedback ids is waiting.'); }
-    else if (act === 'edit_recipe') { const v = d.vibes.find(x => x.id === vibeId(a.vibe)); const part = clip(a.part, 30).toLowerCase().replace(/ /g, '_'); if (!part || !text) throw plainError('Give part (for example pacing, colour, text, sound) and text.'); v.recipe[part] = text; v.changed = today(); }
+    else if (act === 'edit_recipe') { const v = d.vibes.find(x => x.id === vibeId(a.vibe)); const part = clip(a.part, 30).toLowerCase().replace(/ /g, '_'); if (!part || !text) throw plainError('Give part (for example pacing, colour, text, sound) and text.'); v.recipe[part] = text; v.changed = today(); v.own = [...new Set([...(v.own || []), part])]; }
     else throw plainError('action must be one of: add_preference, add_rule, edit, retire, restore, promote, dismiss_feedback, edit_recipe.');
     save(); return { saved: true };
   }
@@ -229,7 +304,14 @@ function createMemory({ dir, log = () => { } }) {
     const add = (v, n, why) => { score[v] += n; reasons.push(why + ' (' + v + ')'); };
     let files = [];
     try { const p = await editor('get_project', { project_id: pid, detail: 'brief' }); signals.project = { name: p.name, shape: p.shape || p.canvas, length_s: p.duration, clips: Array.isArray(p.clips) ? p.clips.length : p.clip_count }; } catch (e) { throw e; }
-    try { files = (await editor('footage_report', { project_id: pid })).files || []; } catch (e) { signals.footage_problem = String(e.message || e).slice(0, 160); }
+    /* 0.21: footage_report takes 20 files a call; a montage project has more, so ask in groups (60 files at most) */
+    try {
+      let ids = []; try { ids = ((await editor('get_project', { project_id: pid, detail: 'full', fields: ['media'] })).media || []).filter(m => m.kind === 'video').map(m => m.asset_id); } catch { }
+      signals.media = { video_files_in_project: ids.length };
+      if (ids.length > 20) { for (let i = 0; i < Math.min(ids.length, 60); i += 20) files.push(...((await editor('footage_report', { project_id: pid, asset_ids: ids.slice(i, i + 20) })).files || [])); if (ids.length > 60) signals.media.note = 'Only the first 60 files were measured.'; }
+      else files = (await editor('footage_report', { project_id: pid })).files || [];
+      if (!ids.length && !files.length) add('explainer', 2, 'no video footage in the project: pictures, voice and text will carry it');
+    } catch (e) { signals.footage_problem = String(e.message || e).slice(0, 160); }
     const vids = files.filter(f => f.kind === 'video' && !f.problem);
     if (vids.length) {
       const total = vids.reduce((s, f) => s + (f.duration || 0), 0) || 1, w = k => vids.reduce((s, f) => s + (f[k] == null ? 0 : f[k] * (f.duration || 0)), 0) / total;
@@ -237,7 +319,11 @@ function createMemory({ dir, log = () => { } }) {
       const silent = Math.round(w('silent_percent')), cutsPerMin = Math.round(vids.reduce((s, f) => s + (f.shot_changes || 0), 0) / (total / 60) * 10) / 10, fps = Math.max(...vids.map(f => f.fps || 0)), longest = Math.max(...vids.map(f => f.duration || 0));
       signals.footage = { video_files: vids.length, total_s: Math.round(total), longest_file_s: Math.round(longest), average_file_s: Math.round(total / vids.length * 10) / 10, camera_shake_0_to_100: shake, silent_percent: silent, shot_changes_per_minute: cutsPerMin, highest_fps: fps || null, slow_motion: fps >= 50 ? 'footage allows long slow motion' : 'keep slow motion under about 2.5 s' };
       if (vids.length >= 6 && total / vids.length < 25) { add('hype', 1, 'many short files'); add('vlog', 1, 'many short files'); }
-      if (shake != null && shake >= 35) add('hype', 2, 'the camera moves a lot');
+      if (shake != null && shake >= 35) add('hype', vids.length >= 10 ? 1 : 2, 'the camera moves a lot');
+      /* 0.21: a trip: many short clips, none long, often named by date over more than one day */
+      const days = new Set(vids.map(f => (String(f.name || '').match(/(20\d{2})[-_]?(\d{2})[-_]?(\d{2})/) || []).slice(1).join('')).filter(Boolean));
+      if (vids.length >= 10 && longest < 90) add('travel', 2, 'ten or more short clips and no long one');
+      if (days.size >= 2) add('travel', 2, 'clips from ' + days.size + ' different days');
       if (shake != null && shake < 12 && vids.length <= 3) { add('talking-head', 1, 'steady camera, few files'); add('premium', 1, 'steady camera, few files'); }
       if (shake != null && shake < 20 && vids.length > 3 && total / vids.length > 8) add('cinematic', 1, 'steady, longer shots');
       if (longest > 90 && silent < 35) add('talking-head', 2, 'a long file with sound most of the time');
@@ -282,6 +368,7 @@ function createMemory({ dir, log = () => { } }) {
     const waiting = d.feedback.filter(f => f.status === 'new'); if (waiting.length) L.push('## Review comments not yet turned into lessons', '', ...waiting.map(f => `- ${f.date}${f.project ? ', ' + f.project : ''}: ${f.text}`), '');
     L.push('## Reading the vibe', '', ...SIGNALS.map(s => '- ' + s), '');
     for (const v of d.vibes) L.push('### ' + v.name, '', 'Typical signals: ' + v.signals + '.', '', ...Object.entries(v.recipe).map(([k, t]) => `- **${k.replace(/_/g, ' ')}:** ${t}`), '');
+    L.push('## Craft guidelines', '', ...CRAFT.map(s => '- ' + s), '', '## How the tools behave', '', ...TOOL_NOTES.map(s => '- ' + s), '');
     L.push('## Order of work', '', ...ORDER.map((s, i) => (i + 1) + '. ' + s), '', '## Checks before saying done', '', ...CHECKS.map(s => '- ' + s), '');
     const old = [...d.rules, ...d.lessons].filter(x => x.status === 'retired'); if (old.length) L.push('## Old rules', '', ...old.map(x => `- ${x.text || x.rule} (retired ${x.retired || ''}${x.why_retired ? ': ' + x.why_retired : ''})`), '');
     return L.join('\n');
@@ -301,7 +388,7 @@ function createMemory({ dir, log = () => { } }) {
   // an assistant that edits without having read the memory gets one reminder
   function nudge() { const now = Date.now(); if (now - lastRead < 6 * 3600e3 || now - lastNudge < 20 * 60e3) return null; lastNudge = now; return 'This person keeps an editing memory (their preferences, rules and lessons from earlier videos). Call get_editing_memory before more edits so the same feedback is not needed twice.'; }
   // everything, for the app's own window
-  function all() { const d = load(); return { ...JSON.parse(JSON.stringify(d)), file: mdFile, signals: SIGNALS, order: ORDER, checks: CHECKS }; }
+  function all() { const d = load(); return { ...JSON.parse(JSON.stringify(d)), file: mdFile, signals: SIGNALS, order: ORDER, checks: CHECKS, craft: CRAFT, tool_notes: TOOL_NOTES }; }
   function writeCopy() { load(); save(); return mdFile; }
   return { execute, read, digest, addLesson, logEdit, update, noteFeedback, nudge, all, writeCopy, markdown, TOOLS: MEMORY_TOOLS };
 }

@@ -30,7 +30,7 @@ function createConnector({ file, connectionFile, version, execute, log = () => {
       try {
         const result = await execute(name, checked.args, { folders: settings.folders.slice() });
         entry.ok = true;
-        const content = [{ type: 'text', text: typeof result.text === 'string' ? result.text : JSON.stringify(result.data ?? result, null, 1) }];
+        const content = [{ type: 'text', text: typeof result.text === 'string' ? result.text : JSON.stringify(result.data ?? result) }];
         if (result.image) content.push({ type: 'image', data: result.image.data, mimeType: result.image.mimeType });
         return { content, isError: false, ...(result.data !== undefined && result.data !== null && typeof result.data === 'object' ? { structuredContent: result.data } : {}) };
       } catch (e) {

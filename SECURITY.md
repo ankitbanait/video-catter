@@ -58,6 +58,9 @@ These rules apply to people and AI assistants working on this code.
    README.
 9. **Downloads:** anything downloaded is checked against a hash that was fixed before the download (pinned in the app or in
    the build script).
+   Media the person asked for (generated pictures, video and sound, and public-domain sounds found with the online
+   sound search) cannot be pinned. It is fetched over https only, with a size limit, saved only inside the app's own
+   folders, read as media and never run.
 10. **Other apps' settings files:** write them only when the person asks. Merge instead of overwrite, keep a private
     backup, and keep the file's own permissions (see `writeSafely` in `src/connector/targets.cjs`).
 11. **Dependencies:**

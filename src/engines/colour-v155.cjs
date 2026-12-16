@@ -39,10 +39,26 @@ function colourFn(clip, state) {
 }
 // True when the clip's colour changes nothing.
 function identity(clip, state) { const c = cssSteps(clip, state); return c.bright === 1 && c.contrast === 1 && c.sat === 1 && !c.sepia && !c.hue && !lookOf(clip, state) && !fineOf(clip, state); }
+// FFmpeg cuts a table's result down to a whole level instead of rounding it, which made every pixel about half a level too
+// dark. Half a level added here turns that into rounding (0 stays 0, and 255 is clipped back to 255).
+const HALF = .4999 / 255;
 // .cube text (red changes fastest), `size` points a side.
 function cube(fn, size = 33) {
   const rows = ['LUT_3D_SIZE ' + size];
-  for (let b = 0; b < size; b++) for (let g = 0; g < size; g++) for (let r = 0; r < size; r++) rows.push(fn([r / (size - 1), g / (size - 1), b / (size - 1)]).map(v => v.toFixed(6)).join(' '));
+  for (let b = 0; b < size; b++) for (let g = 0; g < size; g++) for (let r = 0; r < size; r++) rows.push(fn([r / (size - 1), g / (size - 1), b / (size - 1)]).map(v => (v + HALF).toFixed(6)).join(' '));
   return rows.join('\n') + '\n';
 }
-module.exports = { colourFn, identity, cube, cssSteps, lookOf };
+// 0.22: when every channel of the result depends only on the same channel of the pixel (exposure, contrast, warmth, tint,
+// highlights, shadows, with no saturation, vibrance, colour bands or look), the colour is three curves. FFmpeg applies them
+// with one exact 256-entry table a channel (a 1D .cube), several times faster than a 3D table. Returns that text, or null.
+function curves(fn) {
+  const at = [0, .07, .2, .37, .5, .68, .83, 1];
+  for (let c = 0; c < 3; c++) for (const v of at) {
+    let first = null;
+    for (const a of at) for (const b of at) { const p = [a, a, a]; p[c] = v; p[(c + 1) % 3] = a; p[(c + 2) % 3] = b; const r = fn(p)[c]; if (first === null) first = r; else if (Math.abs(r - first) > 1e-6) return null; }
+  }
+  const rows = ['LUT_1D_SIZE 256'];
+  for (let i = 0; i < 256; i++) rows.push(fn([i / 255, i / 255, i / 255]).map(v => (clamp(v) + HALF).toFixed(6)).join(' '));
+  return rows.join('\n') + '\n';
+}
+module.exports = { colourFn, identity, cube, curves, cssSteps, lookOf };

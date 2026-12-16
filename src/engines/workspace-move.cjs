@@ -37,4 +37,18 @@ async function move(from, to, progress = () => {}) {
 }
 async function readPointer(userData) { try { const p = JSON.parse(await fs.readFile(path.join(userData, POINTER), 'utf8')).path; return typeof p === 'string' && path.isAbsolute(p) ? p : null; } catch { return null; } }
 async function writePointer(userData, folder) { const f = path.join(userData, POINTER); if (folder) await fs.writeFile(f, JSON.stringify({ path: folder })); else await fs.rm(f, { force: true }); }
-module.exports = { move, list, readPointer, writePointer, inside, POINTER };
+/* 0.19: the built-in sounds are used where they lie, inside the app. When the app was moved or renamed, an entry that
+   points to the old place is pointed to the same sound (same name and size) in this copy of the app. */
+async function rehomeBuiltIn(registry, srcDir) {
+  let changed = 0;
+  for (const a of Object.values(registry || {})) {
+    const m = typeof a?.path === 'string' && a.path.match(/app\.asar\.unpacked[\\/]src[\\/](sfx|music)[\\/](\d+\.m4a)$/); if (!m) continue;
+    if (await fs.access(a.path).then(() => true, () => false)) continue;
+    const now = path.join(srcDir, m[1], m[2]), st = await fs.stat(now).catch(() => null); if (!st?.isFile() || st.size !== a.size) continue;
+    if (a.previewPath === a.path) a.previewPath = now;
+    a.path = now; changed++;
+  }
+  return changed;
+}
+
+module.exports = { rehomeBuiltIn, move, list, readPointer, writePointer, inside, POINTER };

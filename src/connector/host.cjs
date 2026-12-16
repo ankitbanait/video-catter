@@ -37,7 +37,7 @@ function createHost({ window: getWindow, root, register, job, exportProject, sty
     // and files that did import are kept when others fail; the answer lists the ones that were skipped.
     try { for (const [i, target] of targets.entries()) { try { out.push(await register(target)); } catch (e) { problems.push(path.basename(files[i]) + ': ' + e.message); } } }
     finally { try { importDone(); } catch {} }
-    if (!out.length) throw Error('No file could be imported. ' + problems.join(' '));
+    if (!out.length && files.length) throw Error('No file could be imported. ' + problems.join(' '));
     out.problems = problems;
     return out;
   }
@@ -55,7 +55,11 @@ function createHost({ window: getWindow, root, register, job, exportProject, sty
       files.push({ path: path.join(folder, e.name), name: e.name, kind: kindOf(e.name), size_mb: Math.round(stat.size / 1048576 * 10) / 10, modified: stat.mtime.toISOString() });
     }
     files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-    return { data: { folder, files: files.slice(0, 300), ...(files.length > 300 ? { note: 'Only the first 300 files are listed.' } : {}), subfolders: subfolders.sort().slice(0, 100) } };
+    /* 0.21: a trip folder holds hundreds of files. Rows are short (the path is folder + "/" + name), a kind can be
+       asked for alone, and offset reaches the files past the first page (before, files after the 300th could not be listed). */
+    const counts = {}; for (const f of files) counts[f.kind] = (counts[f.kind] || 0) + 1;
+    const wanted = args.kind ? files.filter(f => f.kind === args.kind) : files, from = Math.max(0, args.offset | 0), max = Math.min(1000, Math.max(1, args.limit | 0 || 300)), page = wanted.slice(from, from + max);
+    return { data: { folder, total: counts, columns: 'name, kind, size_mb', path_of_a_file: 'folder + "/" + name', files: page.map(f => [f.name, f.kind, f.size_mb]), ...(from + page.length < wanted.length ? { more: `${wanted.length - from - page.length} more: call again with offset ${from + page.length}.` } : {}), subfolders: subfolders.sort().slice(0, 100) } };
   }
   // 0.15.5: frames are rendered one at a time (parallel get_frame calls used to fail with "busy").
   let frameChain = Promise.resolve();
@@ -127,7 +131,7 @@ function createHost({ window: getWindow, root, register, job, exportProject, sty
         await editor('import_media', { project_id: args.project_id, assets: [...list], add_to_timeline: false });
         return { data: await editor(name, { ...rest, asset_id: list[0].id }) };
       }
-      if (name === 'create_draft' || name === 'import_media') { const { files, ...rest } = args; const list = await assets(files, context.folders), data = await editor(name, { ...rest, assets: [...list] }); return { data: list.problems?.length && data && typeof data === 'object' ? { ...data, skipped: list.problems } : data }; }
+      if (name === 'create_draft' || name === 'import_media') { const { files = [], ...rest } = args; const list = await assets(files, context.folders), data = await editor(name, { ...rest, assets: [...list] }); return { data: list.problems?.length && data && typeof data === 'object' ? { ...data, skipped: list.problems } : data }; }
       // 0.16.1 (M12): a LUT (.cube) from an allowed folder; the editor fits it into a look
       if (name === 'set_clip_lut') {
         const { file, ...rest } = args; const target = await allowed(file, context.folders, '.cube file');

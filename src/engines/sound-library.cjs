@@ -106,7 +106,39 @@ function measure(x) {
   let best = at, m = -1; for (let k = at; k < Math.min(n, at + W); k++) { const a = Math.abs(x[k]); if (a > m) { m = a; best = k; } }
   const waveform = new Array(64).fill(0);
   if (n && peak > 0) for (let b = 0; b < 64; b++) { const i0 = Math.floor(b * n / 64), i1 = Math.max(i0 + 1, Math.floor((b + 1) * n / 64)); let p = 0; for (let k = i0; k < i1 && k < n; k++) { const a = Math.abs(x[k]); if (a > p) p = a; } waveform[b] = Math.round(p / peak * 100) / 100; }
-  return { loudness, peakAt: Math.round(best / RATE * 1000) / 1000, waveform };
+  const sh = n <= RATE * 20 ? shape(x) : null;
+  return { loudness, peakAt: Math.round(best / RATE * 1000) / 1000, waveform, ...(sh ? { shape: sh } : {}) };
+}
+// 0.22: the shape of a short sound, so an assistant that cannot hear can choose and place it. Times in seconds.
+// startAt: where it becomes audible (40 dB under its loudest 5 ms). arriveAt: where it first comes within 6 dB of its
+// loudest. peakAt: its loudest 5 ms. anchor says which of these should land on the picture: a sound that swells for
+// 0.45 s or more (a riser) lands by its peak; a fast sound whose body arrives 0.1 s or more before the peak lands by its
+// arrival; anything else by its peak. feel: plain words from attack, decay, brightness and bass share.
+function shape(x, rate = RATE) {
+  const n = x.length, W = Math.max(1, Math.round(rate * 0.005)), env = [];
+  for (let i = 0; i < n; i += W) { let s = 0; const j = Math.min(n, i + W); for (let k = i; k < j; k++) s += x[k] * x[k]; env.push(Math.sqrt(s / (j - i))); }
+  let top = 0, pk = 0; for (let i = 0; i < env.length; i++) if (env[i] > top) { top = env[i]; pk = i; }
+  if (!(top > 1e-5)) return null;
+  let peak = 0; for (let i = 0; i < n; i++) { const v = Math.abs(x[i]); if (v > peak) peak = v; }
+  const lvl = db => top * Math.pow(10, db / 20), first = db => { const t = lvl(db); for (let i = 0; i <= pk; i++) if (env[i] >= t) return i; return pk; };
+  const t = i => Math.round(i * W / rate * 1000) / 1000, i40 = first(-40), i20 = first(-20), i6 = first(-6), i3 = first(-3);
+  const rise = (i3 - i20) * W / rate; let end = env.length; { const q = lvl(-30); for (let i = pk; i < env.length; i++) if (env[i] < q) { let ok = true; for (let k = i; k < Math.min(env.length, i + 10); k++) if (env[k] >= q) { ok = false; break; } if (ok) { end = i; break; } } }
+  const decay = (end - pk) * W / rate, anchor = rise >= 0.45 ? 'peak' : (pk - i6) * W / rate >= 0.1 ? 'arrival' : 'peak';
+  // brightness from zero crossings of the audible part, bass share from a one-pole low-pass at 250 Hz
+  const a0 = i40 * W, a1 = Math.min(n, end * W); let zc = 0, low = 0, all = 0, y = 0; const k = 1 - Math.exp(-2 * Math.PI * 250 / rate);
+  for (let i = a0 + 1; i < a1; i++) { if ((x[i] >= 0) !== (x[i - 1] >= 0)) zc++; y += k * (x[i] - y); low += y * y; all += x[i] * x[i]; }
+  const hz = a1 - a0 > 8 ? Math.round(zc / 2 / ((a1 - a0) / rate)) : null, share = all > 0 ? low / all : 0, feel = [];
+  feel.push(rise >= 0.4 ? 'swelling' : rise * 1000 <= 30 ? 'punchy' : 'soft attack');
+  if (hz != null) feel.push(hz < 150 ? 'sub' : hz < 600 ? 'dark' : hz < 1500 ? 'warm' : hz < 3000 ? 'mid' : hz < 5000 ? 'bright' : 'airy');
+  if (share >= 0.7) feel.push('heavy'); else if (share <= 0.05) feel.push('thin');
+  if (decay >= 0.7) feel.push('long tail'); else if (decay <= 0.12) feel.push('short');
+  return { startAt: t(i40), arriveAt: t(i6), peakAt: t(pk), anchor, anchorAt: anchor === 'arrival' ? t(i6) : t(pk), attackMs: Math.round(rise * 1000), decayMs: Math.round(decay * 1000), peakDb: Math.round(20 * Math.log10(peak) * 10) / 10, brightnessHz: hz, feel };
+}
+// Peak level a sound of each kind should have in the mix (dBFS), and the clip volume (percent) that gives it.
+const ROLE_PEAK = { Impact: -4, Hit: -4, Weapon: -6, Whoosh: -9, Transition: -9, Glitch: -10, Riser: -12, Bell: -13, Cash: -13, Click: -14, Pop: -14, Interface: -14, Camera: -14, Paper: -16, Foley: -16, Ambience: -24, Nature: -24, Drone: -22 };
+function roleVolume(category, peakDb, underVoice) {
+  if (!Number.isFinite(peakDb)) return null; const target = (ROLE_PEAK[category] ?? -12) - (underVoice ? 6 : 0);
+  return { volume: Math.round(Math.max(5, Math.min(150, 100 * Math.pow(10, (target - peakDb) / 20)))), peak_db: target };
 }
 const waveOut = w => w.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
 const waveIn = s => typeof s === 'string' && s.length === 128 ? Array.from({ length: 64 }, (_, i) => Math.round(parseInt(s.slice(2 * i, 2 * i + 2), 16) / 255 * 100) / 100) : new Array(64).fill(0);
@@ -257,10 +289,44 @@ function createLibrary({ file, ffmpeg, run, register } = {}) {
   const copy = it => it && { ...it, tags: [...it.tags], waveform: [...it.waveform] };
   function item(id) { load(); return copy(byId.get(id)) || null; }
 
+  // 0.21: a pack's own catalogue (a CSV at the top of the folder with Filename or RelativePath, Vibes and Keywords columns)
+  // is read once per folder; its words are searched with the tags, and the vibes are given with each result. Nothing
+  // outside the folder the person added is read.
+  const catalogs = new Map();
+  function csvRows(text) {
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) { const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+      else if (ch === '"') q = true; else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); cell = ''; if (row.length > 1) rows.push(row); row = []; }
+      else cell += ch; }
+    if (cell || row.length) { row.push(cell); if (row.length > 1) rows.push(row); }
+    return rows;
+  }
+  function catalogOf(folder) {
+    if (!folder) return null; let c = catalogs.get(folder.id); if (c !== undefined) return c; c = null;
+    try {
+      const names = fs.readdirSync(folder.path).filter(n => /catalog.*\.csv$/i.test(n) && !n.startsWith('.')).slice(0, 3);
+      for (const n of names) {
+        const full = path.join(folder.path, n), st = fs.lstatSync(full); if (!st.isFile() || st.size > 8e6) continue;
+        const rows = csvRows(fs.readFileSync(full, 'utf8')), head = (rows.shift() || []).map(h => h.trim().toLowerCase());
+        const col = k => head.indexOf(k), fi = col('filename'), ri = col('relativepath'), vi = col('vibes'), ki = col('keywords'); if (vi < 0 && ki < 0) continue;
+        c = c || new Map();
+        for (const r of rows) { const e = { vibes: vi >= 0 ? words(r[vi] || '') : [], keywords: ki >= 0 ? words(r[ki] || '') : [] };
+          if (ri >= 0 && r[ri]) c.set(r[ri].replace(/\\/g, '/').toLowerCase(), e); if (fi >= 0 && r[fi] && !c.has(r[fi].toLowerCase())) c.set(r[fi].toLowerCase(), e); }
+      }
+    } catch { c = null; }
+    catalogs.set(folder.id, c); return c;
+  }
+  function catalogEntry(it) {
+    const folder = state.folders.find(f => f.id === it.folderId), c = catalogOf(folder); if (!c) return null;
+    const rel = path.relative(folder.path, it.path).split(path.sep).join('/').toLowerCase();
+    return c.get(rel) || c.get(path.basename(it.path).toLowerCase()) || null;
+  }
   // Words of an item's name and tags, kept while the index is unchanged.
   function terms(it) {
     let t = searchCache.get(it.id);
-    if (!t) { t = { name: [...new Set(words(it.name))], tags: it.tags }; searchCache.set(it.id, t); }
+    if (!t) { const e = catalogEntry(it); t = { name: [...new Set(words(it.name))], tags: e ? [...new Set([...it.tags, ...e.vibes, ...e.keywords])] : it.tags, vibes: e ? e.vibes : null }; searchCache.set(it.id, t); }
     return t;
   }
   function queryTokens(q) {
@@ -299,7 +365,7 @@ function createLibrary({ file, ffmpeg, run, register } = {}) {
       }
     }
     out.sort((a, b) => b.score - a.score || a.it.duration - b.it.duration || (a.it.name < b.it.name ? -1 : a.it.name > b.it.name ? 1 : 0) || (a.it.id < b.it.id ? -1 : 1));
-    return out.slice(0, lim).map(r => ({ ...copy(r.it), score: Math.round(r.score * 10) / 10 }));
+    return out.slice(0, lim).map(r => { const v = terms(r.it).vibes; return { ...copy(r.it), score: Math.round(r.score * 10) / 10, ...(v && v.length ? { vibes: v } : {}) }; });
   }
   function similar(itemId, limit = 12) {
     load(); const a = byId.get(itemId); if (!a) return [];
@@ -320,9 +386,14 @@ function createLibrary({ file, ffmpeg, run, register } = {}) {
     if (!isInside(real, f.path)) throw Error('This sound is outside its folder.');
     return real;
   }
-  async function use(id) { if (typeof register !== 'function') throw Error('Importing is not available.'); return register(await resolve(id)); }
+  // 0.22: a sound indexed before shapes were measured gets its shape the first time it is used (one short read)
+  async function shapeOf(id) { load(); const it = byId.get(id); if (!it || it.kind === 'music' || (it.duration || 0) > 20) return it?.shape || null; if (it.shape) return it.shape;
+    try { const m = await analyse(it.path, it.kind); if (m.shape) { it.shape = m.shape; save(); } } catch {} return it.shape || null; }
+  async function use(id) { if (typeof register !== 'function') throw Error('Importing is not available.'); const sh = await shapeOf(id), it = byId.get(id), asset = await register(await resolve(id));
+    if (asset && sh) { asset.shape = sh; asset.category = asset.category || it?.category; } return asset; }
 
-  return { folders, addFolder, removeFolder, rescan, search, similar, item, available, resolve, use, cancel, categories: () => [...CATEGORIES], flush: () => writing };
+
+  return { folders, addFolder, removeFolder, rescan, search, similar, item, available, resolve, use, shapeOf, cancel, categories: () => [...CATEGORIES], flush: () => writing };
 }
 
-module.exports = { createLibrary, CATEGORIES, cleanName, describe, measure, refuse, MAX_FILES };
+module.exports = { createLibrary, CATEGORIES, cleanName, describe, measure, shape, roleVolume, ROLE_PEAK, refuse, MAX_FILES };

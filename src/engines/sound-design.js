@@ -257,7 +257,7 @@ function apply(state,placements,options={}){
  s.audioClips=(s.audioClips||[]).filter(x=>!x.autoSfx);const removed=before-s.audioClips.length;s.assets=s.assets||[];
  const ids=[],skipped=[];
  for(const p of placements||[]){
-  if(s.audioClips.length>=200){skipped.push({eventId:p.eventId,reason:'200 sounds at most'});continue;}
+  if(s.audioClips.length>=1000){skipped.push({eventId:p.eventId,reason:'1,000 sounds at most'});continue;}
   let asset=options.assetFor?options.assetFor({id:p.itemId,name:p.name,category:p.category}):(s.assets.find(a=>a.id===p.itemId)||null);
   if(!asset||asset.id==null){skipped.push({eventId:p.eventId,reason:'no file for '+p.name});continue;}
   if(!s.assets.some(a=>a.id===asset.id))s.assets.push(JSON.parse(JSON.stringify(asset)));

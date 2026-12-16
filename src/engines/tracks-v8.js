@@ -3,13 +3,14 @@
 const groups=['video','audio','graphics','captions','effects'];
 const labels={video:'Video',audio:'Audio',graphics:'Text & graphics',captions:'Captions',effects:'Effects'};
 function duration(s){return (s.clips||[]).reduce((n,c)=>n+c.end-c.start,0);}
+function voiceOccurrences(s,line){const out=[];if(!line.asset)return out;for(const x of s.audioClips||[]){if(x.role!=='voice'||x.muted||x.asset!==line.asset)continue;const sIn=+x.sourceIn||0,a=Math.max(line.start,sIn),b=Math.min(line.end,sIn+x.end-x.start);if(b>a)out.push({start:x.start+a-sIn,end:x.start+b-sIn});}return out;}
 function occurrences(s,asset,start,end){let offset=0;const out=[];for(const c of s.clips||[]){const a=Math.max(c.start,start),b=Math.min(c.end,end);if((!asset||c.asset===asset)&&b>a)out.push({start:offset+a-c.start,end:offset+b-c.start});offset+=c.end-c.start;}return out;}
 function entries(s){
  const out=[];let offset=0;
  for(const c of s.clips||[]){const range={start:offset,end:offset+c.end-c.start};out.push({type:'video',id:c.id,item:c,group:'video',fixed:true,field:'trackId',ranges:[range]});if(!c.muted&&(s.assets||[]).find(a=>a.id===c.asset)?.hasAudio)out.push({type:'source',id:c.id,item:c,group:'audio',field:'audioTrackId',ranges:[range]});offset=range.end;}
  for(const [key,type,group]of [['overlays','overlay','video'],['audioClips','audioClip','audio'],['elements','element','graphics'],['zooms','zoom','effects']])for(const item of s[key]||[]){const g=type==='element'&&['cover','blur','tracking-blur'].includes(item.kind)?'effects':group;out.push({type,id:item.id,item,group:g,field:'trackId',ranges:item.tracking?occurrences(s,item.tracking.asset,item.tracking.start,item.tracking.end):[{start:item.start,end:item.end}]});}
  for(const type of ['music','voiceover']){const item=s[type];if(item){const a=(s.assets||[]).find(a=>a.id===item.asset);out.push({type,id:item.asset,item,group:'audio',field:'trackId',ranges:[{start:item.start||0,end:item.end??(type==='music'?offset:Math.min(offset,(item.start||0)+(a?.duration||0)))}]});}}
- for(const item of s.transcript||[])out.push({type:'caption',id:item.id,item,group:'captions',field:'trackId',ranges:occurrences(s,item.asset,item.start,item.end)});
+ for(const item of s.transcript||[])out.push({type:'caption',id:item.id,item,group:'captions',field:'trackId',ranges:/* 0.21: a voiceover on an audio track carries captions too (an explainer has no speech on its pictures) */[...occurrences(s,item.asset,item.start,item.end),...voiceOccurrences(s,item)]});
  return out;
 }
 const overlaps=(a,b)=>a.some(x=>b.some(y=>x.start<y.end-1e-6&&x.end>y.start+1e-6));

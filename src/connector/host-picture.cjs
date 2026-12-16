@@ -104,7 +104,10 @@ module.exports = deps => {
         out.push({ clip_id: id, adjustments: r.adjustments, measured_on: r.used + (skin.length >= 90 ? '; skin kept in the usual range' : ''), cast_before: r.before, cast_after: r.after, brightness_percent: r.brightness });
       }
       const done = await editor('_picture_adjust', { project_id: args.project_id, label: 'Colour balanced', changes });
-      return { ...done, clips: out, note: 'Set as Adjustments (warmth, tint, exposure); the look or LUT stays on top. Check with get_frames or grade_report.' };
+      /* 0.21: for many clips the answer is one short line each (it was 50 KB for 40 clips) */
+      const word = c => c ? c.direction + (c.strength && c.strength !== 'none' ? ' ' + c.strength : '') : '?';
+      const short = out.length > 6 ? out.map(o => ({ clip_id: o.clip_id, set: Object.fromEntries(Object.entries(o.adjustments || {}).filter(([, v]) => typeof v === 'number' && Math.abs(v) >= 0.5).map(([k, v]) => [k, Math.round(v)])), cast: word(o.cast_before) + ' > ' + word(o.cast_after) })) : out;
+      return { ...done, clips: short, note: 'Set as Adjustments (warmth, tint, exposure); the look or LUT stays on top. Check with get_frames or grade_report.' };
     }),
     match_grade: (args, ctx, editor) => one(async () => {
       const { state, speed } = await editor('_state', { project_id: args.project_id, time: 0 });

@@ -91,7 +91,7 @@ function report(frames) {
   if (neon > 0.08) { const loud = main.find(m => m.share >= 5); verdict.push('very saturated area (' + pct(neon) + '% of the frame' + (loud ? ', mostly ' + loud.colour : '') + '); adjustments.hsl can calm one colour without touching skin'); }
   if (!verdict.length) verdict.push('looks balanced');
   return {
-    white_balance: wb ? { ...wb, measured_on: pct(withCast.reduce((s, f) => s + f.neutral, 0) / withCast.length) + '% of pixels (near grey)' } : { direction: castWords(overall).direction, measured_on: 'whole frame (no grey areas)' },
+    white_balance: wb ? { ...wb, measured_on: pct(withCast.reduce((s, f) => s + f.neutral, 0) / withCast.length) + '% of pixels (near grey)' } : { ...castWords(overall), measured_on: 'whole frame (no grey areas)' },
     main_colours: main, skin: skin || { faces: 0, note: 'no face found' },
     saturation: { average: pct(avg('sat')), very_saturated_share: pct(neon) }, brightness: { average: pct(mean), median: pct(avg('median')) },
     clipping: { highlights: pct(hi), shadows: pct(lo) }, verdict: verdict.join('; ')

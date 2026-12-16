@@ -44,12 +44,36 @@ function passBarV161(){let bar=$('#v161-pass');const active=pass&&W().active()==
  bar.querySelector('#v161-pass-x').onclick=()=>bar.remove();}
 // Speech recognition results are kept per media file for this session, so reading a transcript never has
 // to change a project that is not the assistant's own.
-const heard=new Map();
+const heard=new Map(),heardScript=new Map();
 function linesFor(state){if(state.transcript?.length)return state.transcript;const out=[];for(const a of state.assets||[])if(heard.has(a.id))out.push(...heard.get(a.id));return out;}
-async function transcribe(state){
- const assets=(state.assets||[]).filter(a=>a.hasAudio&&state.clips.some(c=>c.asset===a.id));
+/* 0.21: a voiceover made from text (add_voiceover) keeps its script. Its captions then use the script's own words, timed
+   by what was heard: the quick speech model is enough for a clean synthetic voice (the large one took minutes), and a
+   misheard word ("tear off" for "tear of") can no longer reach the captions. */
+function scriptLines(script,heardLines,assetId){
+ const nz=w=>String(w).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),T=String(script).trim().split(/\s+/).filter(w=>nz(w)),H=[];
+ for(const l of heardLines){const raw=String(l.text||'').trim().split(/\s+/).filter(Boolean),ws=l.words?.length===raw.length?l.words:raw.map((text,i)=>({text,start:l.start+(l.end-l.start)*i/raw.length,end:l.start+(l.end-l.start)*(i+1)/raw.length}));for(const w of ws)if(nz(w.text))H.push(w);}
+ if(!T.length||!H.length||T.length*H.length>4e6)return heardLines;
+ const n=T.length,m=H.length,W=m+1,sc=new Int32Array((n+1)*W),bk=new Uint8Array((n+1)*W);
+ for(let i=1;i<=n;i++){sc[i*W]=-i;bk[i*W]=1;}for(let j=1;j<=m;j++){sc[j]=-j;bk[j]=2;}
+ for(let i=1;i<=n;i++){const a=nz(T[i-1]);for(let j=1;j<=m;j++){const d=sc[(i-1)*W+j-1]+(a===nz(H[j-1].text)?2:-1),u=sc[(i-1)*W+j]-1,l=sc[i*W+j-1]-1;if(d>=u&&d>=l){sc[i*W+j]=d;bk[i*W+j]=0;}else if(u>=l){sc[i*W+j]=u;bk[i*W+j]=1;}else{sc[i*W+j]=l;bk[i*W+j]=2;}}}
+ const at=new Array(n).fill(null);let i=n,j=m;while(i>0&&j>0){const b=bk[i*W+j];if(b===0){at[i-1]=H[j-1];i--;j--;}else if(b===1)i--;else j--;}
+ // script words that were not heard as their own word share the time between their neighbours
+ const first=H[0].start,last=H[m-1].end,out=[];
+ for(let k=0;k<n;k++){if(at[k]){out.push({text:T[k],start:at[k].start,end:at[k].end});continue;}let e=k;while(e<n&&!at[e])e++;const lo=out.length?out[out.length-1].end:first,hi=e<n?at[e].start:last,step=(Math.max(hi,lo)-lo)/(e-k);for(let x=k;x<e;x++)out.push({text:T[x],start:lo+step*(x-k),end:lo+step*(x-k+1)});k=e-1;}
+ for(let k=1;k<out.length;k++){if(out[k].start<out[k-1].start)out[k].start=out[k-1].start;if(out[k].end<out[k].start)out[k].end=out[k].start;}
+ // lines: a sentence each, long sentences broken at a comma or after 8 words
+ const lines=[];let cur=[];const flush=()=>{if(cur.length){lines.push({id:'l'+(crypto.randomUUID?.()||Math.random().toString(36).slice(2)),asset:assetId,start:cur[0].start,end:Math.max(cur[cur.length-1].end,cur[0].start+.05),text:cur.map(w=>w.text).join(' '),words:cur});cur=[];}};
+ for(const w of out){cur.push(w);if(/[.!?…:]["')\]]?$/.test(w.text)||(cur.length>=5&&/[,;]$/.test(w.text))||cur.length>=8)flush();}flush();
+ return lines;
+}
+/* 0.21: sound on the timeline that has no transcript lines yet (a voice added after the first transcript was made:
+   it used to be skipped for good, so its captions never came) */
+function unheard(state){const t=state.transcript||[];if(t.some(l=>!l.asset))return[];return speechAssets(state).filter(a=>!t.some(l=>l.asset===a.id));}
+const speechAssets=state=>(state.assets||[]).filter(a=>(a.hasAudio&&state.clips.some(c=>c.asset===a.id))||(state.audioClips||[]).some(x=>x.role==='voice'&&!x.muted&&x.asset===a.id));
+async function transcribe(state,only){
+ const assets=only||(state.assets||[]).filter(a=>(a.hasAudio&&state.clips.some(c=>c.asset===a.id))||/* 0.21: a voiceover on an audio track carries captions too (an explainer has no speech on its pictures) */(state.audioClips||[]).some(x=>x.role==='voice'&&!x.muted&&x.asset===a.id));
  if(!assets.length)D.fail('There is no speech to transcribe: nothing on the timeline has sound.');
- const lines=[];for(const a of assets){if(!heard.has(a.id))heard.set(a.id,await native.transcribe(a.id,state.captionLanguage||{}));lines.push(...heard.get(a.id));}
+ const lines=[];for(const a of assets){if(a.script&&heardScript.get(a.id)!==a.script)heard.delete(a.id);if(!heard.has(a.id)){if(a.script){heardScript.set(a.id,a.script);const raw=await native.transcribe(a.id,{...(state.captionLanguage||{}),quality:'fast'});let fixed=raw;try{fixed=scriptLines(a.script,raw,a.id);}catch{}heard.set(a.id,fixed);}else heard.set(a.id,await native.transcribe(a.id,state.captionLanguage||{}));}lines.push(...heard.get(a.id));}
  if(!lines.length)D.fail('No speech was found in this video.');return lines;
 }
 const lucideHas=name=>{const set=window.lucide?.icons;if(!set)return D.ICONS.includes(name);const key=name.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join('');return !!set[key]||!!window.lucide.allNames?.includes(key)||D.ICONS.includes(name);};
@@ -64,14 +88,15 @@ const commands={
   const out={project_id:p.id},missing=[];let full=null;const whole=()=>full||(full=N().read(stateOf(p),p,'full'));
   for(const k of a.fields){const n=ALIAS[k]||k;if(k in r)out[k]=r[k];else if(n in r)out[n]=r[n];else if(n in whole())out[n]=whole()[n];else missing.push(k);}
   if(missing.length)out.unknown_fields={asked:missing,available:[...new Set([...Object.keys(r),...Object.keys(whole())])],also_understood:Object.keys(ALIAS)};return out;},
- _state(a){const p=project(a.project_id),s=stateOf(p);if(!s.clips.some(c=>c.asset!=='blank'))D.fail('This project has no footage yet.');if(a.time>D.duration(s)+.05)D.fail(`The video is only ${Math.round(D.duration(s)*100)/100} s long.`);return{state:{...s,transcript:linesFor(s)},name:p.name,speed:Number(s.speed)||1};},
+ _state(a){const p=project(a.project_id),s=stateOf(p);/* 0.21: any = media is enough (a montage project before build_timeline has an empty timeline) */if(!a.any&&!s.clips.some(c=>c.asset!=='blank'))D.fail('This project has no footage yet.');if(a.time>D.duration(s)+.05)D.fail(`The video is only ${Math.round(D.duration(s)*100)/100} s long.`);return{state:{...s,transcript:linesFor(s)},name:p.name,speed:Number(s.speed)||1};},
  async get_transcript(a){
   let p=project(a.project_id),s=stateOf(p),note;
-  if(!linesFor(s).length){
+  const more=unheard(s);
+  if(!linesFor(s).length||more.length){
    if(!a.generate)return{duration:Math.round(D.duration(s)*100)/100,lines:[],note:'This project has no transcript yet. Call get_transcript again with generate: true to transcribe it on this '+(window.native?.platform==='win32'?'PC':'Mac')+'.'};
-   const lines=await transcribe(s);
+   const fresh=s.transcript?.length?more:null,lines=await transcribe(s,fresh);
    // The assistant's own draft keeps the transcript (captions can then be switched on at once).
-   if(p.ai&&!s.transcript?.length){W().update(p.id,D.apply(s,x=>{x.transcript=lines;}).state,'Transcript added');p=project(p.id);s=stateOf(p);}
+   if(p.ai&&(!s.transcript?.length||fresh)){W().update(p.id,D.apply(s,x=>{x.transcript=fresh?[...(x.transcript||[]),...lines]:lines;}).state,'Transcript added');p=project(p.id);s=stateOf(p);}
   }
   const lines=D.transcript({...s,transcript:linesFor(s)});
   return{duration:Math.round(D.duration(s)*100)/100,lines,...(lines.length?{}:{note:'No speech falls inside the parts of the footage that are on the timeline.'})};
@@ -104,8 +129,11 @@ const commands={
  remove_element(a){return edit(a.project_id,'Title removed',s=>D.removeElement(s,a.element_id));},
  async set_captions(a){
   const p=project(a.project_id),s=stateOf(p);let lines=null;
-  if(a.enabled&&!s.transcript?.length)lines=await transcribe(s);
-  return edit(a.project_id,a.enabled===undefined?'Captions styled':a.enabled?'Captions turned on':'Captions turned off',x=>{if(lines)x.transcript=lines;return N().captions(x,a);});
+  /* 0.22: with no speech on the timeline yet (pictures first, voice later) the look and position are still saved and captions stay on;
+     they appear once a voice is added. Before, the whole call was refused and the style was lost. */
+  let add=false,noSpeechV22=null;try{if(a.enabled&&!s.transcript?.length)lines=await transcribe(s);else if(a.enabled){const more=unheard(s);if(more.length){lines=await transcribe(s,more);add=true;}}}catch(e){if(!/no speech|No speech/.test(String(e?.message)))throw e;noSpeechV22=String(e.message);}
+  const outV22=await edit(a.project_id,a.enabled===undefined?'Captions styled':a.enabled?'Captions turned on':'Captions turned off',x=>{if(lines)x.transcript=add?[...(x.transcript||[]),...lines]:lines;return N().captions(x,noSpeechV22?{...a,_noSpeech:true}:a);});
+  return noSpeechV22&&outV22&&typeof outV22==='object'?{...outV22,note:noSpeechV22+' The caption settings are saved and captions are on: they will show once a voice or footage with speech is added.'}:outV22;
  },
  async set_music(a){
   if(a.track===null)return edit(a.project_id,'Music removed',s=>D.setMusic(s,null));
@@ -127,7 +155,7 @@ const commands={
 const CHANGES={
  remove_ranges:(s,a)=>D.removeRanges(s,a.ranges),reorder_clips:(s,a)=>D.reorder(s,a.order),add_title:(s,a)=>D.addTitle(s,a),add_icon:(s,a)=>D.addIcon(s,a,lucideHas),
  remove_element:(s,a)=>D.removeElement(s,a.element_id),set_canvas:(s,a)=>D.setCanvas(s,a.shape,a.fit),set_captions:(s,a)=>N().captions(s,a),
- set_clip:(s,a)=>N().setClip(s,a),split_clip:(s,a)=>N().split(s,a.time),delete_clips:(s,a)=>N().deleteClips(s,a.clip_ids),insert_clip:(s,a)=>N().insertClip(s,a),
+ set_clip:(s,a)=>N().setClip(s,a),split_clip:(s,a)=>N().split(s,a.time,window.exportFpsV15?.(s,'Automatic')||30),delete_clips:(s,a)=>N().deleteClips(s,a.clip_ids),insert_clip:(s,a)=>N().insertClip(s,a),
  set_keyframes:(s,a)=>N().setKeyframes(s,a),clear_keyframes:(s,a)=>N().clearKeyframes(s,a.clip_id),add_text:(s,a)=>N().addText(s,a),update_elements:(s,a)=>N().updateElements(s,a.changes),
  add_audio_clip:(s,a)=>N().addAudioClip(s,a),set_audio_clip:(s,a)=>N().setAudioClip(s,a),cut_to_beats:(s,a)=>N().cutToBeats(s,a),
  add_effect:(s,a)=>N().addEffect(s,a),set_effect:(s,a)=>N().setEffect(s,a),add_mask:(s,a)=>N().addMask(s,a),set_mask:(s,a)=>N().setMask(s,a),fix_captions:(s,a)=>N().fixCaptions(s,a.replacements),
@@ -207,19 +235,33 @@ async function findSound(name,kind){
  if(hit){const asset=await native.soundUse(hit.id);return{...asset,libraryKind:soundKind(hit)};}
  D.fail(`There is no sound called "${name}"${kind?' among the '+(kind==='music'?'music':'sound effects'):''}. Use search_sounds (the person's own sounds and the built-in ones) to find it, then give its sound_id or its exact name.`);
 }
-const withSound=(a,item)=>s=>{if(!(s.assets||[]).some(x=>x.id===item.id)){const {libraryKind,mood,bpm,category,artist,...asset}=item;s.assets.push(D.clone(asset));}const {sound,sound_id,kind,...rest}=a;return N().addAudioClip(s,{...rest,asset_id:item.id,role:a.role||(item.libraryKind==='music'?'music':'sfx')});};
+const withSound=(a,item)=>s=>{if(!(s.assets||[]).some(x=>x.id===item.id)){const {libraryKind,mood,bpm,category,artist,shape,...asset}=item;s.assets.push(D.clone(asset));}const {sound,sound_id,kind,...rest}=a;return N().addAudioClip(s,{...rest,asset_id:item.id,role:a.role||(item.libraryKind==='music'?'music':'sfx')});};
 const soundFor=a=>a.sound_id?soundById(a.sound_id):a.sound?findSound(a.sound,a.kind):null;
 commands.list_sounds=async a=>{const kind=a.kind==='music'?'music':'sfx',t=String(a.query||'').toLowerCase(),list=await lib(kind);
  const hits=list.filter(x=>!t||[x.name,x.category,x.mood].some(v=>String(v||'').toLowerCase().includes(t)));
  return{kind,count:hits.length,sounds:hits.slice(0,a.limit||60).map(x=>({name:x.name,...(x.category?{category:x.category}:{}),...(x.mood?{mood:x.mood}:{}),...(x.bpm?{bpm:x.bpm}:{}),duration:Math.round((x.duration||0)*100)/100}))};};
 commands.add_audio_clip=async a=>{const item=await soundFor(a);if(!item)return edit(a.project_id,'Sound added',s=>N().addAudioClip(s,a));return edit(a.project_id,'Sound added',withSound(a,item));};
 commands.list_voices=async a=>{const t=String(a.language||'').toLowerCase(),list=await native.ttsVoicesV153();return{voices:list.filter(v=>!t||String(v.lang||'').toLowerCase().startsWith(t)).map(v=>({name:v.name,language:v.lang}))};};
+/* 0.24 voice-led editing (src/story-v23.js): one line spoken by a voice of this computer, the words of a file with their times, and a script's own
+   words laid on them. What was read is kept, so captions need no second pass. */
+window.voiceV24={
+ async pick(name){const list=await native.ttsVoicesV153(),v=name?list.find(x=>x.name.toLowerCase()===String(name).toLowerCase()):list.find(x=>/^en/i.test(x.lang))||list[0];if(!v)D.fail(name?`There is no voice called "${name}". Use list_voices.`:'This computer has no voices.');return v.name;},
+ // macOS now and then speaks a line several times too slowly the first time a voice is used; such a take is spoken again and the shorter one kept
+ async speak(text,voice,rate=180){const words=String(text).trim().split(/\s+/).length,odd=x=>(x.duration||0)>words*60/rate*2+2;let x=await native.ttsSpeakV153({text,voice,rate});for(let i=0;i<2&&odd(x);i++){const y=await native.ttsSpeakV153({text,voice,rate});if((y.duration||1e9)<(x.duration||0))x=y;}return x;},
+ async read(state,asset,script){const id=asset.id;if(script){heardScript.set(id,script);}else if(heard.has(id))return heard.get(id);const raw=await native.transcribe(id,{...(state.captionLanguage||{}),...(script?{quality:'fast'}:{})}),ls=script?scriptLines(script,raw,id):raw;heard.set(id,ls);return ls;},
+ align:scriptLines,keep(id,lines,script){if(script)heardScript.set(id,script);heard.set(id,lines);},
+ words:lines=>lines.flatMap(l=>{const raw=String(l.text||'').trim().split(/\s+/).filter(Boolean);return l.words?.length===raw.length?l.words:raw.map((text,i)=>({text,start:l.start+(l.end-l.start)*i/raw.length,end:l.start+(l.end-l.start)*(i+1)/raw.length}));})
+};
 commands.add_voiceover=async a=>{
  const text=String(a.text||'').trim();if(!text)D.fail('Give the words to say.');const list=await native.ttsVoicesV153();
  const voice=a.voice?list.find(v=>v.name.toLowerCase()===String(a.voice).toLowerCase()):list.find(v=>/^en/i.test(v.lang))||list[0];
  if(!voice)D.fail(`There is no voice called "${a.voice}". Use list_voices.`);
- const asset=await native.ttsSpeakV153({text,voice:voice.name,rate:a.words_per_minute||180});
- return edit(a.project_id,'Voiceover added',s=>{if(!s.assets.some(x=>x.id===asset.id))s.assets.push({...asset});return{voice:voice.name,...N().addAudioClip(s,{asset_id:asset.id,start:a.start||0,role:'voice',volume:a.volume})};});
+ const asset=await window.voiceV24.speak(text,voice.name,a.words_per_minute||180);
+ /* 0.21: where the voice cannot be placed yet (an empty or short timeline) its sentences are timed right away, so the
+    pictures can be cut to them; the result is kept, so captions need no second pass */
+ heardScript.set(asset.id,text.slice(0,20000));let timed=null;{const st0=stateOf(project(a.project_id)),empty=!(st0.clips||[]).some(c=>c.asset!=='blank')||D.duration(st0)-(a.start||0)*(Number(st0.speed)||1)<.3;
+  if(empty){try{const raw=await native.transcribe(asset.id,{...(st0.captionLanguage||{}),quality:'fast'});const ls=scriptLines(text,raw,asset.id);heard.set(asset.id,ls);timed=ls.map(l=>[Math.round(l.start*100)/100,Math.round(l.end*100)/100,l.text]);}catch{}}}
+ return edit(a.project_id,'Voiceover added',s=>{if(!s.assets.some(x=>x.id===asset.id))s.assets.push({...asset,script:text.slice(0,20000)});/* 0.21: a project with nothing on its timeline yet keeps the voice in its media, with its length, so the pictures can be timed to it first */if(!(s.clips||[]).some(c=>c.asset!=='blank')||D.duration(s)-(a.start||0)*(Number(s.speed)||1)<.3){const len=Math.round((asset.duration||0)*100)/100;return{voice:voice.name,voice_seconds:len,asset_id:asset.id,placed:false,note:`The timeline is ${(s.clips||[]).some(c=>c.asset!=='blank')?'too short':'empty'}, so the voice waits in the project media. Build the timeline to at least ${Math.ceil(((a.start||0)+len)*10)/10} s (build_timeline), then add_audio_clip with this asset_id, role voice and start ${a.start||0}.`,...(timed?{sentences_columns:'start, end (seconds in the voice), text',sentences:timed}:{})};}const r=N().addAudioClip(s,{asset_id:asset.id,start:a.start||0,role:'voice',volume:a.volume}),len=Math.round((asset.duration||0)*100)/100,heard=Math.round(((r.end??0)-(r.start??0))*100)/100;/* 0.21: say so when the video is shorter than the voice (the voice is cut at the video end) */return{voice:voice.name,voice_seconds:len,...r,...(len&&heard<len-.05?{cut_short:`The voice is ${len} s but the video ends at ${r.end} s, so only ${heard} s is heard. Make the video at least ${Math.ceil(((a.start||0)+len)*10)/10} s long, then set_audio_clip with end ${Math.round(((a.start||0)+len)*100)/100}.`}:{})};});
 };
 // 0.19: a video read before 0.19 can have its width and height the wrong way round (a rotation flag newer ffmpeg
 // prints differently was missed), which put focus_x / focus_y and the empty-frame check out. The size a video really
@@ -258,7 +300,7 @@ commands.apply_edits=async a=>{
 });};
 commands.undo_last_edit=a=>{if(a.whole_pass)return undoPassV161(a.project_id);const p=project(a.project_id),h=W().history?.(p.id)||[];if(!h.length)D.fail('There is nothing to undo in this project.');W().restore(p.id);const s=stateOf(project(p.id));return{project_id:p.id,undone:h[0].label||'the last edit',steps_left:h.length-1,duration:Math.round(D.duration(s)*100)/100};};
 // Beats of a sound in the project: music from set_music (no audio_id) or a sound on an audio track.
-commands.find_beats=async a=>{const p=project(a.project_id),st=stateOf(p),src=a.audio_id?{type:'audioClip',id:a.audio_id}:{type:'music'};
+commands.find_beats=async a=>{const p=project(a.project_id),st=stateOf(p);/* 0.21: music added with add_sound is a sound on an audio track; with no project music, the longest music-role sound is meant */if(!a.audio_id&&!st.music){const m=(st.audioClips||[]).filter(x=>x.role==='music').sort((x,y)=>(y.end-y.start)-(x.end-x.start))[0];if(m)a={...a,audio_id:m.id};}const src=a.audio_id?{type:'audioClip',id:a.audio_id}:{type:'music'};
  const asset=src.type==='music'?st.music?.asset:(st.audioClips||[]).find(x=>x.id===a.audio_id)?.asset;if(!asset)D.fail(a.audio_id?`There is no sound with id "${a.audio_id}". get_project with detail "full" lists them.`:'This project has no music. Give audio_id of a sound on an audio track, or add music first.');
  const found=await native.beats(asset);const out=edit(a.project_id,'Beats found',x=>N().setBeats(x,src,found));const line=N().beatLine(stateOf(project(p.id))),sp=Number(st.speed)||1;
  return{...out,first_beats:line.slice(0,16).map(b=>Math.round(b.t/sp*1000)/1000),downbeats:line.filter(b=>b.down).slice(0,8).map(b=>Math.round(b.t/sp*1000)/1000)};};
@@ -269,7 +311,10 @@ commands.find_best_section=async a=>{const p=project(a.project_id),st=stateOf(p)
  const out={sections:found.map(f=>({seconds:f.seconds,start:r(f.start),end:r(f.end),reason:f.reason,alternates:(f.alternates||[]).map(x=>({start:r(x.start),end:r(x.end),reason:x.reason}))})),note:'Times are in the song file.'};
  if(a.use){const f=found[0];const res=edit(p.id,'Music starts at its best part',s=>{if(a.audio_id){const x=(s.audioClips||[]).find(y=>y.id===a.audio_id);x.sourceIn=f.start;}else{s.music={...s.music,offset:f.start};}return{starts_at:r(f.start)};});return{...out,...res};}
  return out;};
-commands.check_project=async a=>{const p=project(a.project_id),s=stateOf(p),moved=(s.clips||[]).filter(c=>c.asset!=='blank'&&(c.transform||c.keyframes)).map(c=>c.id),turned=await turnedV19(s,moved);
+commands.check_project=async a=>goneV22(a,await checkV22(a));
+/* 0.22: files the project uses that are not there now (a drive that is not connected), found before an export instead of by it */
+async function goneV22(a,r){try{if(!r||!Array.isArray(r.problems))return r;const s=stateOf(project(a.project_id)),ids=[...new Set([...(s.clips||[]),...(s.overlays||[]),...(s.audioClips||[]).filter(t=>!t.muted),s.music,s.voiceover].map(x=>x?.asset).filter(x=>x&&x!=='blank'))];if(!ids.length)return r;const st=await window.native.mediaStatus(ids),gone=ids.filter(id=>st[id]&&st[id]!=='ok');if(!gone.length)return r;const name=id=>(s.assets||[]).find(x=>x.id===id)?.name||'a file';const add=gone.map(id=>({severity:'error',problem:'“'+name(id)+'” can’t be found. Connect its drive, or relink it in Media.',id}));return {...r,ok:false,problems:[...add,...r.problems]};}catch{return r;}}
+const checkV22=async a=>{const p=project(a.project_id),s=stateOf(p),moved=(s.clips||[]).filter(c=>c.asset!=='blank'&&(c.transform||c.keyframes)).map(c=>c.id),turned=await turnedV19(s,moved);
  if(!turned.size)return N().problems(s,a.platform);const x=D.clone(s);uprightV19(x,turned);return N().problems(x,a.platform);};
 // 0.15.5 (A2) notes on the timeline
 commands.get_notes=a=>{const p=project(a.project_id);return{notes:N().notes(stateOf(p))};};
@@ -341,7 +386,7 @@ commands.get_selection=()=>{const id=W().active();if(!id||!E())return{open_proje
 const doneV161=new Map();
 window.visorCommands={run:async(name,args={})=>{try{if(!Object.hasOwn(commands,name))throw Error('Unknown command: '+name);
  const rid=typeof args.request_id==='string'&&args.request_id?name+'|'+args.request_id:null;if(rid&&doneV161.has(rid))return{ok:true,result:{...doneV161.get(rid),repeated:true}};
- const a={...args};delete a.request_id;/* 0.20: preview runs the edit without keeping it; an edit gets a visual check */const WF=window.wishWorkflowV20,dry=a.preview===true;delete a.preview;if(dry&&WF){const result=await WF.preview(name,a,()=>commands[name](a));return{ok:true,result};}const pid=typeof a.project_id==='string'?a.project_id:null,pb=WF&&pid?WF.problemsOf(pid):null;let result=await commands[name](a);if(WF&&pid&&result&&typeof result==='object'&&!Array.isArray(result)&&Array.isArray(result.changed)&&result.changed.length){const vc=WF.visualCheck(pid,pb);if(vc)result={...result,visual_check:vc};}if(rid){doneV161.set(rid,result);if(doneV161.size>200)doneV161.delete(doneV161.keys().next().value);}return{ok:true,result};}catch(e){return{ok:false,error:plain(e)};}},names:()=>Object.keys(commands).filter(n=>n[0]!=='_')};
+ const a={...args};delete a.request_id;/* 0.20: preview runs the edit without keeping it; an edit gets a visual check */const WF=window.wishWorkflowV20,dry=a.preview===true;delete a.preview;/* 0.21: add_sound_effects has its own preview, which lists every sound and where it goes */if(dry&&name==='add_sound_effects'){return{ok:true,result:await commands[name]({...a,preview:true})};}if(dry&&WF){const result=await WF.preview(name,a,()=>commands[name](a));return{ok:true,result};}const pid=typeof a.project_id==='string'?a.project_id:null,pb=WF&&pid?WF.problemsOf(pid):null;let result=await commands[name](a);if(WF&&pid&&result&&typeof result==='object'&&!Array.isArray(result)&&Array.isArray(result.changed)&&result.changed.length){const vc=WF.visualCheck(pid,pb);if(vc)result={...result,visual_check:vc};}if(rid){doneV161.set(rid,result);if(doneV161.size>200)doneV161.delete(doneV161.keys().next().value);}return{ok:true,result};}catch(e){return{ok:false,error:plain(e)};}},names:()=>Object.keys(commands).filter(n=>n[0]!=='_')};
 
 // ---------------------------------------------------------------- render queue
 // One render at a time, in the background. A job holds its own copy of the project as it was when queued.
@@ -481,13 +526,21 @@ async function connectorSettings(message){
 const TARGET_STATE_V13={'connected':['Connected','ok'],'not set up':['Not added',''],'not found':['Not installed','off'],'app moved':['Set up for a moved copy: add it again','warn'],'other copy':['Set up for another copy of Video Catter','warn'],'old address':['Set up with an old address: copy the HTTP setup again','warn'],'old name':['Added under the old name: press Fix','warn']};
 const REMOVED_V13={claude:'Quit Claude completely and open it again to finish.','claude-code':'Sessions that are already open keep it until they end.',antigravity:'Press Refresh under MCP Servers in Antigravity, or restart it.',codex:'Restart Codex to finish.'};
 const added=t=>!['not set up','not found'].includes(t.state);
+// 0.21, Dev build: "Connected" only says Claude Code can reach this app. Re-edit also needs its own sign-in, so the tile says when that is missing.
+async function signInV21(targets,tiles,fail){
+ if(!targets.some(t=>t.id==='claude-code'&&t.state==='connected'))return;
+ let st=null;try{st=await native.localAi?.('available')?await native.localAi('status'):null;}catch{}
+ if(!st?.cli||st.signedIn)return;const b=tiles.querySelector('[data-v21-app="claude-code"] button'),s=tiles.querySelector('[data-v21-app="claude-code"] .v19-st');if(!b||!s)return;
+ s.outerHTML=stV19(false,'Connected, not signed in');b.textContent='Sign in';b.onclick=()=>native.localAi('signIn').then(()=>connectorSettings('The sign-in command is copied. Paste it in Terminal, press Enter and finish in the browser.')).catch(fail);
+}
 async function targetsV13(fail){
  const list=$('#v13-targets'),tiles=$('#v13-tiles');if(!list&&!tiles)return;let targets;
  try{targets=await native.connectorTargets();}catch(e){const m='<p class="v19-sub">'+esc(plain(e))+'</p>';if(list)list.innerHTML=m;if(tiles)tiles.innerHTML=m;return;}
  const install=b=>{const t=targets.find(x=>x.id===b.dataset.v13Add);b.disabled=true;native.connectorInstall(t.id).then(r=>connectorSettings('Added to '+t.name+'. '+r.restart+(r.backup?' Your previous '+t.name+' settings were saved next to the file.':''))).catch(e=>{b.disabled=false;if(/not found on this Mac/.test(plain(e))){const m=$('#v13-man-'+t.id);if(m)m.hidden=false;}fail(e);});};
  if(tiles){
   tiles.innerHTML=targets.map(t=>{const [label]=TARGET_STATE_V13[t.state]||[t.state];const ok=t.state==='connected';
-   return '<div class="v19-app"><span class="v19-app-name">'+esc(t.name)+'</span><div class="v19-app-foot">'+stV19(ok,label)+(ok?'<button type="button" class="v-button v19-s" data-v13-go>Manage</button>':'<button type="button" class="v-button v19-s" data-v13-add="'+esc(t.id)+'">Add</button>')+'</div></div>';}).join('');
+   return '<div class="v19-app" data-v21-app="'+esc(t.id)+'"><span class="v19-app-name">'+esc(t.name)+'</span><div class="v19-app-foot">'+stV19(ok,label)+(ok?'<button type="button" class="v-button v19-s" data-v13-go>Manage</button>':'<button type="button" class="v-button v19-s" data-v13-add="'+esc(t.id)+'">'+(added(t)?'Fix':'Add')+'</button>')+'</div></div>';}).join('');
+   signInV21(targets,tiles,fail);
   tiles.querySelectorAll('[data-v13-go]').forEach(b=>b.onclick=()=>window.openSettingsV17?.('assistant'));
   tiles.querySelectorAll('[data-v13-add]').forEach(b=>b.onclick=()=>install(b));
  }
@@ -512,5 +565,5 @@ window.connectorSettingsV13=connectorSettings;
 native.onFolderNeeded?.(()=>{if(document.querySelector('#v161-folder'))return;const bar=document.createElement('div');bar.id='v161-folder';bar.className='v161-pass';bar.setAttribute('role','status');
  bar.innerHTML='<span>Your assistant wants to use your videos. Allow the folder they are in.</span><button type="button" class="v-button primary" data-a="allow">Allow a folder…</button><button type="button" class="v-button quiet" data-a="close" aria-label="Close">Not now</button>';
  bar.onclick=ev=>{const a=ev.target.closest('[data-a]')?.dataset.a;if(a==='allow')native.connectorAddFolder().then(r=>{if(r)bar.remove();}).catch(e=>S().notice?.(plain(e)));if(a==='close')bar.remove();};(document.querySelector('#visor-app')||document.body).append(bar);});
-window.cmdV17={commands,edit,project,stateOf};
+window.cmdV17={commands,changes:CHANGES,edit,project,stateOf,textBox:(s,e)=>textBoxV19(s,e)};
 })();

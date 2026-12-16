@@ -8,7 +8,7 @@ const { createMemory } = require('../src/engines/editing-memory.cjs');
   assert.ok(M.nudge(), 'an edit before the memory was read gets a reminder');
   assert.strictEqual(M.nudge(), null, 'only one reminder at a time');
   const first = M.read({});
-  assert.ok(first.rules.length >= 10 && first.vibes.length === 7 && first.vibes[0].recipe);
+  assert.ok(first.rules.length >= 10 && first.vibes.length === 9 && first.craft_guidelines.length >= 10 && first.tool_notes.length >= 8 && M.read({ vibe: 'travel' }).vibes.find(v => v.id === 'travel').recipe.pacing);
   assert.strictEqual(M.read({ vibe: 'Hype' }).vibes.filter(v => v.recipe).length, 1);
   assert.throws(() => M.read({ vibe: 'nope' }), /no vibe/);
   const a = M.addLesson({ rule: 'Use the person\'s own music pack before built-in tracks', what_happened: 'used app sounds' });

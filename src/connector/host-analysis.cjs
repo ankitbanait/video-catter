@@ -7,7 +7,7 @@
    handlers: tool name -> async (args, context, editor, {assets, allowed}) => data */
 const fsp = require('node:fs/promises'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), { spawn } = require('node:child_process');
 const A = require('../engines/analysis-v20.cjs'), B = require('../engines/beats.cjs');
-const VERSION = 3, MAX_SECONDS = 600;
+const VERSION = 4, MAX_SECONDS = 1800;
 const r2 = x => Math.round(x * 100) / 100;
 const fail = m => { throw Object.assign(Error(m), { plain: true }); };
 
@@ -54,13 +54,13 @@ module.exports = deps => {
     return { duration, video: /Stream #[^\n]*Video:/.test(err) && !/Video: (mjpeg|png)[^\n]*attached pic/.test(err), audio: /Stream #[^\n]*Audio:/.test(err) };
   }
   // The project's state from the editor window (the same call get_frames uses).
-  async function projectState(editor, project_id) { return editor('_state', { project_id, time: 0 }); }
+  async function projectState(editor, project_id, any) { return editor('_state', { project_id, time: 0, any: !!any }); }
   const assetPath = id => { try { return deps.asset(id).path; } catch { return null; } };
   // A source file from asset_id, clip_id or file. Returns {file, asset, clip, offset (timeline seconds of the clip start)}.
   async function source(args, context, editor, allowed) {
     if (args.file) return { file: await allowed(args.file, context.folders, 'media file') };
     if (!args.project_id) fail('Give project_id with asset_id or clip_id, or a file.');
-    const { state } = await projectState(editor, args.project_id), sp = Number(state.speed) || 1;
+    const { state } = await projectState(editor, args.project_id, !args.clip_id), sp = Number(state.speed) || 1;
     if (args.clip_id) {
       let at = 0; for (const c of state.clips || []) { if (c.id === args.clip_id) { const f = assetPath(c.asset); if (!f) fail('The media of that clip is missing.'); return { file: f, clip: c, offset: at, speed: sp, state }; } at += (c.end - c.start) / sp; }
       fail(`There is no clip with id "${args.clip_id}". Clip ids are in get_project.`);
@@ -155,6 +155,30 @@ module.exports = deps => {
     return { text: `${cells.length} frames of the source file "${path.basename(src.file)}" (not the edited timeline) at ${cells.map(c => c.t).join(', ')} s, left to right, top to bottom. The file is ${r2(i.duration)} s long.${all > times.length ? ` ${all - times.length} more were left out (24 at most).` : ''}${outside.length ? ' Past the end and left out: ' + outside.join(', ') + ' s.' : ''}`, image: { data: image.toString('base64'), mimeType: 'image/jpeg' } };
   }
 
+  // ---------------------------------------------------------------- get_folder_frames
+  /* 0.21: one picture per file of a folder of footage, on one sheet, so shots can be chosen (and files to leave out can
+     be seen) before anything is imported. Only folders the person allowed are read. */
+  async function getFolderFrames(args, context, editor, { allowed }) {
+    const folder = await allowed(args.folder, context.folders || [], 'folder');
+    const want = args.kind || 'video', VID = /\.(mp4|mov|m4v|webm|mkv|avi)$/i, IMG = /\.(jpe?g|png|webp|heic)$/i;
+    let names = (await fsp.readdir(folder, { withFileTypes: true })).filter(e => e.isFile() && !e.name.startsWith('.') && (want === 'image' ? IMG.test(e.name) : want === 'all' ? VID.test(e.name) || IMG.test(e.name) : VID.test(e.name))).map(e => e.name).sort();
+    const total = names.length, offset = Math.max(0, Math.floor(args.offset || 0)), limit = Math.max(1, Math.min(48, Math.floor(args.limit || 48)));
+    names = names.slice(offset, offset + limit); if (!names.length) fail(total ? 'There are only ' + total + ' files of that kind in the folder.' : 'There is no ' + (want === 'all' ? 'video or picture' : want) + ' in that folder.');
+    const cell = names.length <= 12 ? 300 : names.length <= 24 ? 240 : 190, sharp = require('sharp'); sharp.cache(false); const cells = [], rows = [];
+    for (const [k, name] of names.entries()) {
+      const file = path.join(folder, name), n = offset + k;
+      try {
+        let dur = null, at = 0; if (VID.test(name)) { const i = await info(file); dur = i.duration; at = Math.max(0, Math.min(dur * 0.4, dur - 0.1)); }
+        const { out } = await exec(ffmpeg, ['-v', 'error', ...(dur != null ? ['-ss', String(at)] : []), '-i', file, '-frames:v', '1', '-an', '-vf', `scale=${cell}:${cell}:force_original_aspect_ratio=decrease`, '-f', 'image2pipe', '-c:v', 'png', 'pipe:1']);
+        if (!out.length) { rows.push([n, name, dur == null ? null : r2(dur), 'unreadable']); continue; }
+        const m = await sharp(out).metadata(); cells.push({ buf: out, w: m.width, h: m.height, n }); rows.push([n, name, dur == null ? null : r2(dur)]);
+      } catch { rows.push([n, name, null, 'unreadable']); }
+    }
+    if (!cells.length) fail('No picture could be read from those files.');
+    const image = await sheet(cells, c => '#' + c.n);
+    return { text: JSON.stringify({ folder, total, shown: cells.length, columns: 'number, name, seconds', files: rows, ...(offset + limit < total ? { more: 'Call again with offset ' + (offset + limit) + '.' } : {}), note: 'One frame per file (videos: 40 percent in), labelled with the number in this list. Use get_source_frames with file for more frames of one clip.' }), image: { data: image.toString('base64'), mimeType: 'image/jpeg' } };
+  }
+
   // ---------------------------------------------------------------- find_people
   async function peopleOf(file) {
     return cached(file, 'people', async key => {
@@ -166,7 +190,7 @@ module.exports = deps => {
     });
   }
   async function findPeople(args, context, editor) {
-    const { state, name } = await projectState(editor, args.project_id), sp = Number(state.speed) || 1;
+    const { state, name } = await projectState(editor, args.project_id, true), sp = Number(state.speed) || 1;
     const videos = (state.assets || []).filter(a => a.kind === 'video').slice(0, 40), sightings = [], notes = [];
     if (!videos.length) fail('The project has no video files.');
     for (const a of videos) {
@@ -213,14 +237,15 @@ module.exports = deps => {
       const beat = B.analyse(samples), curve = A.energyCurve(B.energy(samples), 0.1, 1), spec = A.spectrum(samples, B.RATE);
       let loud = { integrated: null, true_peak: null, range: null }; try { loud = await ebur(file); } catch {}
       const secs = A.sections(curve, { beats: beat.downbeats || [] }), tags = A.moodTags({ bpm: beat.bpm, curve, mode: spec.mode, centroid: spec.centroid, lufs: loud.integrated });
-      return { duration: r2(duration), bpm: beat.bpm || null, beats: (beat.beats || []).length, key: spec.key, key_confidence: spec.confidence, brightness_hz: spec.centroid, lufs: loud.integrated, true_peak: loud.true_peak, loudness_range: loud.range, energy: A.energyWord(A.energyScore({ lufs: loud.integrated, bpm: beat.bpm, centroid: spec.centroid, curve })), energy_score: A.energyScore({ lufs: loud.integrated, bpm: beat.bpm, centroid: spec.centroid, curve }), energy_per_second: curve, sections: secs, tags };
+      let shape = null; if (duration <= 20) { try { shape = require('../engines/sound-library.cjs').shape(samples, B.RATE); } catch {} }
+      return { shape, duration: r2(duration), bpm: beat.bpm || null, beats: (beat.beats || []).length, key: spec.key, key_confidence: spec.confidence, brightness_hz: spec.centroid, lufs: loud.integrated, true_peak: loud.true_peak, loudness_range: loud.range, energy: A.energyWord(A.energyScore({ lufs: loud.integrated, bpm: beat.bpm, centroid: spec.centroid, curve })), energy_score: A.energyScore({ lufs: loud.integrated, bpm: beat.bpm, centroid: spec.centroid, curve }), energy_per_second: curve, sections: secs, tags };
     });
   }
   const summary = s => ({ bpm: s.bpm, energy: s.energy, tags: s.tags, lufs: s.lufs, key: s.key });
   async function soundFile(args, editor) {
     if (args.sound_id) { const f = await deps.soundFile?.(args.sound_id); if (!f) fail('There is no sound with that sound_id. Use search_sounds.'); return { file: f }; }
     if (!args.project_id) fail('Give sound_id, or project_id with audio_id or asset_id.');
-    const { state } = await projectState(editor, args.project_id);
+    const { state } = await projectState(editor, args.project_id, true);
     if (args.audio_id) {
       const t = (state.audioClips || []).find(x => x.id === args.audio_id) || (state.music && args.audio_id === 'music' ? state.music : null);
       if (!t) fail(`There is no audio clip with id "${args.audio_id}". Audio ids are in get_project (audio_clips).`);
@@ -234,6 +259,7 @@ module.exports = deps => {
     const curve = s.energy_per_second, long = curve.length > 120;
     const out = {
       file: path.basename(file), seconds: s.duration, tempo_bpm: s.bpm, key: s.key || 'not clear', ...(s.key ? { key_confidence: s.key_confidence } : {}),
+      ...(s.shape ? { shape: { starts_at: s.shape.startAt, arrives_at: s.shape.arriveAt, peak_at: s.shape.peakAt, place_by: s.shape.anchor, place_at: s.shape.anchorAt, attack_ms: s.shape.attackMs, decay_ms: s.shape.decayMs, peak_db: s.shape.peakDb, brightness_hz: s.shape.brightnessHz, feel: s.shape.feel.join(', '), note: 'place_at is the moment of the sound that should land on the picture (add_sound with align_hit does this).' } } : {}),
       loudness_lufs: s.lufs, true_peak_dbtp: s.true_peak, loudness_range_lu: s.loudness_range, energy: s.energy, energy_score: s.energy_score, brightness_hz: s.brightness_hz, tags: s.tags, sections: s.sections,
       energy_per_second: long ? undefined : curve, ...(long ? { energy_every_2_seconds: curve.filter((_, i) => i % 2 === 0) } : {}),
       ...(clip ? { used_part: { source_in: r2(clip.sourceIn || 0), seconds: r2((clip.end - clip.start)) } } : {}),
@@ -251,10 +277,14 @@ module.exports = deps => {
     loadIndex();
     const { bpm_min, bpm_max, energy, mood, ...rest } = args, filtered = bpm_min != null || bpm_max != null || energy || mood;
     const want = Math.min(50, args.limit || 20), r = await editor('search_sounds', { ...rest, limit: filtered ? 50 : want });
+    /* 0.21: a pack's own catalogue words decide energy and mood where there are any (measured loudness cannot: every
+       mastered track is loud, so calm ambient music read as "high"); the measurement is used for sounds without a catalogue */
+    const LOW = /\b(calm|chill|ambient|soft|relax\w*|peaceful|gentle|dreamy|minimal|meditat\w*|sleep|lofi|mellow|warm|tender|quiet|slow)\b/, HIGH = /\b(energetic|upbeat|driving|action|powerful|intense|hype|sport\w*|epic|aggressive|party|workout|fast|punchy|festival|dance)\b/;
+    const byWords = x => { const v = x.vibes; if (!v) return null; const hi = HIGH.test(v), lo = LOW.test(v); return { energy: hi && !lo ? 'high' : lo && !hi ? 'low' : 'medium', tags: v.split(' ') }; };
     const fits = s => s && (bpm_min == null || (s.bpm && s.bpm >= bpm_min)) && (bpm_max == null || (s.bpm && s.bpm <= bpm_max)) && (!energy || s.energy === energy) && (!mood || (s.tags || []).includes(mood));
     let budget = filtered ? 8 : 3, analysed = 0, unknown = 0; const started = Date.now(), out = [];
     for (const x of r.sounds || []) {
-      let s = soundIndex.get(x.sound_id);
+      let s = soundIndex.get(x.sound_id); const cw = byWords(x); if (cw) s = { ...(s || {}), ...cw, bpm: (s && s.bpm) || x.bpm || null };
       // analyse on demand: a handful per call, music first, and never more than about 12 s in all
       if (!s && budget > 0 && Date.now() - started < 12000 && (filtered || x.kind === 'music' || x.seconds >= 8)) {
         budget--; try { const f = await deps.soundFile?.(x.sound_id); if (f) { s = summary(await queue(() => soundOf(f))); soundIndex.set(x.sound_id, s); analysed++; } } catch {}
@@ -268,7 +298,7 @@ module.exports = deps => {
     const notes = [r.note].filter(Boolean);
     if (filtered && unknown) notes.push(unknown + ' matching sounds are not analysed yet, so the filters could not check them. Ask again to analyse a few more, or use describe_sound.');
     if (!filtered && (r.sounds || []).some(x => !soundIndex.has(x.sound_id))) notes.push('Sounds without tags are not analysed yet; describe_sound analyses one.');
-    return { sounds: out, ...(notes.length ? { notes } : {}) };
+    return { sounds: out, ...(r.online ? { online: r.online } : {}), ...(r.online_note ? { online_note: r.online_note } : {}), ...(notes.length ? { notes } : {}) };
   }
 
   // ---------------------------------------------------------------- the final mix
@@ -316,11 +346,15 @@ module.exports = deps => {
     if (state.music?.asset) await place(state.music.asset, state.music.sourceIn || 0, duration, (state.music.start || 0) / sp, db((state.audio?.music ?? 20) * (state.music.volume ?? 100) / 100), 'music ' + (state.music.name || ''), 'music');
     if (state.voiceover?.asset) await place(state.voiceover.asset, state.voiceover.sourceIn || 0, duration, (state.voiceover.start || 0) / sp, 0, 'voiceover', 'speech');
     const clash = A.clashes(sources, duration);
+    // 0.22: how busy the sound effects are, and the longest stretch without one (a hole is over 5 s in a short video)
+    let fx = null; { const ts = (state.audioClips || []).filter(t => !t.muted && t.role !== 'music' && t.role !== 'voice').map(t => (t.start || 0) / sp).sort((a, b) => a - b);
+      if (ts.length && duration > 0) { let gap = [0, ts[0]]; for (let i = 0; i < ts.length; i++) { const to = i + 1 < ts.length ? ts[i + 1] : duration; if (to - ts[i] > gap[1] - gap[0]) gap = [ts[i], to]; } const per = r2(ts.length / duration * 10);
+        fx = { count: ts.length, per_10_seconds: per, first_at: r2(ts[0]), longest_gap: [r2(gap[0]), r2(gap[1])], note: per > 9 ? 'Busy: over 9 effects per 10 s under voice or music tires the ear.' : gap[1] - gap[0] > 5 && duration <= 90 ? 'There is a stretch of ' + r2(gap[1] - gap[0]) + ' s with no effect.' : 'Effect density is in the usual range (3 to 9 per 10 s with voice or music).' }; } }
     const verdict = loud.integrated == null ? 'The mix is silent.' : Math.abs(loud.integrated - target) <= 1 ? 'Loudness is on target.' : loud.integrated < target ? 'The mix is ' + Math.round((target - loud.integrated) * 10) / 10 + ' LU quieter than the target: raise it.' : 'The mix is ' + Math.round((loud.integrated - target) * 10) / 10 + ' LU louder than the target: platforms will turn it down.';
     return {
       project: name, seconds: r2(duration), integrated_lufs: loud.integrated, target_lufs: target, true_peak_dbtp: loud.true_peak, loudness_range_lu: loud.range, verdict,
       loudness_every_half_second: loud.short_term.map(([t, v]) => v), clipping: clips.slice(0, 30), true_peak_risk: loud.true_peak != null && loud.true_peak > -1 ? 'The true peak is above -1 dBTP; it may distort after upload.' : undefined,
-      silent_gaps: gaps.slice(0, 40), clashes: clash.slice(0, 40), sources_checked: sources.length,
+      silent_gaps: gaps.slice(0, 40), clashes: clash.slice(0, 40), sources_checked: sources.length, ...(fx ? { effects: fx } : {}),
       how: 'The mix is rendered as audio with the export settings. loudness_every_half_second is momentary LUFS (0.4 s window) from 0 s, null where silent. Clashes compare each sound placed on its own at its volume, so music lowered under voice (ducking) and level balancing are not included there; music only counts when it is within 6 dB of the speech. Clip sound counts as speech only where the transcript has words' + (lines.length ? '.' : ' (this project has no transcript yet: get_transcript with generate true).'),
       ...(clash.length > 40 ? { more_clashes: clash.length - 40 } : {})
     };
@@ -336,6 +370,11 @@ module.exports = deps => {
     if (firstCut != null && firstCut < 0.5) motion = 99; // a cut inside the first half second changes the whole picture
     else if (fa && fa.kind === 'video') { const f = assetPath(fa.id); if (f) { const fr = await greyFrames(f, 20, { start: first.start, seconds: Math.min(0.5 * sp, first.end - first.start) + 0.05 }); const s = A.pictureSeries(fr, SW, SH, 20); motion = s.motion.length > 1 ? A.median(s.motion.slice(1)) : 0; } }
     else if (fa && fa.kind === 'image') motion = 0;
+    /* 0.21: an effect that moves the picture in the first half second (a punch-in, a zoom, a shake) is motion too, and so are
+       position keyframes on the first clip; the footage alone used to be measured, so an opening on a still always failed */
+    let moved = null; { const fx = (state.zooms || []).find(z => (+z.start || 0) / sp < 0.45 && (+z.end || 0) / sp > 0.05); const kf = first && Object.values(first.keyframes || {}).some(k => k && k.length > 1);
+      if (fx) moved = String(fx.mode === 'fx' ? fx.fx : fx.mode || 'zoom'); else if (kf) moved = 'keyframes';
+      if (moved && motion != null && motion < 4) motion = /slow/i.test(moved) ? Math.max(motion, 3) : Math.max(motion, 5); }
     // text: text layers, and captions when they are on
     const texts = []; for (const e of state.elements || []) { const anim = e.animation && e.animation !== 'none' ? 0.5 / Math.max(0.25, +e.animationSpeed || 1) : 0, st = ((+e.start || 0) / sp) + anim, en = (+e.end || 0) / sp, words = String(e.text || e.title || e.label || '').trim(); if (st <= 2 && en - st >= 0.8 && words) texts.push({ at: st, words }); }
     if (state.captions) { let at = 0; for (const c of clips) { for (const l of state.transcript || []) { if (l.asset && l.asset !== c.asset) continue; if (!(l.end > c.start && l.start < c.end) || !String(l.text || '').trim()) continue; const st = at + Math.max(0, l.start - c.start) / sp; if (st <= 2) texts.push({ at: st, words: 'caption: ' + String(l.text).trim() }); } at += (c.end - c.start) / sp; if (at > 2) break; } }
@@ -343,7 +382,7 @@ module.exports = deps => {
     const textAt = texts.length ? texts[0].at : null;
     // sound in the first second of the mix
     let soundDb = null; try { const f = await mixOf(state), x = await levelsOf(f, { seconds: 1 }); let p = 0; for (const v of x) p = Math.max(p, Math.abs(v)); soundDb = 20 * Math.log10(Math.max(1e-6, p)); } catch (e) { soundDb = null; }
-    const v = A.hookVerdict({ motion, textAt, textLayers: texts.filter(t => t.at <= 0.5).map(t => t.words.slice(0, 60)), firstCut, soundDb, duration });
+    const v = A.hookVerdict({ motion, textAt, textLayers: texts.filter(t => t.at <= 0.5).map(t => t.words.slice(0, 60)), firstCut, soundDb, duration, moved });
     return { project: name, ...v, how: 'Motion is the average change between frames of the first shot (0 to 255; 4 or more passes, 2 to 4 is slight). Text is checked from the text layers and captions in the project (on screen at least 0.8 s, counted from the end of an entry animation, taken as 0.5 s), not by reading the picture: size and contrast are not checked, so look with get_frames. Sound is the loudest moment of the rendered mix in the first second.' };
   }
 
@@ -356,7 +395,7 @@ module.exports = deps => {
   }
 
   const handlers = {
-    find_moments: findMoments, get_source_frames: getSourceFrames, find_people: findPeople, describe_sound: describeSound,
+    find_moments: findMoments, get_source_frames: getSourceFrames, get_folder_frames: getFolderFrames, find_people: findPeople, describe_sound: describeSound,
     search_sounds: searchSounds, mix_report: mixReport, hook_check: hookCheck
   };
   return { handlers, ipc: {}, measureRender };

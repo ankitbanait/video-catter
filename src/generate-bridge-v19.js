@@ -33,7 +33,7 @@
       q('#g19s-go').onclick = async () => {
         const b = q('#g19s-go'); b.disabled = true; err('');
         try {
-          const { jobId } = await native.gen('start', req()); b.textContent = 'Making the picture…';
+          const { jobId } = await native.gen('start', { ...req(), quiet: true }); b.textContent = 'Making the picture…';
           const job = await waitFor(jobId);
           if (job.status !== 'done' || !job.media?.length) throw Error(job.error || 'Stopped.');
           const file = await native.styles('useGenerated', job.media[0].id);
@@ -53,10 +53,13 @@
       const st = await native.gen('state');
       const model = st.models.find(m => m.id === a.model && m.kind === a.kind && m.available) || st.models.find(m => m.id === st.defaults[a.kind] && m.available) || st.models.find(m => m.kind === a.kind && m.available);
       if (!model) { const m = 'Connect Magnific or Higgsfield in Settings > AI and tools to make ' + (a.kind === 'image' ? 'pictures.' : 'video.'); window.toolsV17?.needTool?.(m); throw Error(m); }
-      const { jobId } = await native.gen('start', { kind: a.kind, model: model.id, prompt: a.prompt, aspect: a.aspect, duration: a.seconds, via: a.provider, projectId: p.id });
+      const { jobId } = await native.gen('start', { kind: a.kind, model: model.id, prompt: a.prompt, aspect: a.aspect, duration: a.seconds, via: a.provider, projectId: p.id, /* 0.21 */ ...(a.resolution ? { resolution: a.resolution } : {}) });
       const job = await waitFor(jobId);
       if (job.status !== 'done') throw Error(job.error || 'The run was stopped.');
-      return C.edit(p.id, 'Generated media added', s => { const ids = []; for (const m of job.media) { if (!s.assets.some(x => x.id === m.id)) s.assets.push(m); ids.push(m.id); } return { provider: job.via, model: job.model, asset_ids: ids, note: 'The files are in the project media. Place them with insert_clip or add_overlay (asset_id).' }; });
+      return C.edit(p.id, 'Generated media added', s => { const ids = []; for (const m of job.media) { if (!s.assets.some(x => x.id === m.id)) s.assets.push(m); ids.push(m.id); } /* 0.21: the size made is said, and a picture smaller than the frame it will fill is flagged with how to get a larger one */
+        const sizes = job.media.filter(m => m.width > 0).map(m => m.width + 'x' + m.height), [rw, rh] = String(s.ratio || '').split('/').map(Number), tall = rw && rh && rh > rw, need = tall ? 1080 : 1920, m0 = job.media.find(m => m.width > 0);
+        const small = a.kind === 'image' && m0 && Math.max(m0.width, m0.height) < need * .95 && (model.resolutions || []).length > 1;
+        return { provider: job.via, model: job.model, asset_ids: ids, ...(sizes.length ? { size: sizes.join(', ') } : {}), ...(small ? { small: 'This is smaller than the frame (it will look soft full screen). Ask again with resolution ' + (model.resolutions.find(x => /2k/i.test(x)) || model.resolutions[1]) + ' for a full-frame picture.' } : {}), note: 'The files are in the project media. Place them with insert_clip or add_overlay (asset_id).' }; });
     };
   }
 })();

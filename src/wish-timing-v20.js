@@ -71,7 +71,7 @@
     const cant = (r, extra) => fail('That moment can\'t land at ' + r3(target) + ' s ' + span + '. ' + (r.reach ? 'With the footage it has, it can land between ' + r3(r.reach[0]) + ' s and ' + r3(r.reach[1]) + ' s.' : 'There is not enough footage around it.') + (extra || ''));
     const slide = (r, keyShift) => C.edit(p.id, 'Moment aligned', s => {
       const x = clipOf(s, c.id), d = r.delta; x.start = r.inPoint; x.end = r.inPoint + len;
-      if (x.keyframes && K()?.mapTimes) x.keyframes = K().mapTimes(x.keyframes, t => t + d);
+      if (x.keyframes && K()?.mapTimes) x.keyframes = K().mapTimes(x.keyframes, t => t + d); if (x.masks) x.masks = window.maskModelV23.mapTimes(x.masks, t => t + d);
       if (!keyShift) for (const y of s.audioClips || []) if (y.detachedFrom === x.id) y.sourceIn = Math.max(0, (y.sourceIn || 0) + d);
       return {};
     });

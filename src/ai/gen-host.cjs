@@ -103,6 +103,11 @@ function createGenHost({ fetch, keys, signIn, safeStorage, openExternal, registe
     say(`${id}: ${method} ${p.split('?')[0]} -> ${r.status}`);
     const text = await r.text(); let body = null; try { body = text ? JSON.parse(text) : {}; } catch { body = text.slice(0, 300); }
     if (!r.ok) {
+      { // why it was refused, for the diagnostics file: the service's own short reason, never a key or what was sent
+        const d = body && typeof body === 'object' ? [body.code || body.error?.code || body.detail?.code, body.message || body.error?.message || body.detail?.message || (typeof body.detail === 'string' ? body.detail : '')] : [/<html|<!doctype/i.test(String(body)) ? 'a web page, not the API' : String(body || '')];
+        let why = d.filter(Boolean).join(': ').replace(/\s+/g, ' ').slice(0, 200); for (const k of secretsOf(id)) if (k) why = why.split(k).join('...'); why = why.replace(/[\w-]{24,}/g, '...'); if (why) say(`${id}: refused, ${why}`);
+      }
+      if (r.status === 403 && /<html|<!doctype/i.test(typeof body === 'string' ? body : '')) throw plainError(`${NAMES[id]} blocked this request before it reached the service. Try again later.`, { code: 'blocked' });
       if (id === 'magnific' && r.status === 422 && body?.code === 'unsupported_by_model') { const v = (body.details?.violations || [])[0]; throw plainError(`This model does not take that${v?.field ? ' (' + String(v.field).slice(0, 40) + ')' : ''}. ${String(v?.message || '').slice(0, 120)}`.trim(), { code: 'rejected' }); }
       if (id === 'magnific' && r.status === 402) { const need = body?.details?.required_credits, have = body?.details?.available_credits; const e = plainError(`Not enough Magnific credits${need ? ` (needs ${need}, you have ${have ?? 0})` : ''}.`, { code: 'no_credits' }); throw e; }
       if (id === 'magnific' && r.status === 403 && /subscription_required|upgrade_required/.test(String(body?.code))) throw plainError('This needs a paid Magnific plan (Premium or above) for API use.', { code: 'plan' });
@@ -212,11 +217,36 @@ function createGenHost({ fetch, keys, signIn, safeStorage, openExternal, registe
       try { return { mime: kind === 'video' ? 'video/mp4' : 'audio/wav', buf: await fs.readFile(out) }; } finally { await fs.unlink(out).catch(() => {}); }
     } finally { if (f.temp) await fs.unlink(f.file).catch(() => {}); }
   }
-  // Magnific: inputs go inline (base64). Uploads need a project reference that individual plans cannot get from the API.
-  async function mgInput(source, kind) {
-    const { buf } = await bytesFor(source, kind);
+  // Magnific: a small input goes inline (base64). Its gateway refuses any request over about 16 KB with a web page (403,
+  // measured 2026-12-16), so everything else is uploaded first and passed by its creation_id. An upload needs a folder.
+  const MG_INLINE = 6 * 1024;
+  async function mgFolder(signal) {
+    const ok = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) ? x : null, ask = async p => { try { return (await call('magnific', p, { signal, timeoutMs: 20e3 }))?.data; } catch (e) { if (e.name === 'AbortError') throw e; return null; } };
+    // A private project of the person's own (Personal when it is there), never a shared one.
+    const l = await ask('/v2/projects?visibility=private'), all = (Array.isArray(l) ? l : []).filter(x => ok(x?.reference));
+    if (all.length) return (all.find(x => /^personal\b/i.test(String(x.name))) || all[0]).reference;
+    // No list for this account: what it makes without naming a folder lands in Personal, so the last picture made here tells.
+    const last = jobs.find(x => x.via === 'magnific' && /^[\w-]{1,128}$/.test(String(x.service?.creations?.[0] || '')));
+    return last ? ok((await ask('/v2/creations/' + last.service.creations[0]))?.folder_reference) : null;
+  }
+  async function mgInput(source, kind, signal, ctx) {
+    const { mime, buf } = await bytesFor(source, kind);
+    if ((ctx.inline || 0) + buf.length <= MG_INLINE) { ctx.inline = (ctx.inline || 0) + buf.length; return { base64: buf.toString('base64') }; }
     if (buf.length > 10 * 1024 * 1024) throw bad(`That ${kind} is too large to send to Magnific (over 10 MB after shrinking). Use a shorter clip.`);
-    return buf.toString('base64');
+    ctx.folder = ctx.folder || await mgFolder(signal);
+    if (!ctx.folder) throw plainError('Magnific has no project to put the file in yet. Make one picture from words first, then try again.', { code: 'upload' });
+    const bad1 = () => plainError('Magnific did not give a place to upload to. Try again.', { code: 'bad_reply' });
+    const up = (await call('magnific', '/v2/uploads', { method: 'POST', json: { mime_type: mime, count: 1, folder_reference: ctx.folder }, signal }))?.data?.uploads?.[0];
+    if (typeof up?.upload_url !== 'string' || !up.upload_url.startsWith('https://') || typeof up.path !== 'string' || up.path.length > 400) throw bad1();
+    // The signed link gets the bytes only, never the key or the sign-in.
+    const stop = AbortSignal.timeout(120e3);
+    let put; try { put = await fetch(up.upload_url, { method: 'PUT', headers: { 'content-type': mime }, body: buf, signal: signal ? AbortSignal.any([signal, stop]) : stop, redirect: 'error' }); }
+    catch { if (signal?.aborted) throw aborted(); throw plainError('The file could not be sent to Magnific. Try again.', { code: 'upload' }); }
+    say(`magnific: upload -> ${put.status}`);
+    if (!put.ok) throw plainError('The file could not be sent to Magnific. Try again.', { code: 'upload' });
+    const done = (await call('magnific', '/v2/uploads/finalize', { method: 'POST', json: { uploads: [{ path: up.path }], folder_reference: ctx.folder }, signal }))?.data?.results?.[0]?.creation_id;
+    if (typeof done !== 'string' || !/^[\w-]{1,128}$/.test(done)) throw bad1();
+    return { creation_id: done };
   }
   // Higgsfield: a signed upload link, then the public address is passed to the model.
   async function hfInput(source, kind, signal) {
@@ -232,18 +262,19 @@ function createGenHost({ fetch, keys, signIn, safeStorage, openExternal, registe
   }
 
   // ---------- Magnific v2 ----------
-  async function mgBody(r, { dry } = {}) {
+  async function mgBody(r, { dry, signal } = {}) {
+    const ctx = {};
     const m = r.m, video = m.kind === 'video';
     const b = { prompt: r.prompt || undefined };
     if (video) {
       b.duration = r.duration; b.resolution = r.resolution;
       if (!r.start) b.aspect_ratio = r.aspect; // the shape follows the start frame
       if (m.sound) b.with_sound_effects = r.sound;
-      if (r.start) b.keyframes = { start: { type: 'image', ...(dry ? { url: 'https://example.invalid/start.jpg' } : { base64: await mgInput(r.start, 'image') }) }, ...(r.end ? { end: { type: 'image', ...(dry ? { url: 'https://example.invalid/end.jpg' } : { base64: await mgInput(r.end, 'image') }) } } : {}) };
+      if (r.start) b.keyframes = { start: { type: 'image', ...(dry ? { url: 'https://example.invalid/start.jpg' } : await mgInput(r.start, 'image', signal, ctx)) }, ...(r.end ? { end: { type: 'image', ...(dry ? { url: 'https://example.invalid/end.jpg' } : await mgInput(r.end, 'image', signal, ctx)) } } : {}) };
     } else {
       b.count = r.count; b.aspect_ratio = r.aspect; if (!m.mg.noRes) b.resolution = r.resolution;
     }
-    if (r.refs.length && !dry) { b.references = []; for (const x of r.refs) b.references.push({ type: x.type, base64: await mgInput(x.source, x.type) }); }
+    if (r.refs.length && !dry) { b.references = []; for (const x of r.refs) b.references.push({ type: x.type, ...await mgInput(x.source, x.type, signal, ctx) }); }
     return b;
   }
   const mgPath = r => `/v2/${r.m.kind === 'video' ? 'videos' : 'images'}/generate/${r.m.mg.slug}`;
@@ -254,7 +285,7 @@ function createGenHost({ fetch, keys, signIn, safeStorage, openExternal, registe
   }
   async function mgRun(job, r, signal) {
     job.status = 'uploading'; emit(job);
-    const body = await mgBody(r);
+    const body = await mgBody(r, { signal });
     job.status = 'queued'; emit(job);
     const sub = await call('magnific', mgPath(r), { method: 'POST', json: body, signal, timeoutMs: 120e3 });
     const ids = (Array.isArray(sub?.data) ? sub.data : [sub?.data]).map(x => x?.creation_id).filter(x => typeof x === 'string' && /^[\w-]{1,128}$/.test(x));
@@ -420,7 +451,7 @@ function createGenHost({ fetch, keys, signIn, safeStorage, openExternal, registe
     const r0 = check(req), via = pickVia(r0.m, req.via), r = draftOf(r0, via);
     if (active() >= 4) throw bad('Four runs are already going. Wait for one to finish.');
     const place = req.place && typeof req.place === 'object' && ['after', 'gap', 'replace'].includes(req.place.type) ? { type: req.place.type, clipId: String(req.place.clipId || '').slice(0, 100) || undefined, before: req.place.before ? String(req.place.before).slice(0, 100) : undefined, after: req.place.after ? String(req.place.after).slice(0, 100) : undefined } : null;
-    const job = { id: 'g' + randomUUID().slice(0, 12), kind: r.m.kind, model: r.m.id, modelName: r.m.name + (r.draftRes ? ' (draft)' : ''), via, how: how(via), prompt: r.prompt, status: 'queued', progress: null, error: null, media: [], amount: null, unit: via === 'higgsfield' && how(via) === 'key' ? 'usd' : 'credits', startedAt: Date.now(), endedAt: null, request: clean({ ...req, place: undefined }), place, projectId: typeof req.projectId === 'string' ? req.projectId.slice(0, 100) : null };
+    const job = { id: 'g' + randomUUID().slice(0, 12), kind: r.m.kind, model: r.m.id, modelName: r.m.name + (r.draftRes ? ' (draft)' : ''), via, how: how(via), prompt: r.prompt, status: 'queued', progress: null, error: null, media: [], amount: null, unit: via === 'higgsfield' && how(via) === 'key' ? 'usd' : 'credits', startedAt: Date.now(), endedAt: null, request: clean({ ...req, place: undefined }), place, /* made for one step (a filled background, a storyboard picture): the window does not add it to the open project */ ...(req.quiet === true ? { quiet: true } : {}), projectId: typeof req.projectId === 'string' ? req.projectId.slice(0, 100) : null };
     jobs.unshift(job); jobs = jobs.slice(0, 60); emit(job);
     const ctl = new AbortController(); running.set(job.id, ctl);
     (async () => {
@@ -442,7 +473,7 @@ function createGenHost({ fetch, keys, signIn, safeStorage, openExternal, registe
     jobs: () => jobs.map(publicJob),
     cancel: id => { running.get(String(id))?.abort(); return true; },
     remove: id => { jobs = jobs.filter(j => j.id !== id || running.has(j.id)); saveJobs(); return true; },
-    retry: id => { const j = jobs.find(x => x.id === id); if (!j) throw bad('That run is gone.'); return start({ ...j.request, place: j.place, projectId: j.projectId }); },
+    retry: id => { const j = jobs.find(x => x.id === id); if (!j) throw bad('That run is gone.'); return start({ ...j.request, place: j.place, projectId: j.projectId, quiet: j.quiet }); },
     setDefaults: d => { for (const k of ['image', 'video']) { const m = d && G.byId(d[k]); if (m && m.kind === k) prefs.defaults[k] = m.id; } savePrefs(); const s = state(); notify({ type: 'state', state: s }); return s; },
     setAskAbove: n => { prefs.askAbove = n === null ? null : Math.max(0, Math.min(1e9, Number(n) || 0)); savePrefs(); return state(); },
     signIn: async id => { if (id === 'magnific') await magnificSignIn(); else if (id === 'higgsfield') { await signIn.signIn('higgsfield'); signIn.resetTools('higgsfield'); hfPlanModels = null; mcpTools().catch(e => say('higgsfield tools: ' + (e.code || ''))).finally(pushState); } else throw bad('Unknown service.'); await refreshBalance(id); const s = state(); pushState(); return s; },

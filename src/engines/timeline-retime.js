@@ -32,9 +32,15 @@ function spansFor(before,after){
    if(b-a>EPSILON){
     const span={old:old+(a-c.start),end:old+(b-c.start),next:match.offset+(a-n.start)};
     const prev=spans.at(-1);
-    if(prev&&near(prev.end,span.old)&&near(prev.next+(prev.end-prev.old),span.next))prev.end=span.end;
+    if(prev&&!prev.k&&near(prev.end,span.old)&&near(prev.next+(prev.end-prev.old),span.next))prev.end=span.end;
     else spans.push(span);
    }
+  }
+  /* 0.21: the same clip with other footage in it (a speed change makes a re-timed copy; replace_clip swaps the file).
+     The clip is still there, so what sits over it stays over it, stretched or squeezed to the clip's new length.
+     Before, such a clip counted as removed: a title over a ramped clip was cut in two and its effects collapsed. */
+  else if(match&&c.end-c.start>EPSILON&&match.clip.end-match.clip.start>EPSILON){
+   const n=match.clip;spans.push({old,end:old+(c.end-c.start),next:match.offset,k:(n.end-n.start)/(c.end-c.start)});
   }
   old+=c.end-c.start;
  }
@@ -50,8 +56,9 @@ function remap(items,spans,sourceOffsets=false){
    const a=Math.max(e.start,s.old),b=Math.min(e.end,s.end);
    if(b-a<=EPSILON)continue;
    // Preserve values exactly where possible, including IDs and source in-points.
-   if(near(s.old,s.next)&&near(a,e.start)&&near(b,e.end))return[e];
-   parts.push({...e,start:s.next+(a-s.old),end:s.next+(b-s.old),...(sourceOffsets?{sourceIn:(e.sourceIn||0)+(a-e.start)}:{})});
+   const k=s.k||1;
+   if(k===1&&near(s.old,s.next)&&near(a,e.start)&&near(b,e.end))return[e];
+   parts.push({...e,start:s.next+(a-s.old)*k,end:s.next+(b-s.old)*k,...(sourceOffsets?{sourceIn:(e.sourceIn||0)+(a-e.start)}:{}),/* 0.24: a piece of a shape or graphic carries on where it was cut, it does not start again */...((e.shape22||e.graphic24||e.sim26)&&a-e.start>EPSILON?{t0:(e.t0||0)+(a-e.start)}:{})});
   }
   parts.sort((x,y)=>x.start-y.start);
   const joined=[];
@@ -60,6 +67,9 @@ function remap(items,spans,sourceOffsets=false){
    if(prev&&near(prev.end,part.start)&&(!sourceOffsets||near((prev.sourceIn||0)+(prev.end-prev.start),part.sourceIn||0)))prev.end=part.end;
    else joined.push(part);
   }
+  /* 0.22: a shot put in under the very end (or start) of a title left a scrap of it on the other side, which flashed up
+     for a moment. Such a scrap of a title goes; a blur or a cover hides something, so every piece of those stays. */
+  if(joined.length>1&&!sourceOffsets&&e.text&&!/blur|cover|mask/.test(e.kind||'')){const long=joined.filter(part=>part.end-part.start>=.5);if(long.length)joined.splice(0,joined.length,...long);}
   return joined.map((part,i)=>i?{...part,id:'timed-'+root.crypto.randomUUID()}:part);
  });
 }
@@ -70,8 +80,8 @@ function remap(items,spans,sourceOffsets=false){
 const ordered=spans=>spans.every((s,i)=>!i||s.next>=spans[i-1].next-EPSILON);
 function mapPoint(time,spans){
  let last=null;
- for(const s of spans){if(time<s.old-EPSILON)return s.next;if(time<s.end-EPSILON)return s.next+(time-s.old);last=s;}
- return last?last.next+(last.end-last.old):time;
+ for(const s of spans){if(time<s.old-EPSILON)return s.next;if(time<s.end-EPSILON)return s.next+(time-s.old)*(s.k||1);last=s;}
+ return last?last.next+(last.end-last.old)*(last.k||1):time;
 }
 function shiftWhole(items,spans,total){
  const moved=ordered(spans);

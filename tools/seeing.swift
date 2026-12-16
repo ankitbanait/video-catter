@@ -5,7 +5,10 @@
 //   seeing people <video> <samples per second> <max seconds> <crop folder>
 //     stdout {"width","height","people":[{"t","box":[x,y,w,h],"conf","print":[floats],"colour":[r,g,b],"crop":"name.jpg"}]}
 //     print: Vision image feature print of the person crop. colour: mean colour of the middle of the body (0-255).
-//   seeing sounds <audio file>
+//   seeing scenes <video or picture> <t1,t2,...> <folder>
+//     stdout {"width","height","looks":[{"t","labels":[[name,confidence]],"people":n,"faces":n,"light":0-1,"hash":"16 hex","thumb":"name.jpg"}]}
+//     hash: 8x8 difference hash of the picture, to find shots that look the same.
+//   seeing sounds <audio file>  (or: seeing sounds <audio file> all: every sound it knows, at 0.2 and above)
 //     stdout {"labels":[known label ids],"windows":[{"t","d","c":{label: confidence}}]}
 // Boxes are 0-1 of the picture as it is shown (rotation applied), from its top left. Built and signed by tools/build.py.
 import Foundation
@@ -117,17 +120,60 @@ if mode == "faces" {
     }
   }
   emit(["width": Double(size.width), "height": Double(size.height), "people": list])
+} else if mode == "scenes" {
+  guard a.count == 5 else { fail("usage: seeing scenes file times folder") }
+  let times = a[3].split(separator: ",").compactMap { Double($0) }
+  guard !times.isEmpty, times.count <= 4000 else { fail("bad times") }
+  let url = URL(fileURLWithPath: a[2]), folder = URL(fileURLWithPath: a[4])
+  let ctx = CIContext(options: [.useSoftwareRenderer: false])
+  let rgb = CGColorSpace(name: CGColorSpace.sRGB)!
+  var list: [[String: Any]] = []
+  var size = CGSize.zero
+  func look(_ img: CIImage, _ time: Double) {
+    let labels = VNClassifyImageRequest(), people = VNDetectHumanRectanglesRequest(), faces = VNDetectFaceRectanglesRequest()
+    people.upperBodyOnly = false
+    do { try VNImageRequestHandler(ciImage: img, options: [:]).perform([labels, people, faces]) } catch { return }
+    let ls: [[Any]] = (labels.results ?? []).filter { $0.hasMinimumRecall(0.01, forPrecision: 0.8) && $0.confidence > 0.1 }.prefix(14).map { [$0.identifier, r4(Double($0.confidence))] }
+    // 9 x 8 grey pixels: the light, and whether each is brighter than the one to its right
+    let ext = img.extent
+    let small = img.transformed(by: CGAffineTransform(translationX: -ext.minX, y: -ext.minY)).transformed(by: CGAffineTransform(scaleX: 72 / ext.width, y: 64 / ext.height))
+    var px = [UInt8](repeating: 0, count: 72 * 64 * 4)
+    ctx.render(small, toBitmap: &px, rowBytes: 72 * 4, bounds: CGRect(x: 0, y: 0, width: 72, height: 64), format: .RGBA8, colorSpace: rgb)
+    var cell = [Double](repeating: 0, count: 72)
+    for y in 0..<64 { for x in 0..<72 { let i = (y * 72 + x) * 4; cell[(y / 8) * 9 + x / 8] += (0.2126 * Double(px[i]) + 0.7152 * Double(px[i + 1]) + 0.0722 * Double(px[i + 2])) / 64 } }
+    var hash = ""
+    for y in 0..<8 { var row = 0; for x in 0..<8 { row = row << 1 | (cell[y * 9 + x] > cell[y * 9 + x + 1] ? 1 : 0) }; hash += String(format: "%02x", row) }
+    let name = "s\(list.count + 1).jpg", k = min(1.0, 320.0 / Double(max(ext.width, ext.height)))
+    let thumb = img.transformed(by: CGAffineTransform(translationX: -ext.minX, y: -ext.minY)).transformed(by: CGAffineTransform(scaleX: k, y: k))
+    try? ctx.writeJPEGRepresentation(of: thumb, to: folder.appendingPathComponent(name), colorSpace: rgb, options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.72])
+    list.append(["t": r4(time), "labels": ls, "people": (people.results ?? []).filter { $0.confidence > 0.5 }.count, "faces": (faces.results ?? []).count, "light": r4(cell.reduce(0, +) / 72 / 255), "hash": hash, "thumb": name])
+  }
+  let asset = AVURLAsset(url: url)
+  if asset.tracks(withMediaType: .video).first != nil {
+    let gen = AVAssetImageGenerator(asset: asset)
+    gen.appliesPreferredTrackTransform = true
+    gen.maximumSize = CGSize(width: 640, height: 640)
+    gen.requestedTimeToleranceBefore = CMTime(seconds: 0.3, preferredTimescale: 600)
+    gen.requestedTimeToleranceAfter = CMTime(seconds: 0.3, preferredTimescale: 600)
+    if let t = asset.tracks(withMediaType: .video).first { let s = t.naturalSize.applying(t.preferredTransform); size = CGSize(width: abs(s.width), height: abs(s.height)) }
+    for t in times { autoreleasepool { if let cg = try? gen.copyCGImage(at: CMTime(seconds: t, preferredTimescale: 600), actualTime: nil) { look(CIImage(cgImage: cg), t) } } }
+  } else if let img = CIImage(contentsOf: url, options: [.applyOrientationProperty: true]) {
+    size = img.extent.size
+    let k = min(1.0, 640.0 / Double(max(img.extent.width, img.extent.height)))
+    look(img.transformed(by: CGAffineTransform(scaleX: k, y: k)), 0)
+  } else { fail("cannot read") }
+  emit(["width": Double(size.width), "height": Double(size.height), "looks": list])
 } else if mode == "sounds" {
-  guard a.count == 3 else { fail("usage: seeing sounds file") }
+  guard a.count == 3 || (a.count == 4 && a[3] == "all") else { fail("usage: seeing sounds file") }
   final class Watch: NSObject, SNResultsObserving {
     var windows: [[String: Any]] = []
     var failed: String? = nil
-    let keep: Set<String>
-    init(_ keep: Set<String>) { self.keep = keep }
+    let keep: Set<String>, least: Double
+    init(_ keep: Set<String>, _ least: Double) { self.keep = keep; self.least = least }
     func request(_ request: SNRequest, didProduce result: SNResult) {
       guard let r = result as? SNClassificationResult else { return }
       var c: [String: Double] = [:]
-      for x in r.classifications where keep.contains(x.identifier) && x.confidence >= 0.05 { c[x.identifier] = r4(x.confidence) }
+      for x in r.classifications where keep.contains(x.identifier) && x.confidence >= least { c[x.identifier] = r4(x.confidence) }
       windows.append(["t": r4(r.timeRange.start.seconds), "d": r4(r.timeRange.duration.seconds), "c": c])
     }
     func request(_ request: SNRequest, didFailWithError error: Error) { failed = "\(error)" }
@@ -140,11 +186,12 @@ if mode == "faces" {
   req.overlapFactor = 0.5
   let known = Set(req.knownClassifications)
   let wanted: Set<String> = ["laughter", "giggling", "chuckle_chortle", "belly_laugh", "applause", "cheering", "crowd", "clapping", "shout", "yell", "whoop", "speech", "music", "screaming", "battle_cry", "children_shouting"]
-  let w = Watch(wanted.intersection(known))
+  let all = a.count == 4
+  let w = Watch(all ? known : wanted.intersection(known), all ? 0.2 : 0.05)
   let an: SNAudioFileAnalyzer
   do { an = try SNAudioFileAnalyzer(url: URL(fileURLWithPath: a[2])) } catch { fail("cannot open sound: \(error)") }
   do { try an.add(req, withObserver: w) } catch { fail("cannot analyse: \(error)") }
   an.analyze()
   if let f = w.failed { fail(f) }
-  emit(["labels": Array(wanted.intersection(known)).sorted(), "windows": w.windows])
+  emit(["labels": all ? [] : Array(wanted.intersection(known)).sorted(), "windows": w.windows])
 } else { fail("unknown mode") }

@@ -74,7 +74,7 @@
     const assets = [...st.assets.filter(x => x.id !== asset.id), asset];
     const hasMusic = !!st.music || (st.audioClips || []).some(x => x.role === 'music');
     if (kind === 'music' && !hasMusic) { E().patch({ assets, music: { asset: asset.id, name: asset.name, duck: true, start: 0, volume: 20 } }); return 'Music added.'; }
-    let at = Math.max(0, (+st.time || 0) * sp - (kind === 'sfx' ? (item?.peakAt || 0) : 0)); if (end > 0 && at >= end - .25) at = Math.max(0, end - Math.min(dur, end));
+    let at = Math.max(0, (+st.time || 0) * sp - (kind === 'sfx' ? (item?.shape?.anchorAt ?? item?.peakAt ?? 0) : 0)); if (end > 0 && at >= end - .25) at = Math.max(0, end - Math.min(dur, end));
     const clip = { id: 'a' + crypto.randomUUID(), asset: asset.id, name: asset.name, start: +at.toFixed(3), end: +(at + (kind === 'music' && end > at ? Math.min(dur, end - at) : dur)).toFixed(3), sourceIn: 0, volume: kind === 'music' ? 20 : 56, ...(kind === 'music' ? { role: 'music', duck: true } : { sfx: true }) };
     E().patch({ assets, audioClips: [...(st.audioClips || []), clip] });
     return '"' + asset.name + '" added at ' + clock(at / sp) + '.';
@@ -138,21 +138,29 @@
   const C = window.cmdV17;
   if (C) {
     C.commands.search_sounds = async a => {
-      const list = await native.soundSearch({ query: a.query || '', category: a.category, kind: a.kind, limit: Math.min(50, a.limit || 20), minDuration: a.min_seconds, maxDuration: a.max_seconds });
+      const list = await native.soundSearch({ query: a.query || '', category: a.category, kind: a.kind, limit: Math.min(50, a.limit || 20), minDuration: a.min_seconds, maxDuration: a.max_seconds, shapes: 10 });
       let folders = []; try { folders = (await native.soundFolders()).folders; } catch { }
-      return { sounds: list.map(x => ({ sound_id: x.id, name: x.name, category: x.category, kind: x.kind, seconds: Math.round(x.duration * 100) / 100, hit_at: x.peakAt != null ? Math.round(x.peakAt * 1000) / 1000 : undefined, built_in: !!x.builtin })), ...(folders.length ? {} : { note: 'Only the built-in sounds are available. The person can add their own folders in Settings > Sound library.' }) };
+      // 0.22: online: true also asks Openverse for public-domain sounds (the search words go to api.openverse.org); add_sound with online_id downloads one
+      let online = null, onlineNote = null; if (a.online) { try { online = (await native.soundOnlineSearch({ query: a.query || '', kind: a.kind, limit: Math.min(20, a.limit || 10), minDuration: a.min_seconds, maxDuration: a.max_seconds })).map(x => ({ online_id: x.id, name: x.name, seconds: x.seconds, by: x.by, license: x.license, source: x.source })); onlineNote = online.length ? 'Online results are public domain (no credit needed). They are not measured until added: add_sound with online_id downloads one into the library and places it; the name is all there is to judge it by, so describe_sound it after adding when the feel matters.' : 'Nothing public domain matched online. Try other words.'; } catch (e) { onlineNote = String(e?.message || e); } }
+      return { ...(online ? { online } : {}), ...(onlineNote ? { online_note: onlineNote } : {}), sounds: list.map(x => ({ sound_id: x.id, name: x.name, category: x.category, kind: x.kind, seconds: Math.round(x.duration * 100) / 100, hit_at: x.peakAt != null ? Math.round(x.peakAt * 1000) / 1000 : undefined, ...(x.shape ? { place_at: x.shape.anchorAt, place_by: x.shape.anchor, feel: x.shape.feel.join(', ') } : {}), built_in: !!x.builtin, ...(x.vibes ? { vibes: x.vibes.join(' ') } : {}), ...(x.bpm ? { bpm: x.bpm } : {}) })), ...(folders.length ? {} : { note: 'Only the built-in sounds are available. The person can add their own folders in Settings > Sound library.' }) };
     };
     C.commands.add_sound = async a => {
+      let gotOnline = null; if (a.online_id && !a.sound_id) { gotOnline = await native.soundOnlineGet(String(a.online_id)); a = { ...a, sound_id: gotOnline.sound_id }; }
+      if (!a.sound_id) throw Error('Give a sound_id from search_sounds, or an online_id from its online results.');
       const p = C.project(a.project_id), st = C.stateOf(p), sp = Number(st.speed) || 1, asset = await native.soundUse(a.sound_id);
       // 0.19: the role comes from the sound's kind (music or sfx), so set_mix's music_volume and duck_music reach music added this way
       let hit = null; try { hit = (await native.soundSearch({ query: String(asset.name || '').slice(0, 120), limit: 50 })).find(x => x.id === a.sound_id); } catch { }
       const role = ['music', 'voice', 'sfx'].includes(a.role) ? a.role : hit ? (hit.kind === 'music' || /^music$/i.test(hit.category || '') ? 'music' : 'sfx') : (asset.duration || 0) >= 30 ? 'music' : 'sfx';
+      // 0.22: with no volume given, an effect gets the level its kind should have in a mix (a hit louder than a click), 6 dB lower under a voice
+      const PEAK = { Impact: -4, Hit: -4, Weapon: -6, Whoosh: -9, Transition: -9, Glitch: -10, Riser: -12, Bell: -13, Cash: -13, Click: -14, Pop: -14, Interface: -14, Camera: -14, Paper: -16, Foley: -16, Ambience: -24, Nature: -24, Drone: -22 };
+      const tl = (+a.time || 0) * sp, under = role === 'sfx' && ((st.audioClips || []).some(x => x.role === 'voice' && !x.muted && x.start <= tl && x.end >= tl) || (st.captions && (st.transcript || []).some(l => !l.asset && l.start <= tl && l.end >= tl)));
+      const lvl = role === 'sfx' && Number.isFinite(asset.shape?.peakDb) ? (t => ({ peak_db: t, volume: Math.round(Math.max(5, Math.min(150, 100 * Math.pow(10, (t - asset.shape.peakDb) / 20)))) }))((PEAK[asset.category] ?? -12) - (under ? 6 : 0)) : null;
       return C.edit(p.id, 'Sound added', s => {
-        if (!s.assets.some(x => x.id === asset.id)) s.assets.push(asset);
-        const at = Math.max(0, (+a.time || 0) * sp - (a.align_hit && asset.peakAt ? asset.peakAt : 0)), dur = Math.min(asset.duration || 1, a.seconds ? a.seconds * sp : Infinity);
+        if (!s.assets.some(x => x.id === asset.id)) { const { shape, category, ...plain } = asset; s.assets.push(plain); }
+        /* 0.22: the sound lands by its measured anchor (arrival of a fast sound, peak of a swell), not always its loudest sample */const sh = role === 'sfx' ? asset.shape : null, lead = a.align_hit ? (sh ? sh.anchorAt : asset.peakAt || 0) : 0, at = Math.max(0, (+a.time || 0) * sp - lead), dur = Math.min(asset.duration || 1, a.seconds ? a.seconds * sp : Infinity);
         const id = 'a' + crypto.randomUUID(); s.audioClips = s.audioClips || [];
-        s.audioClips.push({ id, asset: asset.id, name: asset.name, start: +at.toFixed(3), end: +(at + dur).toFixed(3), sourceIn: 0, volume: a.volume == null ? 56 : Math.max(0, Math.min(150, +a.volume)), ...(role === 'sfx' ? { sfx: true } : { role }) });
-        return { audio_id: id, role };
+        s.audioClips.push({ id, asset: asset.id, name: asset.name, start: +at.toFixed(3), end: +(at + dur).toFixed(3), sourceIn: 0, volume: a.volume == null ? (lvl ? lvl.volume : 56) : Math.max(0, Math.min(150, +a.volume)), ...(role === 'sfx' ? { sfx: true } : { role }) });
+        return { audio_id: id, role, ...(gotOnline ? { downloaded: { sound_id: gotOnline.sound_id, name: gotOnline.name, license: gotOnline.license, by: gotOnline.by, source: gotOnline.source } } : {}), ...(a.align_hit && sh ? { landed_by: sh.anchor, lead_seconds: lead } : {}), ...(a.volume == null && lvl ? { volume: lvl.volume, level: 'set for its kind (' + String(asset.category || 'sound').toLowerCase() + ') to peak at ' + lvl.peak_db + ' dB' + (under ? ', 6 dB lower because a voice is speaking there' : '') } : {}) };
       });
     };
     C.commands.add_sound_effects = async a => {

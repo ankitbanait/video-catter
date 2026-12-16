@@ -36,8 +36,8 @@ function create({ apiKey, model = DEFAULT_MODEL, effort = 'high', baseURL, maxRe
     },
     // history: earlier chat turns, resent as they were so the service reuses them from its cache; tail: text that
     // changes every turn (it goes after the cache point)
-    start({ system, tools, prompt, signal, history = [], tail = '' }) {
-      const messages = [...providers.turns(history).map(h => ({ role: h.role === 'ai' ? 'assistant' : 'user', content: h.text })), { role: 'user', content: tail ? [{ type: 'text', text: prompt, cache_control: { type: 'ephemeral' } }, { type: 'text', text: tail }] : prompt }], withFallback = FALLBACK_MODELS.has(model);
+    start({ system, tools, prompt, signal, history = [], tail = '', images = [] }) {
+      const messages = [...providers.turns(history).map(h => ({ role: h.role === 'ai' ? 'assistant' : 'user', content: h.text })), { role: 'user', content: tail ? [{ type: 'text', text: prompt, cache_control: { type: 'ephemeral' } }, { type: 'text', text: tail }] : images.length ? [...images.map(i => ({ type: 'image', source: { type: 'base64', media_type: i.mimeType, data: i.data } })), { type: 'text', text: prompt }] : prompt }], withFallback = FALLBACK_MODELS.has(model);
       const params = () => ({
         model, max_tokens: 64000, system,
         output_config: { effort: ['low', 'medium', 'high', 'xhigh', 'max'].includes(effort) ? effort : 'high' },

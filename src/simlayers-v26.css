@@ -1,0 +1,46 @@
+/* 0.23: film layers on the picture and in the side panel (simlayers-v26.js) */
+#visor-app #vv-editor .ed-layer.v26{display:block;left:0;top:0;width:100%;height:100%;max-width:none;min-height:0;margin:0;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none;outline:0!important;pointer-events:none;overflow:hidden;transform:none;font-size:0}
+#visor-app #vv-editor .ed-layer.v26[hidden]{display:none!important}
+.v26-host{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}
+.v26-hits{position:absolute;inset:0;display:block;pointer-events:none;z-index:31}
+.v26-hit{position:absolute;z-index:1;display:block;pointer-events:auto;cursor:move;touch-action:none}
+.v26-hit[hidden],.export-view .v26-hits{display:none}
+.v26-hit[data-kind=full]:not(.on){pointer-events:none}
+.v26-hit[data-kind=bg]{cursor:default;z-index:0}
+.v26-hit.on:not([data-kind=bg]){z-index:3}
+.v26-hit:hover:not([data-kind=bg]){outline:1px dashed rgb(255 255 255 / 85%);box-shadow:0 0 0 1px rgb(0 0 0 / 35%)}
+.v26-hit.on{outline:2px solid var(--primary)!important;outline-offset:0}
+.v26-hit[data-kind=bg].on{outline-offset:-2px!important;cursor:move}
+.v26-hit i{display:none;position:absolute;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--primary);box-sizing:border-box}
+.v26-hit.on:not([data-kind=bg]) i{display:block}
+.v26-hit .v26-size{right:-6px;bottom:-6px;cursor:nwse-resize}
+.v26-hit .v26-turn{left:50%;top:-6px;margin-left:-6px;cursor:grab}
+.v26-grain{position:absolute;inset:0;overflow:hidden;opacity:.075;mix-blend-mode:overlay;pointer-events:none}
+.v26-grain[hidden]{display:none}
+.v26-grain i{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0}
+.v26-scene{display:flex!important;align-items:center;gap:6px;width:100%;margin:0 0 10px;text-align:left}
+.v26-scene span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v26-h{margin:14px 0 6px;font-size:12px;font-weight:600}
+.v26-pics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:190px;overflow:auto;margin:4px 0 10px;padding:2px}
+#vv-editor .v26-pics button{padding:0;height:54px;min-height:0;overflow:hidden;border-radius:6px;display:grid;place-items:center}
+.v26-pics img{width:100%;height:100%;object-fit:cover;display:block}
+#vv-editor .v26-pics button[aria-pressed=true]{outline:2px solid var(--primary);outline-offset:0}
+.v26-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0}
+#vv-editor .v26-seg button[aria-checked=true]{background:var(--primary);color:var(--on-primary,#fff)}
+/* Separate this */
+.v26-sep{display:grid;grid-template-columns:auto minmax(200px,1fr);gap:20px;align-items:end}
+.v26-sep-pic{position:relative;display:inline-block;justify-self:center;border-radius:8px;overflow:hidden;cursor:crosshair;touch-action:none;user-select:none;line-height:0}
+.v26-sep-pic img{display:block;max-height:62vh;max-width:min(52vw,560px);width:auto;height:auto;pointer-events:none}
+.v26-sep-pic[aria-busy=true]{cursor:progress}
+#v-overlay .v26-sep-pic button{position:absolute;padding:0!important;margin:0!important;min-height:0!important;border:0!important;background:none!important;box-shadow:none!important;border-radius:4px!important;cursor:pointer}
+.v26-sep-pic button i{position:absolute;inset:0;background:var(--primary);opacity:.16;-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat}
+.v26-sep-pic button:hover i{opacity:.34}
+.v26-sep-pic button[aria-pressed=true] i{opacity:.62}
+.v26-sep-box{position:absolute;border:2px solid #fff;outline:1px solid rgb(0 0 0 / 45%);pointer-events:none;z-index:60}
+.v26-sep-side{display:grid;gap:12px}
+.v26-sep-side .v26-seg{grid-template-columns:1fr}
+#v-overlay .v26-seg button{border:1px solid var(--line,#3a3b45);border-radius:8px;padding:9px 12px;background:transparent;color:inherit;text-align:left;cursor:pointer}
+#v-overlay .v26-seg button[aria-checked=true]{background:var(--primary);border-color:var(--primary);color:var(--on-primary,#fff)}
+#v-overlay .v26-seg button:disabled{opacity:.45;cursor:default}
+.v26-sep-note{margin:0;min-height:1.4em}
+#v-overlay .v-dialog:has(.v26-sep){width:min(780px,94vw)!important;max-width:none!important}

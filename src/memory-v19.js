@@ -12,7 +12,7 @@
   const TABS = [['rules', 'Rules'], ['lessons', 'Lessons'], ['edits', 'AI edits'], ['recipes', 'Recipes'], ['vibes', 'Vibes']];
   const vibeName = id => id === 'always' || !id ? '' : (d.vibes.find(v => v.id === id)?.name || id);
 
-  async function load() { d = await native.editingMemory('all'); try { recipes = await native.wish('workflow', 'list') || []; } catch { recipes = []; } }
+  async function load() { d = await native.editingMemory('all'); try { recipes = window.recipeModelV24.merge(await native.wish('workflow', 'list') || []); } catch { recipes = []; } }
   const row = (id, text, meta, acts) => '<li data-id="' + esc(id) + '">' + (editing === id
     ? '<textarea class="v-input" rows="2" maxlength="400" data-m="text">' + esc(text) + '</textarea><div class="m19-acts"><button type="button" class="v-button primary" data-m="save">Save</button><button type="button" class="v-button quiet" data-m="cancel">Cancel</button></div>'
     : '<p>' + esc(text) + '</p>' + (meta ? '<small>' + meta + '</small>' : '') + '<div class="m19-acts">' + acts + '</div>') + '</li>';
@@ -39,7 +39,7 @@
         : '<p class="v-muted">No AI edits logged yet.</p>';
     }
     if (tab === 'recipes') {
-      return recipes.length ? '<ul class="m19-list">' + recipes.map(r => '<li data-recipe="' + esc(r.name) + '"><p><b>' + esc(r.name) + '</b>' + (r.note ? ' · ' + esc(r.note) : '') + '</p><small>' + esc([r.saved, r.from_project, r.colour?.look ? 'look ' + r.colour.look.preset + ' ' + r.colour.look.strength : 'natural colour', (r.text || []).map(t => t.role + ' ' + (t.font || '')).join(', '), 'transition ' + (r.transitions?.most_used?.type || 'cut'), r.pacing?.average_shot_s ? 'shots about ' + r.pacing.average_shot_s + ' s' : ''].filter(Boolean).join(' · ')) + '</small><div class="m19-acts">' + B('recipe-del', 'Remove', 'trash-2') + '</div></li>').join('') + '</ul>'
+      return recipes.length ? '<ul class="m19-list">' + recipes.map(r => '<li data-recipe="' + esc(r.name) + '"><p><b>' + esc(r.name) + '</b>' + (r.note ? ' · ' + esc(r.note) : '') + '</p><small>' + esc([r.saved, r.from_project, r.colour?.look ? 'look ' + r.colour.look.preset + ' ' + r.colour.look.strength : 'natural colour', (r.text || []).map(t => t.role + ' ' + (t.font || '')).join(', '), 'transition ' + (r.transitions?.most_used?.type || 'cut'), r.pacing?.average_shot_s ? 'shots about ' + r.pacing.average_shot_s + ' s' : ''].filter(Boolean).join(' · ')) + '</small>' + (r.built_in ? '' : '<div class="m19-acts">' + B('recipe-del', 'Remove', 'trash-2') + '</div>') + '</li>').join('') + '</ul>'
         : '<p class="v-muted">No recipes yet. Ask your assistant to save the style of a finished video as a recipe (save_recipe), then apply it to the next one.</p>';
     }
     return d.vibes.map(v => '<section class="m19-vibe"><h3>' + esc(v.name) + '</h3><small>' + esc(v.signals) + '</small><dl>' + Object.entries(v.recipe).map(([k, t]) => '<dt>' + esc(k.replace(/_/g, ' ')) + '</dt><dd>' + esc(t) + '</dd>').join('') + '</dl></section>').join('');

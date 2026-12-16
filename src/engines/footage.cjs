@@ -16,12 +16,14 @@ function run(ffmpeg, args, limitMs, onOut) {
   });
 }
 const r2 = n => Math.round(n * 100) / 100;
-function parse(text, info) {
+function parse(text, info, detail = false) {
   const out = {};
   if (info.video) {
-    const cuts = [...text.matchAll(/lavfi\.scd\.time=([\d.]+)/g)].map(m => r2(+m[1]));
+    /* 0.21: the detector reports its second frame as a change in many phone clips (the camera is still settling); nothing in the first half second is a cut */
+    const cuts = [...text.matchAll(/lavfi\.scd\.time=([\d.]+)/g)].map(m => r2(+m[1])).filter(t => t >= 0.5);
     out.shot_changes = cuts.length; out.shot_change_times = cuts.slice(0, 60);
     const blur = []; let at = 0; for (const line of text.split(/\r?\n/)) { const t = /pts_time:([\d.]+)/.exec(line); if (t) at = +t[1]; const b = /lavfi\.blur=([\d.]+)/.exec(line); if (b) blur.push([at, +b[1]]); }
+    if (detail) { out.all_shot_changes = cuts; out.blur_times = blur.map(b => [r2(b[0]), r2(b[1])]); }
     if (blur.length) {
       const vals = blur.map(b => b[1]), avg = vals.reduce((a, b) => a + b, 0) / vals.length, sorted = [...blur].sort((a, b) => b[1] - a[1]);
       out.blur = { average: r2(avg), scale: 'lower is sharper; above 6 looks soft', softest_times: sorted.slice(0, 5).filter(b => b[1] > avg * 1.25).map(b => r2(b[0])) };
@@ -96,11 +98,11 @@ function shakeReader() {
   };
   return {
     data(chunk, err) { if (failed) return; try { if (ready(err)) take(chunk); else if (!failed) pending.push(chunk); } catch { failed = true; } },
-    result(err, duration) {
+    result(err, duration, seconds = 1800, detail = false) {
       if (failed || !ready(err)) return null;
       // frame times from the frame count: the frames are evenly spaced over what was read
-      const cuts = [...err.matchAll(/lavfi\.scd\.time=([\d.]+)/g)].map(m => +m[1]), dt = duration > 0 && n > 1 ? Math.min(duration, 1800) / n : 0.125;
-      return score(moves.map(x => { const t = (x.i - 0.5) * dt; return { t, m: cuts.some(c => t > c - 0.3 && t < c + 0.1) ? null : x.m }; }), w, duration);
+      const cuts = [...err.matchAll(/lavfi\.scd\.time=([\d.]+)/g)].map(m => +m[1]), dt = duration > 0 && n > 1 ? Math.min(duration, seconds) / n : 0.125;
+      return score(moves.map(x => { const t = (x.i - 0.5) * dt; return { t, m: cuts.some(c => t > c - 0.3 && t < c + 0.1) ? null : x.m }; }), w, duration, detail);
     },
   };
 }
@@ -108,7 +110,7 @@ function shakeReader() {
 const NOISE = 0.05, SCALE = 0.8;
 const toScore = j => Math.round(100 * (1 - Math.exp(-Math.max(0, j - NOISE) / SCALE)));
 const label = s => s < 20 ? 'steady' : s < 45 ? 'a little shaky' : s < 70 ? 'shaky' : 'very shaky';
-function score(moves, w, duration) {
+function score(moves, w, duration, detail = false) {
   const res = []; let seg = [];
   const flush = () => {
     if (seg.length >= 4) seg.forEach((x, i) => {
@@ -123,29 +125,33 @@ function score(moves, w, duration) {
   for (const x of res) { const k = Math.floor(x.t); if (!secs.has(k)) secs.set(k, []); secs.get(k).push(x); }
   const all = toScore(rms(res)), end = duration || Infinity;
   const worst = [...secs].filter(([, l]) => l.length >= 4).map(([k, l]) => [k, toScore(rms(l))]).filter(([, s]) => s >= 20).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => ({ start: k, end: r2(Math.min(k + 1, end)) }));
-  return { score: all, label: label(all), scale: '0 is steady, 100 is very shaky', worst };
+  /* 0.21: what an editor needs to pick a shot: the calmest seconds (not the first second of a clip, where the phone is still being raised) */
+  const calm = [...secs].filter(([k, l]) => l.length >= 4 && k >= 1 && k + 1 <= end).map(([k, l]) => [k, toScore(rms(l))]).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([k, v]) => ({ start: k, end: r2(Math.min(k + 1, end)), score: v }));
+  return { score: all, label: label(all), scale: '0 is steady, 100 is very shaky', worst, ...(calm.length ? { steadiest: calm } : {}), ...(detail ? { seconds: [...secs].filter(([, l]) => l.length >= 4).map(([k, l]) => [k, toScore(rms(l))]).sort((a, b) => a[0] - b[0]) } : {}) };
 }
 
-async function report(ffmpeg, file, info) {
+/* 0.22: the footage library asks for more: `seconds` reads past the first half hour, `detail` adds every shot change and the blur and shake of each second */
+async function report(ffmpeg, file, info, { seconds = 1800, detail = false } = {}) {
+  const limit = Math.max(10 * 60 * 1000, seconds * 1000);
   const scan = 'fps=4,scale=320:-2,scdet=threshold=12,blurdetect=block_width=32:block_height=32,metadata=mode=print[v]';
   const args = shake => {
     const parts = [], maps = [];
     if (info.video) { parts.push(shake ? `[0:v:0]split[v0][v1];[v0]${scan};[v1]select='isnan(prev_selected_t)+gte(t-prev_selected_t,${STEP})',scale=${SW}:-2,format=gray[s]` : '[0:v:0]' + scan); maps.push('-map', '[v]'); }
     if (info.audio) { parts.push('[0:a:0]silencedetect=noise=-35dB:d=0.5,ebur128=framelog=quiet[a]'); maps.push('-map', '[a]'); }
     if (!parts.length) return null;
-    return ['-hide_banner', '-nostats', '-i', file, '-t', '1800', '-filter_complex', parts.join(';'), ...maps, '-f', 'null', '-', ...(shake ? ['-map', '[s]', '-t', '1800', '-fps_mode', 'passthrough', '-f', 'rawvideo', 'pipe:1'] : [])];
+    return ['-hide_banner', '-nostats', '-i', file, '-t', String(seconds), '-filter_complex', parts.join(';'), ...maps, '-f', 'null', '-', ...(shake ? ['-map', '[s]', '-t', String(seconds), '-fps_mode', 'passthrough', '-f', 'rawvideo', 'pipe:1'] : [])];
   };
   if (!args(false)) return {};
   if (info.video) {
     const reader = shakeReader(); let text = null;
-    try { text = await run(ffmpeg, args(true), 10 * 60 * 1000, reader.data); } catch (e) { if (/too long/.test(e.message)) throw e; }
+    try { text = await run(ffmpeg, args(true), limit, reader.data); } catch (e) { if (/too long/.test(e.message)) throw e; }
     if (text != null) {
-      const out = parse(text, info);
-      try { const s = reader.result(text, info.duration); if (s) out.shake = s; } catch {}
+      const out = parse(text, info, detail);
+      try { const s = reader.result(text, info.duration, seconds, detail); if (s) out.shake = s; } catch {}
       return out;
     }
   }
-  const text = await run(ffmpeg, args(false), 10 * 60 * 1000);
-  return parse(text, info);
+  const text = await run(ffmpeg, args(false), limit);
+  return parse(text, info, detail);
 }
 module.exports = { report, parse };

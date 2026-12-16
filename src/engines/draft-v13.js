@@ -9,7 +9,7 @@
 // measured in source seconds, which differ when the project speed is not 1.
 const node=typeof module==='object';
 const T=node?require('./titles-v11.js'):root.titleModelV11,X=node?require('./explainer-v12.js'):root.explainerV12,R=node?require('./timeline-retime.js'):root.timelineRetime;
-const FORMAT=1,MIN_PIECE=.25,EPSILON=1e-6,MAX_CLIPS=200,MAX_ELEMENTS=100;
+const FORMAT=1,MIN_PIECE=.25,EPSILON=1e-6,MAX_CLIPS=1000,MAX_ELEMENTS=500; /* 0.22: a 10-minute film has about 200 shots; the old limits were 200 and 100 */
 const SHAPES={'16:9':'16/9','9:16':'9/16','1:1':'1/1','4:5':'4/5'};
 const CAPTION_STYLES=[['clean','Clean'],['boxed','Soft box'],['word','One word'],['karaoke','Karaoke'],['editorial','Editorial'],['subtitle','Subtitle'],['pop','Pop word'],['outline','Bold outline'],['highlighter','Highlighter'],['twotone','Two-tone'],['typewriter','Typewriter'],['neon','Neon glow']];
 const ICONS=['rocket','lightbulb','target','circle-check','sparkles','chart-column','mouse-pointer-2','clock','download','circle-alert','heart','shield-check','star','thumbs-up','zap','bell','play','message-circle','trending-up','users','calendar','mail','map-pin','lock','gift','flag','trophy','camera','mic','search','settings','globe','link','wallet','shopping-cart','percent','arrow-right','arrow-up-right','check','x','plus','eye','smile','flame','award','bookmark','megaphone','headphones','phone','wifi'];
@@ -42,7 +42,7 @@ function summary(s,project={}){
   ...(project.id?{project_id:project.id,name:project.name,ai_draft:!!project.ai}:{}),
   canvas:shapeName(s.ratio),fit:s.fit==='cover'?'fill':'fit',duration:round(duration(s)),...(speed!==1?{speed}:{}),
   clips,
-  titles:(s.elements||[]).map(e=>({id:e.id,type:e.kind==='icon'?'icon':e.templateId||e.kind,...(e.kind==='icon'?{icon:e.icon}:{text:e.text||'',...(e.subtitle?{subtitle:e.subtitle}:{})}),start:round(e.start/speed),end:round(e.end/speed)})),
+  titles:(s.elements||[]).map(e=>({id:e.id,type:e.kind==='icon'?'icon':e.templateId||e.kind,...(e.kind==='icon'?{icon:e.icon}:e.shape22?{...root.shapeModelV22?.describe(e)}:e.graphic24?{...root.graphicModelV24?.describe(e)}:e.sim26?{...root.simLayerModelV26?.describe(e)}:{text:e.text||'',...(e.subtitle?{subtitle:e.subtitle}:{})}),start:round(e.start/speed),end:round(e.end/speed)})),
   captions:{enabled:!!s.captions,style:({highlight:'highlighter',marker:'highlighter',stack:'clean',minimal:'subtitle',bold:'outline'}[s.captionStyle]||s.captionStyle||'highlighter'),position:s.captionPosition||'bottom',has_transcript:(s.transcript||[]).length>0},
   music:s.music?{track:s.music.name||music?.name||'Music',volume:s.audio?.music??20}:null,
   camera_circle:(s.cameraLinks||[]).length>0,
@@ -61,8 +61,14 @@ function transcript(s){
   }
   at+=c.end-c.start;
  }
+ /* 0.21: a voiceover on an audio track carries captions too (an explainer has no speech on its pictures) */
+ for(const x of voiceClips(s))for(const line of s.transcript||[]){if(line.asset!==x.asset)continue;const r=voiceRange(x,line.start,line.end);if(!r)continue;
+  const words=Array.isArray(line.words)?line.words.filter(w=>{const m=(w.start+w.end)/2;return m>=r.from&&m<r.to;}).map(w=>w.text):null;const text=(words&&words.length?words.join(' '):line.text||'').trim();if(text)out.push({start:round(r.start/speed),end:round(r.end/speed),text});}
  return out.sort((a,b)=>a.start-b.start);
 }
+// a voice-role audio clip and the part of a line (file seconds) that plays: timeline start and end (stored units)
+function voiceClips(s){return (s.audioClips||[]).filter(x=>x.role==='voice'&&!x.muted&&!s.hiddenTracks?.audio);}
+function voiceRange(x,start,end){const sIn=+x.sourceIn||0,from=Math.max(start,sIn),to=Math.min(end,sIn+x.end-x.start);return to-from<.05?null:{from,to,start:x.start+from-sIn,end:x.start+to-sIn};}
 
 // ---- building
 function blank(template){
@@ -76,13 +82,14 @@ function addMedia(s,assets,toTimeline=true){
  for(const a of assets){
   if(!['video','image','audio'].includes(a.kind))fail(`"${a.name}" is not a video, image or audio file.`);
   if(!s.assets.some(x=>x.id===a.id))s.assets.push(clone(a));
-  if(toTimeline&&a.kind!=='audio'){if(real(s).length>=MAX_CLIPS)fail('A project can hold 200 clips at most.');s.clips=real(s);s.clips.push(clipFor(a));added++;}
+  if(toTimeline&&a.kind!=='audio'){if(real(s).length>=MAX_CLIPS)fail('A project can hold 1,000 clips at most.');s.clips=real(s);s.clips.push(clipFor(a));added++;}
  }
  return{added_to_timeline:added,media:assets.map(a=>({asset_id:a.id,name:a.name,kind:a.kind}))};
 }
 function create(template,assets,options={}){
  const s=blank(template),info=addMedia(s,assets,options.toTimeline!==false);
- if(!assets.some(a=>a.kind==='video'||a.kind==='image'))fail('Give at least one video or image. Audio files alone cannot start a project.');
+ /* 0.21: a project can start empty when the frame shape is given (an explainer whose pictures and voice are made afterwards) */
+ if(!assets.some(a=>a.kind==='video'||a.kind==='image')&&!options.canvas)fail('Give at least one video or image, or a canvas to start an empty project (then add_voiceover, generate_media and build_timeline).');
  const first=assets.find(a=>a.kind==='video')||assets.find(a=>a.kind==='image');
  s.ratio=options.canvas?SHAPES[options.canvas]:(first?.width>0&&first?.height>0?first.width+'/'+first.height:'16/9');s.originalRatio=s.ratio;
  if(!options.canvas&&/^\d+\/\d+$/.test(options.preferredRatio||''))s.ratio=options.preferredRatio;
@@ -112,7 +119,7 @@ function removeRanges(s,ranges){
  at=0;const keep=[];
  for(const p of pieces){const size=p.end-p.start,mid=at+size/2,cut=cuts.some(r=>mid>r.start&&mid<r.end),sliver=size<MIN_PIECE&&cuts.some(r=>Math.abs(r.start-(at+size))<EPSILON||Math.abs(r.end-at)<EPSILON);if(!cut&&!sliver)keep.push(p);at+=size;}
  if(!keep.length)fail('That would remove the whole video. Leave at least a quarter of a second.');
- if(pieces.length>MAX_CLIPS)fail('That many cuts would make more than 200 clips. Use fewer, longer ranges.');
+ if(pieces.length>MAX_CLIPS)fail('That many cuts would make more than 1,000 clips. Use fewer, longer ranges.');
  s.clips=pieces;const before=clone(pieces);s.clips=keep;R.retime(before,s);
  // Captions follow the footage by themselves (they are stored against the source), as does a linked camera.
  const left=length(s);return{removed_seconds:round((total-left)/speed),duration:round(left/speed),clips:keep.length};
@@ -138,13 +145,15 @@ function reorder(s,order){
 }
 
 // ---- titles, icons
-function place(s,e){s.elements=s.elements||[];if(s.elements.length>=MAX_ELEMENTS)fail('A project can hold 100 titles and graphics at most.');s.elements.push(e);return{element_id:e.id};}
+function place(s,e){s.elements=s.elements||[];if(s.elements.length>=MAX_ELEMENTS)fail('A project can hold 500 titles and graphics at most.');s.elements.push(e);return{element_id:e.id};}
 function addTitle(s,a){
  needFootage(s);const preset=T.preset(a.preset);
  if(!preset)fail(`There is no preset called "${a.preset}". Use an id from list_presets, for example ${T.catalog.slice(0,4).map(p=>p.id).join(', ')}.`);
  const {start,end}=span(s,a.start,a.end,'Title');if(end-start<.3)fail('A title needs at least 0.3 seconds on screen.');
  const e=T.create(a.preset,start,end,s.ratio,{captionsAtBottom:!!s.captions&&(s.transcript||[]).length>0&&(s.captionPosition||'bottom')==='bottom'});
- if(a.text!==undefined)e.text=a.text;if(a.subtitle!==undefined)e.subtitle=a.subtitle;if(a.label!==undefined)e.kicker=a.label;
+ /* 0.22: with a text of its own, a title never keeps the preset's sample words; a number badge (1, 01) stays, since the layout needs one */
+ if(a.text!==undefined){e.text=a.text;if(a.subtitle===undefined)e.subtitle='';if(a.label===undefined&&!/^\d+$/.test(e.kicker||''))e.kicker='';}
+ if(a.subtitle!==undefined)e.subtitle=a.subtitle;if(a.label!==undefined)e.kicker=a.label;
  if(a.x!==undefined)e.x=Math.max(2,Math.min(98,a.x));if(a.y!==undefined)e.y=Math.max(2,Math.min(98,a.y));if(a.color)e.colour=a.color;if(a.accent)e.accent=a.accent;
  return place(s,e);
 }
@@ -155,13 +164,13 @@ function addIcon(s,a,known){
  return place(s,e);
 }
 function removeElement(s,id){
- const before=(s.elements||[]).length;s.elements=(s.elements||[]).filter(e=>e.id!==id);
- if(s.elements.length===before)fail(`There is no title or icon with id "${id}" in this project.`);if(s.active===id){s.active=null;s.panel='media';}return{removed:id};
+ const before=(s.elements||[]).length,gone=(s.elements||[]).find(e=>e.id===id);s.elements=(s.elements||[]).filter(e=>e.id!==id);
+ if(s.elements.length===before)fail(`There is no title or icon with id "${id}" in this project.`);if(s.active===id){s.active=null;s.panel='media';}return{removed:id,removed_text:[gone.kicker,gone.text,gone.subtitle].filter(Boolean).join(' / ')||gone.kind||''};
 }
 
 // ---- captions, music, frame shape, camera
 function setCaptions(s,a){
- if(a.enabled&&!(s.transcript||[]).length)fail('There is no transcript yet, so there is nothing to caption.');
+ if(a.enabled&&!(s.transcript||[]).length&&!a.allowEmpty)fail('There is no transcript yet, so there is nothing to caption.');
  s.captions=!!a.enabled;if(a.style)s.captionStyle=a.style;if(a.position)s.captionPosition=a.position;
  return{captions:{enabled:s.captions,style:({highlight:'highlighter',marker:'highlighter',stack:'clean',minimal:'subtitle',bold:'outline'}[s.captionStyle]||s.captionStyle||'highlighter'),position:s.captionPosition||'bottom'}};
 }
@@ -179,7 +188,7 @@ function foldMix(s){const au=s.audio||(s.audio={}),v=+(au.voice??100),m=+(au.mus
  sc(s.music,m);sc(s.voiceover,v);au.voice=100;au.music=100;}
 function setCanvas(s,shape,fit){
  if(!SHAPES[shape])fail('Frame shape must be one of: '+Object.keys(SHAPES).join(', ')+'.');
- s.ratio=SHAPES[shape];if(fit)s.fit=fit==='fill'?'cover':'contain';return{canvas:shape,fit:s.fit==='cover'?'fill':'fit'};
+ const was=s.ratio;s.ratio=SHAPES[shape];globalThis.graphicModelV24?.refit(s,was);if(fit)s.fit=fit==='fill'?'cover':'contain';return{canvas:shape,fit:s.fit==='cover'?'fill':'fit'};
 }
 function addCamera(s,camera,options={}){
  needFootage(s);if(camera.kind!=='video')fail('The camera file must be a video.');
@@ -196,7 +205,7 @@ function addCamera(s,camera,options={}){
 function check(s){
  const bad=what=>fail('Video Catter stopped this change because it would damage the project ('+what+').');
  if(!Array.isArray(s.clips)||!Array.isArray(s.assets))bad('missing clips or media list');
- if(s.clips.length>MAX_CLIPS)bad('more than 200 clips');
+ if(s.clips.length>MAX_CLIPS)bad('more than 1,000 clips');
  const ids=new Set((s.assets||[]).map(a=>a.id)),seen=new Set();
  for(const c of s.clips){
   if(c.asset==='blank')continue;
@@ -206,7 +215,7 @@ function check(s){
   if(typeof c.id!=='string'||seen.has(c.id))bad('two clips share an id');seen.add(c.id);
  }
  const total=length(s);
- if((s.elements||[]).length>MAX_ELEMENTS)bad('more than 100 titles');
+ if((s.elements||[]).length>MAX_ELEMENTS)bad('more than 500 titles');
  for(const e of s.elements||[])if(!(Number.isFinite(e.start)&&Number.isFinite(e.end)&&e.end>e.start&&e.start>=-EPSILON&&e.end<=total+.05))bad('a title is outside the video');
  const [a,b]=String(s.ratio||'').split('/').map(Number);if(!(a>0&&b>0&&a/b>=.1&&a/b<=10))bad('the frame shape is not valid');
  if(!(speedOf(s)>=.25&&speedOf(s)<=4))bad('the speed is not valid');
@@ -225,10 +234,10 @@ function finish(s){
 function apply(state,change){const s=clone(state);const info=change(s)||{};return{state:finish(s),info};}
 function presets(musicTracks=[]){
  return{
-  titles:T.catalog.map(p=>({id:p.id,group:(T.categories.find(c=>c[0]===p.category)||[])[1]||p.category,name:p.name,example_text:p.text||'',has_subtitle:!!p.subtitle,has_label:!!p.kicker})),
+  titles:T.catalog.filter(p=>p.category!=='shapes'&&p.category!=='v22').map(p=>({id:p.id,group:(T.categories.find(c=>c[0]===p.category)||[])[1]||p.category,name:p.name,example_text:p.text||'',has_subtitle:!!p.subtitle,has_label:!!p.kicker})),
   icons:ICONS,caption_styles:CAPTION_STYLES.map(([id,name])=>({id,name})),caption_positions:['bottom','middle','top'],music:musicTracks,canvas_shapes:Object.keys(SHAPES),camera_shapes:['circle','rounded','rect']
  };
 }
-const api={FORMAT,MIN_PIECE,SHAPES,CAPTION_STYLES,ICONS,fail,duration,length,shapeName,summary,transcript,blank,create,addMedia,removeRanges,pauses,reorder,addTitle,addIcon,removeElement,setCaptions,setMusic,setCanvas,addCamera,check,finish,apply,presets,clone};
+const api={FORMAT,MAX_CLIPS,MAX_ELEMENTS,MIN_PIECE,SHAPES,CAPTION_STYLES,ICONS,fail,duration,length,shapeName,summary,transcript,voiceClips,voiceRange,blank,create,addMedia,removeRanges,pauses,reorder,addTitle,addIcon,removeElement,setCaptions,setMusic,setCanvas,addCamera,check,finish,apply,presets,clone};
 if(node)module.exports=api;else root.draftModelV13=api;
 })(globalThis);
