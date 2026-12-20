@@ -47,7 +47,7 @@ const test = (name, fn) => tests.push([name, fn]);
 
 // ---------- metadata ----------
 test('PROVIDERS metadata', async () => {
-  assert.deepEqual(PROVIDERS.map(p => p.id), ['elevenlabs', 'higgsfield', 'magnific']);
+  assert.deepEqual(PROVIDERS.map(p => p.id), ['elevenlabs', 'higgsfield', 'magnific', 'heygen']);
   for (const p of PROVIDERS) { assert.ok(p.name && p.fields.length && p.capabilities.length && p.host.startsWith('https://')); for (const c of p.capabilities) assert.ok(CAPABILITIES.includes(c)); }
   assert.deepEqual(PROVIDERS[1].fields.map(f => f.key), ['higgsfield.keyId', 'higgsfield.secret']);
   assert.ok(!JSON.stringify(PROVIDERS).match(/sk_|FAKE/));

@@ -22,7 +22,7 @@ function edit(id,label,change){
  // 0.15.5 (A3): anything on a locked track stays exactly as it was. (A4): the editor says what changed.
  N().guardLocks(before,state);const changed=N().changeList(before,state);
  W().update(source.id,state,label);
- if(changed.length)passV161(source.id,before,state,changed,label);
+ if(changed.length)passV161(source.id,before,state,changed,label,change);
  return{project_id:source.id,...info,...(changed.length?{changed}:{}),duration:Math.round(D.duration(state)*100)/100};
 }
 // 0.16.1 (A4): an assistant pass is the run of its edits to one project with nothing changed by hand in between
@@ -30,18 +30,48 @@ function edit(id,label,change){
 // undo_last_edit with whole_pass does the same.
 let pass=null;
 const passKey=st=>{const x={...st};for(const k of ['time','selected','panel','active','zoomLevel','scroll'])delete x[k];return JSON.stringify(x);};
-function passV161(id,before,state,changed,label){
- const now=Date.now();if(!pass||pass.project!==id||now-pass.last>300000||pass.after!==passKey(before))pass={project:id,before:D.clone(before),edits:0,changes:[]};
- pass.last=now;pass.after=passKey(state);pass.edits++;for(const c of changed)if(!pass.changes.includes(c))pass.changes.push(c);pass.label=label;passBarV161();}
+function passV161(id,before,state,changed,label,change){
+ const now=Date.now();if(!pass||pass.project!==id||now-pass.last>300000||pass.after!==passKey(before))pass={project:id,before:D.clone(before),edits:0,changes:[],steps:[]};
+ /* 0.20: the project as stored after the change (the editor fills in defaults when it takes a state), so the next change still counts as the same pass */pass.last=now;pass.after=passKey(stateOf(project(id)));pass.edits++;for(const c of changed)if(!pass.changes.includes(c))pass.changes.push(c);pass.label=label;
+ /* 0.20 (phase 6): every change of the pass is kept with what it did, so it can be reviewed and undone on its own */
+ /* what this change touched, said in the person's terms: the new or changed text, layer or clip, and where it starts */
+ const kinds=['elements','overlays','audioClips','clips'],ids=k=>new Map((before[k]||[]).map(x=>[x.id,JSON.stringify(x)]));let what='',at=null;
+ for(const k of kinds){const old=ids(k);const hit=(state[k]||[]).find(x=>!old.has(x.id))||(state[k]||[]).find(x=>old.get(x.id)!==JSON.stringify(x));if(hit){what=hit.text?'"'+String(hit.text).slice(0,40)+'"':hit.name?String(hit.name).slice(0,40):'';at=+hit.start;if(k==='clips'){let t=0;for(const c of state.clips){if(c===hit)break;t+=(c.end-c.start)/(+state.speed||1);}at=t;}break;}}
+ if(pass.steps.length<40)pass.steps.push({n:pass.edits,label:what?label+' '+what:label,changed:changed.slice(0,6),before:D.clone(before),change,at:Math.round((Number.isFinite(at)?at:+before.time||0)*10)/10});else pass.steps.overflow=true;
+ passBarV161();}
+/* 0.20 (phase 6): undo one change of the pass and keep the others: the project goes back to how it was before that
+   change, and the later changes are made again on top in order. If one of them no longer fits, nothing changes. */
+function undoStepV20(id,n){if(!pass||pass.project!==id)D.fail('There is no assistant pass in this project.');const cur=stateOf(project(id));
+ if(passKey(cur)!==pass.after)D.fail('The project was changed by hand after the assistant\'s last edit. Use Undo in the editor.');
+ if(pass.steps.overflow)D.fail('This pass has too many changes to undo one by one. Undo the whole pass instead.');
+ const k=pass.steps.findIndex(x=>x.n===n);if(k<0)D.fail('That change is not in this pass.');
+ let st=D.clone(pass.steps[k].before);const rest=pass.steps.slice(k+1),redone=[];
+ for(const x of rest){let r;try{r=D.apply(st,y=>x.change(y));}catch(e){D.fail('"'+x.label+'" depends on this change, so it can\'t be undone alone. Undo from "'+x.label+'" too, or the whole pass.');}redone.push({...x,before:D.clone(st)});st=r.state;}
+ W().update(id,st,'Assistant change undone: '+pass.steps[k].label);st=stateOf(project(id));
+ pass.steps=[...pass.steps.slice(0,k),...redone];pass.edits=pass.steps.length;pass.after=passKey(st);pass.changes=[...new Set(pass.steps.flatMap(x=>x.changed))];
+ if(!pass.steps.length)pass=null;passBarV161();return{undone:n,remaining:pass?.steps.length||0};}
+function keepPassV20(){pass=null;passBarV161();}
 function undoPassV161(id){if(!pass||pass.project!==id)D.fail('There is no assistant pass to undo in this project.');const p=project(id),cur=stateOf(p);
  if(passKey(cur)!==pass.after)D.fail('The project was changed by hand after the assistant\'s last edit, so the pass can\'t be undone as one step. Use undo_last_edit.');
  const st=D.clone(pass.before),n=pass.edits;W().update(id,st,'Assistant pass undone');pass=null;passBarV161();return{project_id:id,undone_edits:n,duration:Math.round(D.duration(st)*100)/100};}
 function passBarV161(){let bar=$('#v161-pass');const active=pass&&W().active()===pass.project&&W().route?.()==='editor';
  if(!active){bar?.remove();return;}
  if(!bar){bar=document.createElement('div');bar.id='v161-pass';bar.setAttribute('role','status');document.body.append(bar);const t=setInterval(()=>{if(!bar.isConnected||!pass||W().active()!==pass.project||W().route?.()!=='editor'){clearInterval(t);bar.remove();}},1500);}
- const list=pass.changes.slice(-6);bar.innerHTML='<span class="v161-pass-t"><b>Assistant</b> '+esc(pass.edits+' edit'+(pass.edits===1?'':'s'))+': '+esc(list.join(', '))+(pass.changes.length>list.length?', …':'')+'</span><button type="button" id="v161-pass-undo">Undo this pass</button><button type="button" id="v161-pass-x" aria-label="Hide">×</button>';
+ const list=pass.changes.slice(-6);bar.innerHTML='<span class="v161-pass-t"><b>Assistant</b> '+esc(pass.edits+' edit'+(pass.edits===1?'':'s'))+': '+esc(list.join(', '))+(pass.changes.length>list.length?', …':'')+'</span>'+(pass.steps?.length>1&&!pass.steps.overflow?'<button type="button" id="v20-pass-review">Review each</button>':'')+'<button type="button" id="v20-pass-keep">Keep</button><button type="button" id="v161-pass-undo">Undo this pass</button><button type="button" id="v161-pass-x" aria-label="Hide">×</button>';
  bar.querySelector('#v161-pass-undo').onclick=()=>{try{const r=undoPassV161(pass.project);S().notify?.('Undid '+r.undone_edits+' assistant edit'+(r.undone_edits===1?'':'s')+'. Undo in the editor brings them back.');}catch(e){S().notify?.(plain(e));}};
- bar.querySelector('#v161-pass-x').onclick=()=>bar.remove();}
+ bar.querySelector('#v161-pass-x').onclick=()=>bar.remove();
+ bar.querySelector('#v20-pass-keep').onclick=()=>{keepPassV20();S().notify?.('Kept. Undo in the editor still works.');};
+ const rv=bar.querySelector('#v20-pass-review');if(rv)rv.onclick=()=>reviewPassV20();}
+function reviewPassV20(){if(!pass)return;const id=pass.project,clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+ const rows=pass.steps.map(x=>'<li class="v20-step"><button type="button" class="v20-step-t" data-seek="'+x.at+'">'+clock(x.at)+'</button><div><b>'+esc(x.label)+'</b><span class="v-muted"> '+esc(x.changed.join(', '))+'</span></div><button type="button" class="v-button quiet" data-undo="'+x.n+'">Undo this one</button></li>').join('');
+ S().modal('Assistant changes','<p class="v-muted">Each change the assistant made, in order. Undo one and the others stay.</p><ol class="v20-steps">'+rows+'</ol><div class="v-row"><button type="button" class="v-button primary" id="v20-keep-all">Keep all</button><button type="button" class="v-button" id="v20-undo-all">Undo all</button></div>');
+ const box=document.querySelector('#v-dialog-body');
+ box.onclick=e=>{const u=e.target.closest('[data-undo]'),k=e.target.closest('[data-seek]');
+  if(k){E().patch?.({time:+k.dataset.seek});return;}
+  if(u){try{const r=undoStepV20(id,+u.dataset.undo);S().notify?.('Undone. '+r.remaining+' change'+(r.remaining===1?'':'s')+' kept.');if(pass)reviewPassV20();else S().closeModal();}catch(err){S().notify?.(plain(err));}return;}
+  if(e.target.id==='v20-keep-all'){keepPassV20();S().closeModal();S().notify?.('All kept.');}
+  if(e.target.id==='v20-undo-all'){try{const r=undoPassV161(id);S().closeModal();S().notify?.('Undid '+r.undone_edits+' change'+(r.undone_edits===1?'':'s')+'.');}catch(err){S().notify?.(plain(err));}}};}
+window.passReviewV20={undoStep:(id,n)=>undoStepV20(id,n),keep:keepPassV20,state:()=>pass&&{project:pass.project,steps:pass.steps.map(x=>({n:x.n,label:x.label,changed:x.changed}))}};
 // Speech recognition results are kept per media file for this session, so reading a transcript never has
 // to change a project that is not the assistant's own.
 const heard=new Map(),heardScript=new Map();

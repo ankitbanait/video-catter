@@ -13,7 +13,7 @@
   const CAP = { sound: 'Sound effects', music: 'Music', voice: 'Voice', image: 'Pictures', video: 'Video', upscale: 'Upscale' };
 
   const ORDER = ['higgsfield', 'magnific', 'elevenlabs'], byOrder = (a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id);
-  const TILE = { higgsfield: ['H', '#D7F36B'], magnific: ['M', '#93A5F5'], elevenlabs: ['II', '#F3EFE4'] };
+  const TILE = { higgsfield: ['H', '#D7F36B'], magnific: ['M', '#93A5F5'], elevenlabs: ['II', '#F3EFE4'], heygen: ['HG', '#F72F8E'] };
   const tile = s => { const t = TILE[s.id] || [String(s.name || '?').charAt(0), '#93A5F5']; return '<span class="v19-tile" style="background:' + t[1] + '" aria-hidden="true">' + esc(t[0]) + '</span>'; };
   const stat = (on, text) => '<span class="v19-st' + (on ? ' on' : '') + '"><i></i>' + esc(text) + '</span>';
   const tg = (id, on, label) => '<button type="button" class="v19-tg' + (on ? ' on' : '') + '" id="' + id + '" role="switch" aria-checked="' + on + '" aria-label="' + label + '"></button>';
@@ -41,13 +41,31 @@
         + stat(on, on ? (s.how === 'signin' ? 'Signed in' : 'API key') : 'Not connected')
         + '<button type="button" class="v-button v19-s v19-svc-btn' + (on ? '' : ' primary') + '" data-v17open="' + esc(s.id) + '">' + (on ? 'Manage' : 'Connect') + '</button></div>';
     }).join('')
+      + heygenRow(t)
       + '<div class="v19-foot v19-foot-end">' + pick('image', 'Picture model') + pick('video', 'Video model') + '<div class="v19-tgrow v19-tgrow-inline"><span>Show the cost before each run</span>' + tg('v17-askcost', ask, 'Show the cost before each run') + '</div></div>'
       + (message ? '<p class="v19-msg' + (errorFor ? ' bad' : '') + '" role="status">' + esc(message) + '</p>' : '');
     box.querySelectorAll('[data-v17open]').forEach(b => b.onclick = () => sheet(b.dataset.v17open));
+    wireHeygen(box);
     box.querySelectorAll('[data-v17def]').forEach(sel => sel.onchange = () => native.gen('setDefaults', { [sel.dataset.v17def]: sel.value }).then(() => settingsBox()).catch(e => settingsBox(plain(e), 'x')));
     q('#v17-askcost').onclick = e => { const v = e.currentTarget.getAttribute('aria-checked') !== 'true'; native.gen('setAskAbove', v ? 0 : NEVER_ASK).then(() => settingsBox()).catch(err => settingsBox(plain(err), 'x')); };
   }
 
+  /* 0.20 (phase 6): HeyGen, for talking avatars, with an API key (no browser sign-in) */
+  function heygenRow(t) {
+    const p = t?.providers?.find(x => x.id === 'heygen'); if (!p) return '';
+    const on = !!t.status?.heygen?.connected, hint = t.status?.heygen?.hints?.heygen;
+    return '<div class="v19-svc">' + tile({ id: 'heygen', name: 'HeyGen' }) + '<div class="v19-svc-name">HeyGen</div><div class="v19-chips"><span class="v19-chip">Avatars</span></div>' + stat(on, on ? 'API key' + (hint ? ' ···' + esc(hint) : '') : 'Not connected')
+      + (on ? '<button type="button" class="v-button v19-s v19-svc-btn" data-hg="off">Remove key</button>' : '<button type="button" class="v-button v19-s v19-svc-btn primary" data-hg="open">Connect</button>') + '</div>'
+      + '<div class="v20-hg" id="v20-hg" hidden><p class="v-small v-muted">' + esc(p.note) + ' Key from ' + esc(p.keyPage) + '.</p><div class="v-row"><input type="password" class="v-input" id="v20-hg-key" autocomplete="off" placeholder="HeyGen API key" aria-label="HeyGen API key"><button type="button" class="v-button primary" data-hg="save">Save</button></div></div>';
+  }
+  function wireHeygen(box) {
+    box.querySelectorAll('[data-hg]').forEach(b => b.onclick = async () => {
+      const a = b.dataset.hg;
+      if (a === 'open') { const f = box.querySelector('#v20-hg'); if (f) { f.hidden = false; box.querySelector('#v20-hg-key')?.focus(); } return; }
+      if (a === 'off') { try { await native.toolsDisconnect('heygen'); settingsBox('HeyGen key removed.'); } catch (e) { settingsBox(plain(e), 'heygen'); } return; }
+      if (a === 'save') { const i = box.querySelector('#v20-hg-key'), v = i?.value || ''; if (i) i.value = ''; try { const r = await native.toolsConnect('heygen', { heygen: v }); settingsBox(r?.ok === false ? (r.message || 'The key was saved, but HeyGen did not accept it.') : 'HeyGen connected.', r?.ok === false ? 'heygen' : undefined); } catch (e) { settingsBox(plain(e), 'heygen'); } }
+    });
+  }
   // The sheet for one service: choose Sign in or API key, or manage a connected one.
   async function sheet(id, opts = {}) {
     let g, t; try { g = await native.gen('state'); t = await native.toolsState().catch(() => null); } catch (e) { return settingsBox(plain(e), id); }

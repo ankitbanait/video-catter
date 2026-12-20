@@ -32,11 +32,17 @@ const PROVIDERS = [
     note: 'The Higgsfield developer API has its own prepaid balance; plan credits from the Higgsfield app do not apply.' },
   { id: 'magnific', name: 'Magnific', host: 'https://api.magnific.com', keyPage: 'magnific.com > Organization > API keys',
     fields: [{ key: 'magnific', label: 'API key' }], capabilities: ['sound', 'music', 'image', 'upscale'],
-    note: 'Magnific (formerly the Freepik API) spends your Magnific credits. Result links expire after 30 minutes, so files are saved right away.' }
+    note: 'Magnific (formerly the Freepik API) spends your Magnific credits. Result links expire after 30 minutes, so files are saved right away.' },
+  /* 0.20 (phase 6): talking avatars, with the person's own HeyGen key (API v3, developers.heygen.com, read 2026-12-21).
+     Only avatars already on the person's HeyGen account are used; the app creates none (HeyGen collects consent for a
+     digital twin itself). */
+  { id: 'heygen', name: 'HeyGen', host: 'https://api.heygen.com', keyPage: 'app.heygen.com > Settings > API',
+    fields: [{ key: 'heygen', label: 'API key' }], capabilities: ['avatar'],
+    note: 'Spends your HeyGen API credits. Uses only the avatars on your HeyGen account; use an avatar of a real person only with that person\'s consent.' }
 ];
-const CAPABILITIES = ['sound', 'music', 'voice', 'image', 'video', 'upscale'];
+const CAPABILITIES = ['sound', 'music', 'voice', 'image', 'video', 'upscale', 'avatar'];
 // Who is asked first for each kind of work.
-const PRIORITY = { image: ['higgsfield', 'magnific'], video: ['higgsfield', 'magnific'], upscale: ['magnific', 'higgsfield'], sound: ['elevenlabs', 'magnific'], music: ['elevenlabs', 'magnific'], voice: ['elevenlabs', 'magnific'] };
+const PRIORITY = { image: ['higgsfield', 'magnific'], video: ['higgsfield', 'magnific'], upscale: ['magnific', 'higgsfield'], sound: ['elevenlabs', 'magnific'], music: ['elevenlabs', 'magnific'], voice: ['elevenlabs', 'magnific'], avatar: ['heygen'] };
 const meta = id => PROVIDERS.find(p => p.id === id);
 
 // ---------- errors ----------
@@ -129,6 +135,7 @@ function createProviders({ keyStore, fetch, download, log = () => {}, timing = {
   function authHeaders(id, k) {
     if (id === 'elevenlabs') return { 'xi-api-key': k.elevenlabs };
     if (id === 'higgsfield') return { authorization: `Key ${k['higgsfield.keyId']}:${k['higgsfield.secret']}` };
+    if (id === 'heygen') return { 'x-api-key': k.heygen };
     return { 'x-magnific-api-key': k.magnific };
   }
 
@@ -418,10 +425,47 @@ function createProviders({ keyStore, fetch, download, log = () => {}, timing = {
     }
   };
 
-  const clients = { elevenlabs, higgsfield, magnific };
+  // ========== HeyGen (API v3) ==========
+  const HG_ASPECTS = ['16:9', '9:16', '4:5', '5:4', '1:1'];
+  const list = (b, map) => (Array.isArray(b?.data) ? b.data : []).map(map).filter(Boolean);
+  const heygen = {
+    async check({ signal } = {}) {
+      try { await api('heygen', '/v3/avatars/looks?limit=1', { signal: checkSignal(signal), timeoutMs: 20e3 }); return { ok: true }; }
+      catch (e) { throw e; } /* a refused key is not saved */
+    },
+    // the person's own avatars first, then HeyGen's stock avatars
+    async avatars({ ownership = 'private', signal } = {}) {
+      if (!['private', 'public'].includes(ownership)) throw bad('Choose your avatars or HeyGen\'s.');
+      const r = await api('heygen', '/v3/avatars/looks?limit=50&ownership=' + ownership, { signal: checkSignal(signal) });
+      return list(r.body, a => typeof a?.id === 'string' && ID.test(a.id) ? { id: a.id, name: String(a.name || 'Avatar').slice(0, 80), preview: typeof a.preview_image_url === 'string' && /^https:\/\//.test(a.preview_image_url) ? a.preview_image_url : '', kind: String(a.avatar_type || ''), status: a.status ? String(a.status) : '' } : null);
+    },
+    async voices({ type = 'private', language, signal } = {}) {
+      if (!['private', 'public'].includes(type)) throw bad('Choose your voices or HeyGen\'s.');
+      const q = '/v3/models/audio/voices?limit=100&type=' + type + (type === 'public' && typeof language === 'string' && /^[A-Za-z -]{2,30}$/.test(language) ? '&language=' + encodeURIComponent(language) : '');
+      const r = await api('heygen', q, { signal: checkSignal(signal) });
+      return list(r.body, v => typeof v?.voice_id === 'string' && ID.test(v.voice_id) && (!v.status || v.status === 'ACTIVE') ? { id: v.voice_id, name: String(v.name || 'Voice').slice(0, 80) } : null);
+    },
+    // a talking-avatar video from a script, saved to `target`
+    async video({ avatarId, voiceId, script, aspect = '9:16', target: file, signal, timeoutMs, onProgress } = {}) {
+      if (typeof avatarId !== 'string' || !ID.test(avatarId)) throw bad('Choose an avatar.');
+      if (voiceId !== undefined && (typeof voiceId !== 'string' || !ID.test(voiceId))) throw bad('Choose a voice.');
+      script = text(script, 'script', 1, 5000); if (!HG_ASPECTS.includes(aspect)) throw bad('Choose one of the listed shapes.'); file = target(file); signal = checkSignal(signal);
+      const json = { type: 'avatar', avatar_id: avatarId, script, ...(voiceId ? { voice_id: voiceId } : {}), aspect_ratio: aspect, title: 'Video Catter ' + randomUUID().slice(0, 8) };
+      const first = await api('heygen', '/v3/videos', { method: 'POST', json, signal });
+      const id = first.body?.data?.video_id; if (typeof id !== 'string' || !ID.test(id)) throw plainError('HeyGen did not start the video. Try again.', { code: 'bad_reply', provider: 'heygen' });
+      const get = () => api('heygen', '/v3/videos/' + id, { signal });
+      const done = await pollJob('heygen', { first: (await get()).body, get, signal, timeoutMs: checkTimeout(timeoutMs, 30 * 60e3), onProgress,
+        state: b => { const d = b?.data || {}, st = String(d.status || '').toLowerCase(); return st === 'completed' ? { done: true } : st === 'failed' ? { failed: plainError('HeyGen could not make the video' + (d.failure_message ? ' (' + String(d.failure_message).slice(0, 140) + ')' : '') + '.', { code: 'failed', provider: 'heygen' }) } : { status: st || 'waiting' }; } });
+      const url = done?.data?.video_url; if (typeof url !== 'string' || !/^https:\/\//.test(url)) throw plainError('HeyGen finished but sent no video. Try again.', { code: 'bad_reply', provider: 'heygen' });
+      const [saved] = await saveAll('heygen', [url], file, signal);
+      return { file: saved, videoId: id, seconds: Number(done.data.duration) || null };
+    }
+  };
+
+  const clients = { elevenlabs, higgsfield, magnific, heygen };
   async function connected(id) { try { await keysOf(id); return true; } catch { return false; } }
   return {
-    elevenlabs, higgsfield, magnific,
+    elevenlabs, higgsfield, magnific, heygen,
     get(id) { if (!Object.hasOwn(clients, id)) throw bad('Unknown service.'); return clients[id]; },
     // Connected services that can do this kind of work, best first.
     async which(capability) {
