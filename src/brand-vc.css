@@ -883,3 +883,6 @@ html.export-view #visor-app#visor-app #vv-editor .ed-canvas, html.export-view #v
 .v20-stickers h4{margin:0;font:600 13px var(--vc-font-ui,inherit);color:var(--vc-text,#F3EFE4)}
 .v20-st-row{display:flex;gap:6px}.v20-st-row .v-input{flex:1;min-width:0}.v20-st-row .v-button{flex:0 0 auto;gap:6px}
 .v20-stickers.drop{outline:2px dashed var(--vc-accent,#4B63DE);outline-offset:4px;border-radius:8px}
+/* 0.20: checks under an export */
+.x20-checks{margin:10px 0;font-size:13px}.x20-checks summary{cursor:pointer;font-weight:600}.x20-checks ul{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px}
+.x20-checks li.fail b{color:#F72F8E}.x20-checks li.warn b{color:#f5b942}.x20-checks li.pass b{color:#3ecf8e}.x20-checks .v-button{margin-top:6px}

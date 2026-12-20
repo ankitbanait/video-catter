@@ -190,6 +190,30 @@ function createStylesHost({ director = null, reels = null, eleven = null, writer
     const r = await writer.ask('scene-' + job.id.replace(/[^\w-]/g, '').slice(-24) + '-' + crypto.randomBytes(2).toString('hex'), prompt);
     return { text: r.text, by: r.service + (r.model ? ' (' + r.model + ')' : '') };
   }
+  // 0.20 (phase 2): the checks before a film is shown (src/engines/film-checks.cjs, knowledge/checks.md). Sound that is
+  // too loud or too quiet is levelled at once (no AI, nothing lost); text problems in a drawn scene are listed with a way
+  // to draw the scene again, which the person starts (it uses their AI).
+  async function checkJob(job, p, timing, file, voice, { cancelled = () => false } = {}) {
+    const FC = require('../engines/film-checks.cjs'), a = job.answers, speech = a.narration !== 'none';
+    const vertical = (() => { const f = require('./frame.cjs').frame(a.shape); return f.H > f.W; })();
+    let text = null; if (p.style.scene) text = await renderer.measureText({ job, timing, pack: p, cancelled }).catch(e => { log('styles checks text: ' + e.message); return null; });
+    const beats = job.plan.shots.map(s => ({ start: timing[s.id]?.start || 0, end: timing[s.id]?.end || 0, text: s.headline || s.word || '' })).filter(b => b.text);
+    const words = speech && voice?.words?.length ? { planned: job.plan.shots.flatMap(s => String(s.line || '').split(/\s+/)), heard: voice.words.map(w => w.text) } : null;
+    const opts = { kind: vertical ? 'reel' : 'other', text, beats, words, hasSpeech: speech, captions: !!(a.captions && speech) };
+    let report = await FC.checkFilm({ ffmpeg, file, cancelled, ...opts }), fixed = [];
+    if (report.checks.some(c => c.id === 'loudness' && c.status === 'fail')) {
+      const tmp = file.replace(/\.mp4$/, '.level.mp4');
+      try {
+        // the levelled copy replaces the film only when it passes; otherwise the film stays as it was and the check says so
+        await FC.levelLoudness({ ffmpeg, file, out: tmp, cancelled }); const before = report.checks.find(c => c.id === 'loudness').detail, after = await FC.checkFilm({ ffmpeg, file: tmp, cancelled, ...opts });
+        if (after.checks.find(c => c.id === 'loudness')?.status === 'pass') { await fsp.rename(tmp, file); report = after; fixed.push('Sound levelled to -14 LUFS (it was ' + before.replace(/^Measured /, '').replace(/;.*$/, '') + ').'); }
+        else { await fsp.unlink(tmp).catch(() => { }); const c = report.checks.find(x => x.id === 'loudness'); c.detail += ' Levelling did not reach the target either.'; }
+      }
+      catch (e) { await fsp.unlink(tmp).catch(() => { }); log('styles checks level: ' + e.message); }
+    }
+    report.fixed = fixed; report.canRedraw = !!p.style.scene && report.checks.some(c => c.fixable === 'scene' && c.status === 'fail');
+    return report;
+  }
   async function ensureScene(job, p, timing, { signal, force = false, note = '' } = {}) {
     if (!p.style.scene) return job;
     const key = sceneKey(job), folder = jobs.folder(job.id);
@@ -299,9 +323,10 @@ function createStylesHost({ director = null, reels = null, eleven = null, writer
           if (p.style.scene) { await ensureScene(job, p, timing, { signal }); job.progress = { stage: 'render' }; }
           const r = await renderer.render({ job, timing, pack: p, voiceFile: voice.wav, musicFile: job.answers.music_file && fs.existsSync(job.answers.music_file) ? job.answers.music_file : null, folder, fps, only, force, reuse: job.lastRender, cancelled, progress: x => { job.progress = x; send(jobId, x); } });
           job.timing = timing; job.lastRender = { keys: r.keys, file: r.file || null, duration: r.duration || null, voice: voice.wav, voiceKey: voice.key, segments: voice.segments ? voice.segments.map(x => ({ id: x.id, wav: x.wav, start: x.start, end: x.end })) : null, mixKey: r.mixKey || null, cues: r.cueList || job.lastRender?.cues || [], at: new Date().toISOString(), warnings: r.warnings || [] };
+          if (!only && r.file) { job.progress = { stage: 'checking' }; send(jobId, job.progress); try { job.checks = await checkJob(job, p, timing, r.file, voice, { cancelled }); await stepLog(job, 'Checked: ' + job.checks.summary + (job.checks.fixed.length ? '. Fixed: ' + job.checks.fixed.join(' ') : '') + '.'); } catch (e) { if (cancelled()) throw e; job.checks = { at: new Date().toISOString(), error: 'The checks could not run: ' + e.message, checks: [] }; } }
           job.state = only ? prev : 'review'; job.progress = null; await stepLog(job, only ? 'Rendered ' + r.rendered.length + ' shot(s).' : 'Film rendered (' + r.rendered.length + ' of ' + job.plan.shots.length + ' shots drawn again).'); await jobs.write(job);
           send(jobId, { stage: 'rendered', rendered: r.rendered });
-          return { rendered: r.rendered, file: r.file || null, duration: r.duration || null, warnings: r.warnings || [] };
+          return { rendered: r.rendered, file: r.file || null, duration: r.duration || null, warnings: r.warnings || [], checks: job.checks || null };
         } catch (e) { job.state = prev === 'rendering' ? 'plan approved' : prev; job.progress = null; await stepLog(job, 'Render stopped: ' + e.message); await jobs.write(job); send(jobId, { stage: 'failed', error: e.message }); throw e; }
       });
     },
@@ -523,6 +548,12 @@ function createStylesHost({ director = null, reels = null, eleven = null, writer
        every path inside is rewritten to the new folder, and the link to the editor project is not carried over) */
     /* 0.20: draws an animated reel's scene again, with what the person wants different */
     async redrawScene(jobId, note = '') { const job = await jobs.read(jobId), p = await pack(job.style); if (!p.style.scene) throw Error('This style has no scene to draw again.'); if (!job.plan) throw Error('There is no plan yet.'); if (busy?.jobId === jobId) throw Error('Wait for the film to finish.'); try { await ensureScene(job, p, api.estimate(job).timing, { force: true, note: String(note || '').slice(0, 500) }); } catch (e) { send(jobId, { stage: 'scene failed', error: e.message }); throw e; } send(jobId, { stage: 'scene ready' }); return jobs.read(jobId); },
+    /* 0.20: draw the scene again to fix what the checks found in the text (the person starts it; their AI does it) */
+    async fixFromChecks(jobId) {
+      const job = await jobs.read(jobId), bad = (job.checks?.checks || []).filter(c => c.fixable === 'scene' && c.status === 'fail');
+      if (!bad.length) throw Error('The checks found nothing to fix in the scene.');
+      return api.redrawScene(jobId, 'Fix what the checks measured in the last render, and keep everything else as it is. ' + bad.map(c => c.name + ': ' + c.detail + ' ' + (c.fix || '')).join(' ').slice(0, 480));
+    },
     async rename(jobId, name) { const job = await jobs.read(jobId); const n = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (!n) throw Error('Give the film a name.'); job.name = n; await jobs.write(job); send(jobId, { stage: 'note' }); return true; },
     async duplicate(jobId) {
       if (busy?.jobId === jobId || writingW.has(jobId)) throw Error('Wait until this film is finished, then copy it.');

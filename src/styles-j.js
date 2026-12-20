@@ -324,7 +324,17 @@
   function progressStrip() {
     const shots = job.plan?.shots || [], p = job.progress || {};
     const tile = (s, i) => { const x = prog[s.id] || {}; const pct = x.done ? 100 : x.frames ? Math.round(100 * x.frame / x.frames) : 0; return '<div class="j-tile ' + (x.done ? 'done' : x.frames ? 'now' : '') + '">' + (x.thumb ? '<img src="' + x.thumb + '" alt="">' : '<span>' + (i + 1) + '</span>') + '<i style="width:' + pct + '%"></i><small>' + esc(s.word) + '</small></div>'; };
-    return '<div class="j-progress"><p>' + (p.stage === 'scene' ? 'Drawing the scene from your storyboard. This takes a few minutes…' : p.stage === 'voice' ? 'Recording the narration and timing every word…' : p.stage === 'mix' ? 'Joining the shots and mixing the sound…' : p.stage === 'render' ? 'Drawing shot ' + (p.index + 1) + ' of ' + p.total + ' that changed…' : 'Starting…') + '</p><div class="j-tiles">' + shots.map(tile).join('') + '</div><button class="v-button" data-j="stop">' + ic('square') + ' Stop</button></div>';
+    return '<div class="j-progress"><p>' + (p.stage === 'scene' ? 'Drawing the scene from your storyboard. This takes a few minutes…' : p.stage === 'voice' ? 'Recording the narration and timing every word…' : p.stage === 'mix' ? 'Joining the shots and mixing the sound…' : p.stage === 'checking' ? 'Checking the film: picture, text, sound and words…' : p.stage === 'render' ? 'Drawing shot ' + (p.index + 1) + ' of ' + p.total + ' that changed…' : 'Starting…') + '</p><div class="j-tiles">' + shots.map(tile).join('') + '</div><button class="v-button" data-j="stop">' + ic('square') + ' Stop</button></div>';
+  }
+  /* 0.20 (phase 2): what the checks measured on the last render, with what was fixed at once and a way to fix the scene */
+  function checksPanel() {
+    const c = job.checks; if (!c) return '';
+    if (c.error) return '<details class="j-checks"><summary>' + ic('circle-alert') + ' Checks</summary><p class="v-muted">' + esc(c.error) + '</p></details>';
+    const icon = { pass: 'circle-check', fail: 'circle-x', warn: 'triangle-alert', skip: 'circle-minus' }, order = { fail: 0, warn: 1, pass: 2, skip: 3 };
+    const rows = c.checks.slice().sort((x, y) => order[x.status] - order[y.status]).map(k => '<li class="j-ck ' + k.status + '">' + ic(icon[k.status]) + '<div><b>' + esc(k.name) + '</b> <span>' + esc(k.detail) + '</span>' + (k.at?.length ? ' ' + k.at.slice(0, 4).map(t => '<button type="button" class="j-time" data-j="seek" data-t="' + t + '">' + clock(t) + '</button>').join('') : '') + (k.status === 'fail' && k.fix ? '<small>' + esc(k.fix) + '</small>' : '') + '</div></li>').join('');
+    return '<details class="j-checks' + (c.passed ? '' : ' bad') + '"' + (c.passed ? '' : ' open') + '><summary>' + ic(c.passed ? 'shield-check' : 'shield-alert') + ' Checks: ' + esc(c.summary) + '</summary>'
+      + (c.fixed?.length ? '<p class="j-fixed">' + ic('wrench') + ' Fixed: ' + c.fixed.map(esc).join(' ') + '</p>' : '') + '<ul>' + rows + '</ul>'
+      + (c.canRedraw ? '<div class="v-row"><button type="button" class="v-button" data-j="fix-checks">' + ic('sparkles') + ' Draw the scene again with these fixes</button><span class="v-muted v-small">Uses your AI. Render again afterwards.</span></div>' : '') + '</details>';
   }
   function versionOf(n) { return job.versions.find(v => v.n === n) || job.versions.at(-1); }
   function reviewRoom() {
@@ -367,7 +377,7 @@
     else if (job.versions.length) body = reviewRoom() + (job.state === 'approved' ? '<div class="j-panel j-done"><h3>' + ic('party-popper') + ' Approved</h3><p>Open it as a normal project: one clip per shot, with the narration and sounds on each clip. Trim, retitle or re-time it by hand.</p><div class="v-row"><button class="v-button primary" data-j="editor">' + ic('clapperboard') + ' Open in editor</button><button class="v-button quiet" data-j="reveal">Show files</button></div></div>' : '');
     box.innerHTML = '<div class="j-back"><button class="v-button quiet" data-j="gallery">' + ic('arrow-left') + ' Edit styles</button></div><div class="j-jobhead"><div><h1>' + esc(job.plan?.title || job.name) + '</h1><p class="v-muted">' + esc(job.answers.shape) + ' · ' + esc(job.answers.length) + ' s · ' + esc(job.plan?.look || job.answers.look) + ' · ' + (route === 'assistant' ? 'planned by your assistant' : route === 'api' ? 'planned with your API key' : 'planned from your script') + '</p></div><span class="j-badge ' + kind + '">' + esc(label) + '</span></div>' + steps()
       + (job.lastRender?.warnings?.length ? '<p class="j-error">' + job.lastRender.warnings.map(esc).join('<br>') + '</p>' : '')
-      + body + credits() + '<div class="v-row j-foot"><button class="v-button quiet" data-j="deljob">' + ic('trash-2') + ' Delete this film</button></div>';
+      + (job.state !== 'rendering' ? checksPanel() : '') + body + credits() + '<div class="v-row j-foot"><button class="v-button quiet" data-j="deljob">' + ic('trash-2') + ' Delete this film</button></div>';
     icons(); wireReview(); wireBoard(); buildButtons();
     const ob = q('#j17-oldboard'); if (ob) ob.onchange = () => { const b = (job.storyboards || []).find(x => x.n === +ob.value); qa('.j-shot').forEach(el => { const s = (b ? b.plan : job.plan).shots.find(x => x.id === el.dataset.shot); el.classList.toggle('j17-old', !!b); el.style.opacity = b && !s ? .4 : ''; const t = el.querySelector('[data-f=line]'); if (t && s) t.value = s.line; }); qa('.j-sticky button, .j-shot textarea, .j-shot input').forEach(x => { x.disabled = !!b; }); };
   }
@@ -446,6 +456,7 @@
       await load(); return gallery(); }
     if (a === 'gallery') { view = { ...view, screen: 'gallery', jobId: null, editPlan: false, compare: null, version: null }; await load(); return gallery(); }
     if (a === 'make') { view.screen = 'ask'; return ask(b.dataset.id); }
+    if (a === 'fix-checks') { b.disabled = true; status('Drawing the scene again with the fixes. This takes a few minutes…'); try { await call('fixFromChecks', job.id); status('Scene drawn again. Render the film to see it.'); } catch (e) { status(plain(e)); } job = await call('job', job.id); return jobPage(); }
     if (a === 'open') markOpened(b.dataset.id);
     if (a === 'open' && b.dataset.id.startsWith('talk-')) { view.screen = 'talk'; return void await globalThis.simThingsV25.open(b.dataset.id); }
     if (a === 'open') { view = { ...view, screen: 'job', jobId: b.dataset.id, version: null, compare: null, editPlan: false }; prog = {}; job = await call('job', b.dataset.id); return jobPage(); }
@@ -507,7 +518,7 @@
     if (d.jobId && d.jobId === view.jobId && view.screen === 'job') {
       if (d.stage === 'render' && d.shot) { prog[d.shot] = { ...(prog[d.shot] || {}), frame: d.frame, frames: d.frames }; if (job) job.progress = d; if (q('.j-progress')) { q('.j-progress').outerHTML = progressStrip(); icons(); } else later(); return; }
       if (d.stage === 'shot done') { prog[d.shot] = { ...(prog[d.shot] || {}), done: true, thumb: d.thumb ? media(job, 'shots/' + d.thumb.split(/[\\/]/).pop()) : null }; if (q('.j-progress')) { q('.j-progress').outerHTML = progressStrip(); icons(); } return; }
-      if (d.stage === 'voice' || d.stage === 'mix') { if (job) { job.state = 'rendering'; job.progress = d; } if (q('.j-progress')) { q('.j-progress').outerHTML = progressStrip(); icons(); } else jobPage(); return; }
+      if (d.stage === 'voice' || d.stage === 'mix' || d.stage === 'checking') { if (job) { job.state = 'rendering'; job.progress = d; } if (q('.j-progress')) { q('.j-progress').outerHTML = progressStrip(); icons(); } else jobPage(); return; }
       if (d.stage === 'scene') { if (job) job.progress = d; if (q('.j-progress')) { q('.j-progress').outerHTML = progressStrip(); icons(); } else status('Drawing the scene from your storyboard. This takes a few minutes.'); return; }
       if (d.stage === 'scene ready') { status(''); return; }
       if (d.stage === 'scene failed') { status(d.error); return; }

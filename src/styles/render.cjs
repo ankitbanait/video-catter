@@ -207,11 +207,61 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
     return out;
   }
   /* 0.20: loads a written scene once and reports what went wrong in it (script errors, nothing drawn) */
+  // 0.20 (phase 2): where the text is on screen. At two moments in every shot (when its line has landed, and just before
+  // it ends) the page lists its visible text blocks in film pixels; a capture of the same frame gives the colour behind
+  // each block, for contrast. Text drawn on a canvas cannot be seen this way; only HTML text is measured.
+  const TEXT_PROBE = `((W, H) => { const st = document.getElementById('stage') || document.body, S = st.getBoundingClientRect(), k = W / (st.offsetWidth || S.width || W), sx = W / (S.width || W), sy = H / (S.height || H);
+    const groups = new Map(), blockOf = el => { for (let e = el; e && e !== st; e = e.parentElement) { const d = getComputedStyle(e).display; if (e.id === 'vc-captions' || !/^inline/.test(d)) return e; } return el; };
+    const walk = document.createTreeWalker(st, NodeFilter.SHOW_TEXT); let n;
+    while ((n = walk.nextNode())) {
+      if (!n.nodeValue.trim()) continue; const el = n.parentElement, cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || /rgba\\([^)]*,\\s*0\\)$/.test(cs.color)) continue;
+      let op = 1; for (let e = el; e && e !== st; e = e.parentElement) op *= +getComputedStyle(e).opacity; if (op < 0.35) continue;
+      const r = document.createRange(); r.selectNodeContents(n);
+      for (const q of r.getClientRects()) {
+        if (q.width < 1 || q.height < 1) continue;
+        const x0 = (q.left - S.left) * sx, y0 = (q.top - S.top) * sy, x1 = (q.right - S.left) * sx, y1 = (q.bottom - S.top) * sy;
+        if (x1 <= 0 || y1 <= 0 || x0 >= W || y0 >= H) continue;
+        const b = blockOf(el), g = groups.get(b) || { x0, y0, x1, y1, size: 0, text: '', caption: !!b.closest('#vc-captions'), color: cs.color };
+        g.x0 = Math.min(g.x0, x0); g.y0 = Math.min(g.y0, y0); g.x1 = Math.max(g.x1, x1); g.y1 = Math.max(g.y1, y1);
+        g.size = Math.max(g.size, parseFloat(cs.fontSize) * k); if (g.text.length < 60) g.text += (g.text ? ' ' : '') + n.nodeValue.trim().slice(0, 60);
+        groups.set(b, g);
+      }
+    }
+    return [...groups.values()].map(g => ({ x: Math.round(g.x0), y: Math.round(g.y0), w: Math.round(g.x1 - g.x0), h: Math.round(g.y1 - g.y0), size: Math.round(g.size), text: g.text.slice(0, 60), caption: g.caption, color: g.color }));
+  })`;
+  const lum = (r, g, b) => { const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  function contrastIn(bmp, W, H, box, color) {
+    const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/.exec(color || ''); if (!m) return null;
+    const x0 = Math.max(0, box.x), y0 = Math.max(0, box.y), x1 = Math.min(W, box.x + box.w), y1 = Math.min(H, box.y + box.h), L = [];
+    const step = Math.max(1, Math.round(Math.sqrt((x1 - x0) * (y1 - y0) / 900)));
+    for (let y = y0; y < y1; y += step) for (let x = x0; x < x1; x += step) { const i = (y * W + x) * 4; L.push(lum(bmp[i + 2], bmp[i + 1], bmp[i])); }
+    if (!L.length) return null; L.sort((a, b) => a - b);
+    const t = lum(+m[1], +m[2], +m[3]), bg = Math.abs(L[0] - t) > Math.abs(L[L.length - 1] - t) ? L[Math.floor(L.length * 0.2)] : L[Math.floor(L.length * 0.8)];
+    return Math.round(((Math.max(t, bg) + 0.05) / (Math.min(t, bg) + 0.05)) * 100) / 100;
+  }
+  async function measureText({ job, timing, pack, cancelled = () => false }) {
+    const filmData = film(job, timing), page = await openPage(pack, filmData), out = [];
+    try {
+      for (const s of job.plan.shots) {
+        const t = timing[s.id]; if (!t) continue;
+        for (const at of [...new Set([Math.min(t.end - 0.25, Math.max(t.start + 0.6, t.wordAt + 0.6)), t.end - 0.15].map(x => Math.max(t.start, +x.toFixed(2))))]) {
+          if (cancelled()) throw Error('Stopped.');
+          await page.win.webContents.executeJavaScript(`new Promise(r => { VVStyle.seek(${at}); requestAnimationFrame(() => requestAnimationFrame(() => r(1))); })`);
+          page.win.webContents.invalidate();
+          const boxes = await page.win.webContents.executeJavaScript(TEXT_PROBE + `(${page.W}, ${page.H})`).catch(() => []);
+          if (boxes.length) { const img = await require('../engines/render-scale.cjs').capture(page.win.webContents, page.W, page.H, page.area), bmp = img.toBitmap(); for (const b of boxes) b.contrast = contrastIn(bmp, page.W, page.H, b, b.color); }
+          out.push({ t: at, shot: s.id, boxes: boxes.map(({ color, ...b }) => b) });
+        }
+      }
+    } finally { try { page.win.destroy(); } catch { } }
+    return out;
+  }
   async function tryScene({ job, timing, pack }) {
     const page = await openPage(pack, film(job, timing));
     try { const more = await page.win.webContents.executeJavaScript('VVStyle.errors()').catch(() => []); return { failed: !!page.info?.failed, errors: [...new Set([...(page.info?.warnings || []), ...more])].slice(0, 8) }; }
     finally { try { page.win.destroy(); } catch { } }
   }
-  return { render, stills, splitShots, sounds, film, shotKeys, openPage, fontCss, tryScene, sceneFilm };
+  return { render, stills, splitShots, sounds, film, shotKeys, openPage, fontCss, tryScene, sceneFilm, measureText };
 }
 module.exports = { createRenderer, SFX, ff };

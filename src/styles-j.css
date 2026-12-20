@@ -581,3 +581,14 @@
 #visor-app .r20-card.wide .r20-poster { padding-bottom: 14px; }
 #visor-app .r20-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 #visor-app .r20-chips.sub { margin-bottom: 16px; }
+
+/* 0.20: the check report under a style film */
+#visor-app .j-checks{margin:12px 0;padding:10px 14px;border:1px solid var(--vc-line,#2E2E33);border-radius:12px;background:var(--vc-panel,#16161a)}
+#visor-app .j-checks.bad{border-color:rgba(247,47,142,.45)}
+#visor-app .j-checks summary{cursor:pointer;display:flex;gap:8px;align-items:center;font-weight:600}
+#visor-app .j-checks ul{list-style:none;margin:10px 0 6px;padding:0;display:grid;gap:6px}
+#visor-app .j-ck{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4}
+#visor-app .j-ck svg{flex:0 0 auto;width:16px;height:16px;margin-top:2px}
+#visor-app .j-ck.pass svg{color:#3ecf8e}#visor-app .j-ck.fail svg{color:#F72F8E}#visor-app .j-ck.warn svg{color:#f5b942}#visor-app .j-ck.skip{opacity:.6}
+#visor-app .j-ck small{display:block;color:var(--vc-muted,#a1a1aa)}#visor-app .j-ck .j-time{margin-left:4px}
+#visor-app .j-fixed{display:flex;gap:6px;align-items:center;font-size:13px;color:#3ecf8e;margin:8px 0 0}

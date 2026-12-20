@@ -1,6 +1,6 @@
 # Checks before a film is called done
 
-Run every check that applies. Report each as passed, failed (with the time and the fix) or skipped (with why).
+Run every check that applies (Video Catter measures these with check_film, and on every style render and video export). Report each as passed, failed (with the time and the fix) or skipped (with why).
 Never report a skipped check as passed.
 
 | Check | Passes when |
@@ -10,12 +10,13 @@ Never report a skipped check as passed.
 | Blank frames | no black or flat frame in the middle of the film; no frame more than 60 percent pure white or black |
 | Text inside | every text box inside the safe zone and at least 14 px inside the frame |
 | Text overlap | text boxes overlap by at most a third of the smaller box |
-| Text size and contrast | captions at least 48 px on 1080 wide; contrast at least 3:1 |
+| Text size and contrast | captions at least 48 px and other text at least 28 px on 1080 wide; contrast at least 3:1 |
+| Caption band | with captions on a vertical film, scene text stays out of 76 to 90 percent of the height |
 | Reading time | each line on screen at least 0.4 s + 0.2 s per word |
 | Face | captions and graphics cover at most 3 percent of a face box |
 | Variety | never the same beat kind three times running; something new at least every 3 s |
 | Loudness | -14 LUFS integrated (+/- 1.5), true peak at most -1 dB, no clipped samples |
-| Dead air | no silence longer than 0.4 s inside speech; no silence at the start longer than 0.3 s |
+| Dead air | no silence inside speech longer than 0.4 s (reels) or 0.8 s (other films); no silence at the start longer than 0.3 s |
 | Cut words | the transcript of the cut equals the planned words; no clipped first or last word |
 | Captions | captions match the re-transcribed audio within 8 percent |
 | Sources | every number, name and claim on screen has a source or is marked as an example |
