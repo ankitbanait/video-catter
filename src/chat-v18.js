@@ -43,7 +43,7 @@
   const lockedFields = () => Object.entries(FIELDS).filter(([st]) => chat.locked[st]).flatMap(([, f]) => f);
   /* 0.19.1: a stage is done once it is filled in (or locked); locking only keeps the AI from changing it */
   function stageNow() { const p = chat.plan, has = { idea: !!(p.idea || p.title), script: !!p.script, look: !!p.path, storyboard: (p.shots || []).length > 0 };
-    for (const st of ['idea', 'script', 'look', 'storyboard']) { if (st === 'storyboard' && (p.path === 'record' || (p.path === 'style' && p.style_id))) continue; /* 0.20: a style film makes its own storyboard from the script, checked in Edit styles */ if (!chat.locked[st] && !has[st]) return st; } return 'video'; }
+    for (const st of ['idea', 'script', 'look', 'storyboard']) { if (st === 'storyboard' && (p.path === 'record' || p.path === 'footage' || (p.path === 'style' && p.style_id))) continue; if (st === 'script' && p.path === 'footage' && chat.attachments?.footage?.length) continue; /* the clips already say it */ /* 0.20: a style film makes its own storyboard from the script, checked in Edit styles */ if (!chat.locked[st] && !has[st]) return st; } return 'video'; }
   const fmtLen = s => !s ? '' : s < 60 ? s + ' s' : Math.floor(s / 60) + ' min' + (s % 60 ? ' ' + s % 60 + ' s' : '');
   const words = t => String(t || '').trim().split(/\s+/).filter(Boolean).length;
 
@@ -175,11 +175,15 @@
     const nav = q('.v-nav [data-route=styles]'); nav?.click(); await globalThis.stylesJ?.loading?.catch?.(() => { }); return then();
   }
   const projectName = () => (chat.plan.title || firstWords(chat) || 'AI video').slice(0, 80);
-  async function openProject(id) { await window.nativeShell.workspace.open(id); q('.v-nav [data-route=editor]')?.click(); }
+  async function openProject(id) { await window.nativeShell.workspace.open(id); q('.v-nav [data-route=editor]')?.click();
+    /* 0.20 (phase 3): footage from the conversation: the plan becomes the first note in Ask AI, so the AI makes the first cut when the person presses Re-edit */
+    if (chat?.firstCut && chat.projectId === id) { chat.firstCut = false; persist(); setTimeout(() => { try { const p = chat.plan, len = window.visorEditor?.get ? window.draftModelV13?.duration?.(window.visorEditor.get()) : null;
+      window.feedbackV17?.addNote(['Make the first cut of this film from the clips, following the plan.', p.idea ? 'Idea: ' + p.idea : '', p.length_seconds ? 'Length: about ' + p.length_seconds + ' s.' : '', p.shape ? 'Shape: ' + p.shape + '.' : '', p.script ? 'What it should say (keep the best take of each line, cut the rest): ' + p.script : '', p.style_id ? 'Style: ' + p.style_id + '.' : ''].filter(Boolean).join(' ').slice(0, 1000), 0, len || null);
+      window.feedbackV17?.open(); } catch { } }, 900); } }
   async function goEdit() {
     let got = chat.attachments?.footage?.length ? chat.attachments.footage : null; if (!got) try { got = await native.pick(['video', 'image', 'audio']); } catch (e) { err = plain(e); return render(); }
     const list = (got || []).filter(a => ['video', 'image', 'audio'].includes(a.kind)); if (!list.length) return;
-    try { const d = C().commands.create_draft({ name: projectName(), assets: list, canvas: chat.plan.shape || '9:16', style: 'Chat with AI' }); chat.plan.done = true; chat.projectId = d.project_id; persist(); await openProject(d.project_id); }
+    try { const d = C().commands.create_draft({ name: projectName(), assets: list, canvas: chat.plan.shape || '9:16', style: 'Chat with AI' }); chat.plan.done = true; chat.projectId = d.project_id; chat.firstCut = true; persist(); await openProject(d.project_id); }
     catch (e) { err = plain(e); render(); }
   }
   async function generate() {
@@ -256,5 +260,7 @@
     await page(); chat = fresh(); chat.attachments = { footage: (footage || []).slice(0, 60), reference }; if (chat.attachments.footage.length) chat.plan.path = 'footage'; err = ''; render();
     if (!ai) return; const t = String(text || '').trim() || (footage?.length ? 'Help me make a video from these clips.' : reference ? 'I want a video like this reference.' : ''); if (t) await send(t);
   }
-  globalThis.chatV18 = { page, startWith, state: () => ({ chat, busy, err, making, ai }), _clean: clean };
+  const forProject = id => { try { return (chats.length ? chats : loadAll()).find(c => c.projectId === id) || null; } catch { return null; } };
+  async function openChat(id) { await page(); const c = chats.find(x => x.id === id); if (c) { chat = c; err = ''; render(); } }
+  globalThis.chatV18 = { page, startWith, forProject, openChat, state: () => ({ chat, busy, err, making, ai }), _clean: clean };
 })();

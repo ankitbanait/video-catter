@@ -75,7 +75,7 @@
     const ed = q('#vv-editor'); ed.append(box); ed.classList.add('v17-review');
     const canvas = q('#ed-canvas');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.id = 'v17-fb-draw'; svg.setAttribute('class', 'v17-fb-draw'); svg.setAttribute('preserveAspectRatio', 'none'); canvas?.append(svg); draw.svg = svg; wireDraw();
-    try { const p = (W()?.list?.() || []).find(x => x.active); q('#v17-fb-name').textContent = p?.name || ''; } catch { }
+    try { const p = (W()?.list?.() || []).find(x => x.active); q('#v17-fb-name').textContent = p?.name || ''; /* 0.20 (phase 3): the conversation this project came from, one click away */ const c = p && window.chatV18?.forProject?.(p.id); if (c) { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'v-button quiet'; bt.dataset.fb = 'chat'; bt.dataset.chat = c.id; bt.innerHTML = ic('messages-square') + ' Its conversation'; q('.v17-fb-head [data-fb=memory]')?.before(bt); icons(); } } catch { }
     window.dispatchEvent(new Event('resize')); icons(); paint();
     timer = setInterval(tick, 120); document.addEventListener('keydown', keys, true);
     q('#v17-fb-text').focus();
@@ -153,6 +153,7 @@
     const fb = list();
     if (a === 'close') return close();
     if (a === 'memory') return window.memoryV19?.open();
+    if (a === 'chat') { const id = b.dataset.chat; close(); document.querySelector('.v-nav [data-route=chat]')?.click(); setTimeout(() => window.chatV18?.openChat?.(id), 50); return; }
     if (a === 'send') return send(b.dataset.app);
     if (a === 'send-x') { sendBox(''); return; }
     if (a === 'fix') return fix(b.dataset.app);
@@ -355,5 +356,7 @@
       return r;
     };
   }
-  window.feedbackV17 = { open, close, checkAi, ways };
+  /* 0.20 (phase 3): a note added for the person (the conversation's first-cut instructions), at t over the whole film or a range */
+  function addNote(text, t = 0, end = null) { const fb = E().get().feedback || [], s = String(text || '').trim().slice(0, 1000); if (!s) return null; const c = { id: 'f' + crypto.randomUUID().slice(0, 8), t: Math.round((+t || 0) * 100) / 100, ...(end != null && end - t > .05 ? { end: Math.round(end * 100) / 100 } : {}), text: s, status: 'open', created: Date.now() }; save([...fb, c]); return c.id; }
+  window.feedbackV17 = { open, close, checkAi, ways, addNote };
 })();
