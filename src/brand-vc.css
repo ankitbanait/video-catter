@@ -892,3 +892,7 @@ html.export-view #visor-app#visor-app #vv-editor .ed-canvas, html.export-view #v
 .h20-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.h20-go{margin-left:auto}
 .h20-or{margin:12px 0 0}.h20-or .c19-link{font-size:inherit}
 .c20-style{display:flex;gap:12px;align-items:center;margin:6px 0}.c20-style img{width:64px;height:auto;border-radius:8px}.c20-style div{display:grid;gap:2px}
+/* 0.20 (phase 4): the reference in the conversation's plan */
+.c20-ref{margin:10px 0;padding:12px 14px;border:1px solid var(--vc-line,#2E2E33);border-radius:12px;display:grid;gap:8px}
+.c20-ref header{display:flex;gap:8px;align-items:center}.c20-ref h3{margin:0;font-size:15px}.c20-ref img{width:100%;border-radius:8px}
+.c20-facts{display:flex;flex-wrap:wrap;gap:8px}.c20-facts span{display:grid;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.05);font-size:12px;color:var(--vc-muted,#a1a1aa)}.c20-facts b{font-size:15px;color:var(--vc-text,#F3EFE4)}

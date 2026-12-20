@@ -118,6 +118,20 @@
   }
 
   // ---------- plan ----------
+  /* 0.20 (phase 4): the reference the person added, as it was measured: a contact sheet and the numbers the AI plans from */
+  function referenceCard() {
+    const r = chat.attachments?.reference; if (!r) return '';
+    const a = r.analysis;
+    if (!a) return '<section class="c20-ref"><header>' + ic('copy') + '<h3>Reference</h3></header><p class="v-muted">' + (r.reading ? ic('loader') + ' Reading ' + esc(r.name) + ': shots, pacing, faces and text, sound and words…' : r.error ? esc(r.error) : esc(r.name)) + '</p></section>';
+    const facts = [[a.pacing.shots + ' shots', 'average ' + a.pacing.average_shot + ' s'], [a.pacing.cuts_per_10s + ' cuts', 'per 10 s'], a.picture ? [Math.round(a.picture.text_share * 100) + '%', 'with text on screen'] : null, a.sound.speech ? [a.sound.speech.words_per_second + ' words', 'a second'] : a.sound.tempo_bpm ? [a.sound.tempo_bpm + ' BPM', 'music'] : null].filter(Boolean);
+    return '<section class="c20-ref"><header>' + ic('copy') + '<h3>Reference</h3><span class="v-muted v-small">' + esc(a.name) + ' · ' + a.duration + ' s</span></header>' + (r.sheet ? '<img src="' + esc(r.sheet) + '" alt="Two frames from every shot of the reference">' : '') + '<div class="c20-facts">' + facts.map(([b, t]) => '<span><b>' + esc(b) + '</b>' + esc(t) + '</span>').join('') + '</div></section>';
+  }
+  async function readReference(r) {
+    r.reading = true; render();
+    try { const a = await native.referenceV20(r.id); r.analysis = { name: a.name, duration: a.duration, pacing: a.pacing, hook: a.hook, picture: a.picture, sound: { loudness: a.sound.loudness, tempo_bpm: a.sound.tempo_bpm, speech: a.sound.speech ? { words_per_second: a.sound.speech.words_per_second, longest_pause: a.sound.speech.longest_pause } : null }, summary: a.summary }; r.sheet = a.sheet || null; }
+    catch (e) { r.error = 'The reference could not be read: ' + plain(e); }
+    r.reading = false; persist(); render();
+  }
   function planPane() {
     const p = chat.plan, now = stageNow(), at = STAGES.findIndex(s => s[0] === now);
     const steps = '<ol class="j-steps c18-steps">' + STAGES.map(([id, n], i) => '<li class="' + (i < at ? 'done' : i === at ? 'now' : '') + '">' + (i < at ? ic('check') : '<b>' + (i + 1) + '</b>') + esc(n) + '</li>').join('') + '</ol>';
@@ -125,12 +139,12 @@
       return '<section class="c18-card' + (locked ? ' locked' : '') + (open ? '' : ' later') + '" data-stage="' + id + '"><header>' + ic(icon) + '<h3>' + name + '</h3>' + (id === 'video' || !open ? '' : locked ? '<button class="v-button quiet" data-c="unlock" data-stage="' + id + '">' + ic('lock') + ' Locked</button>' : '<button class="v-button" data-c="lock" data-stage="' + id + '"' + (ready ? '' : ' disabled') + '>' + ic('check') + ' Looks good</button>') + '</header>' + (open ? body : '<p class="v-muted">Opens after ' + STAGES[STAGES.findIndex(s => s[0] === id) - 1][1].toLowerCase() + '.</p>') + '</section>'; };
     const ro = id => chat.locked[id] ? ' readonly' : '';
     const idea = p.idea || p.title ? '<label class="j-mini"><span>Title</span><input class="v-input" data-f="title" maxlength="80" value="' + esc(p.title || '') + '"' + ro('idea') + '></label><label class="j-mini"><span>Idea</span><textarea class="v-input" data-f="idea" rows="3" maxlength="1200"' + ro('idea') + '>' + esc(p.idea || '') + '</textarea></label>'
-      + '<div class="c18-facts">' + seg('shape', [['9:16', '9:16'], ['16:9', '16:9'], ['1:1', '1:1']], p.shape || '9:16', chat.locked.idea) + seg('language', [['en', 'English'], ['hi', 'Hindi']], p.language || 'en', chat.locked.idea) + '<label class="c18-len"><input class="v-input" type="number" min="5" max="600" step="5" data-f="length_seconds" value="' + esc(p.length_seconds || 60) + '"' + ro('idea') + '> s</label></div>' + (p.platform ? '<small class="v-muted">For ' + esc(p.platform) + '</small>' : '')
+      + '<div class="c18-facts">' + seg('shape', [['9:16', '9:16'], ['16:9', '16:9'], ['1:1', '1:1']], p.shape || '9:16', chat.locked.idea) + seg('language', [['en', 'English'], ['hinglish', 'Hinglish'], ['hi', 'Hindi']], p.language || 'en', chat.locked.idea) + '<label class="c18-len"><input class="v-input" type="number" min="5" max="600" step="5" data-f="length_seconds" value="' + esc(p.length_seconds || 60) + '"' + ro('idea') + '> s</label></div>' + (p.platform ? '<small class="v-muted">For ' + esc(p.platform) + '</small>' : '')
       : '<p class="v-muted">Tell the AI what you have in mind, or ask it for ideas.</p>';
     const script = p.script ? '<textarea class="v-input c18-script" data-f="script" rows="8" maxlength="12000"' + ro('script') + '>' + esc(p.script) + '</textarea><small class="v-muted">' + words(p.script) + ' words · about ' + fmtLen(Math.round(words(p.script) / 2.5)) + (p.length_seconds ? ' (aim ' + fmtLen(p.length_seconds) + ')' : '') + '</small>' : '<p class="v-muted">Ask for a script, or paste your own in the chat.</p>';
     const look = '<div class="c18-paths" role="radiogroup">' + Object.entries(PATHS).map(([k, [icon, n, d]]) => '<label class="c18-path' + (p.path === k ? ' on' : '') + '"><input type="radio" name="c18-path" value="' + k + '"' + (p.path === k ? ' checked' : '') + (chat.locked.look ? ' disabled' : '') + '>' + ic(icon) + '<span><b>' + n + '</b><small>' + d + '</small></span></label>').join('') + '</div>';
     const shots = (p.shots || []).length ? '<ol class="c18-shots">' + p.shots.map((s, i) => '<li><b>' + (i + 1) + '</b><div><textarea class="v-input" data-shot="' + i + '" data-k="text" rows="2" maxlength="400" aria-label="Shot ' + (i + 1) + ' words"' + ro('storyboard') + '>' + esc(s.text) + '</textarea><textarea class="v-input c18-visual" data-shot="' + i + '" data-k="visual" rows="2" maxlength="800" aria-label="Shot ' + (i + 1) + ' picture"' + ro('storyboard') + '>' + esc(s.visual) + '</textarea>' + shotMedia(i) + '</div>' + (chat.locked.storyboard ? '' : '<button class="v-button quiet" data-c="delshot" data-i="' + i + '" aria-label="Delete shot ' + (i + 1) + '">' + ic('x') + '</button>') + '</li>').join('') + '</ol>' : '<p class="v-muted">Ask the AI to split the script into shots.</p>';
-    return '<div class="c18-planhead"><h2>' + esc(p.title || 'Your video plan') + '</h2><button class="v-button quiet" data-c="save">' + ic('save') + (chat.saved ? ' Saved' : ' Save plan') + '</button></div>' + steps
+    return '<div class="c18-planhead"><h2>' + esc(p.title || 'Your video plan') + '</h2><button class="v-button quiet" data-c="save">' + ic('save') + (chat.saved ? ' Saved' : ' Save plan') + '</button></div>' + steps + referenceCard()
       + card('idea', idea, !!(p.idea || p.title)) + card('script', script, !!p.script) + card('look', look, !!p.path)
       + (p.path === 'record' ? '' : card('storyboard', shots, (p.shots || []).length > 0)) + card('video', videoCard(), false);
   }
@@ -162,7 +176,7 @@
     } catch (e) { err = plain(e); if (err === 'Stopped.') err = ''; }
     busy = false; persist(); render();
   }
-  const planForAi = () => { const { shots, ...rest } = chat.plan, at = chat.attachments || {}; return { ...rest, shots: (shots || []).map(({ text, visual, seconds }) => ({ text, visual, seconds })), ...(at.footage?.length ? { footage_added: at.footage.map(f => ({ name: f.name, kind: f.kind, seconds: Math.round(f.duration || 0), speech: !!f.hasAudio })) } : {}), ...(at.reference ? { reference_video: { name: at.reference.name, seconds: Math.round(at.reference.duration || 0), note: 'The person wants a film like this one. You cannot watch it; ask what they like about it (pace, look, text, sound) and follow that.' } } : {}) }; };
+  const planForAi = () => { const { shots, ...rest } = chat.plan, at = chat.attachments || {}; return { ...rest, shots: (shots || []).map(({ text, visual, seconds }) => ({ text, visual, seconds })), ...(at.footage?.length ? { footage_added: at.footage.map(f => ({ name: f.name, kind: f.kind, seconds: Math.round(f.duration || 0), speech: !!f.hasAudio })) } : {}), ...(at.reference ? { reference_video: at.reference.analysis ? { name: at.reference.name, measured: at.reference.analysis.summary, note: 'The person wants a film like this one. These facts were measured from it. Plan to match its pacing, opening, use of text and sound, with the person\'s own topic: write the recipe (6 to 10 rules that survive a change of topic) into the idea, and follow it in the script and storyboard. Pick the style whose look is closest. Never name the channel or people in it.' } : { name: at.reference.name, seconds: Math.round(at.reference.duration || 0), note: 'The person wants a film like this one. It could not be measured; ask what they like about it (pace, look, text, sound) and follow that.' } } : {}) }; };
   const NAMES = { title: 'title', idea: 'idea', platform: 'platform', length_seconds: 'length', shape: 'shape', language: 'language', script: 'script', path: 'look', shots: 'storyboard' };
   function applyPatch(patch) {
     const locked = lockedFields(), changed = [];
@@ -257,7 +271,8 @@
 
   /* 0.20 (phase 3): Home's prompt box starts a conversation here, with the clips or the reference the person added */
   async function startWith({ text = '', footage = [], reference = null } = {}) {
-    await page(); chat = fresh(); chat.attachments = { footage: (footage || []).slice(0, 60), reference }; if (chat.attachments.footage.length) chat.plan.path = 'footage'; err = ''; render();
+    await page(); chat = fresh(); chat.attachments = { footage: (footage || []).slice(0, 60), reference: reference ? { id: reference.id, name: reference.name, duration: reference.duration } : null }; if (chat.attachments.footage.length) chat.plan.path = 'footage'; err = ''; render();
+    if (chat.attachments.reference) await readReference(chat.attachments.reference); /* the AI plans from the measured facts */
     if (!ai) return; const t = String(text || '').trim() || (footage?.length ? 'Help me make a video from these clips.' : reference ? 'I want a video like this reference.' : ''); if (t) await send(t);
   }
   const forProject = id => { try { return (chats.length ? chats : loadAll()).find(c => c.projectId === id) || null; } catch { return null; } };
