@@ -5,6 +5,9 @@
 //   Codex           ~/.codex/config.toml                               [mcp_servers.<name>] + [mcp_servers.<name>.env]
 //   Claude Code     its own CLI: claude mcp add --transport stdio --scope user --env K=V <name> -- <command> <args…>
 //                   (~/.claude.json is only read, for the status: Claude Code rewrites that file while it runs.)
+//   OpenCode        ~/.config/opencode/opencode.json                 {"mcp": {"servers": {name: {type: "local", command: [cmd, …args],
+//                   environment}}}, "permission": {"video-catter_*": "allow"}} (the shape `opencode mcp add --global` writes, 2.6;
+//                   1.x kept the servers straight under "mcp"). The permission lets OpenCode use Video Catter's tools without asking.
 // Every write keeps a copy of the previous file next to it and refuses a file it cannot read.
 const fs = require('node:fs/promises'), path = require('node:path'), os = require('node:os'), { randomUUID } = require('node:crypto');
 const { execFile } = require('node:child_process');
@@ -46,6 +49,47 @@ async function installJson(file, entry, app) {
   const next = { ...config, mcpServers: { ...servers, [NAME]: entry } };
   return { file, backup: await writeSafely(file, JSON.stringify(next, null, 2) + '\n', previous) };
 }
+// ---- OpenCode: JSON with servers under mcp.servers (2.6) or straight under mcp (1.x), plus a permission for our tools ----
+const OC_PERM = NAME + '_*', OC_OLD_PERM = OLD + '_*';
+function ocParse(previous) {
+  if (previous === null || !previous.trim()) return {};
+  let c; try { c = JSON.parse(previous); } catch { throw Error('OpenCode’s settings file could not be read (comments are not supported), so it was left untouched. Use “Show manual setup” instead.'); }
+  if (!c || typeof c !== 'object' || Array.isArray(c) || (c.mcp !== undefined && (typeof c.mcp !== 'object' || c.mcp === null || Array.isArray(c.mcp)))) throw Error('OpenCode’s settings file has an unexpected shape, so it was left untouched. Use “Show manual setup” instead.');
+  return c;
+}
+// 1.x files list servers straight under mcp; anything else (empty, or with a servers map) gets the 2.6 shape
+const ocFlat = mcp => !!mcp && !mcp.servers && Object.values(mcp).some(v => v && typeof v === 'object' && typeof v.type === 'string');
+const ocServer = entry => ({ type: 'local', command: [entry.command, ...(entry.args || [])], environment: { ...(entry.env || {}) } });
+function ocWith(c, entry) {
+  const mcp = { ...(c.mcp || {}) }, flat = ocFlat(mcp), servers = flat ? mcp : { ...(mcp.servers || {}) };
+  delete servers[OLD]; servers[NAME] = ocServer(entry);
+  let perm = c.permission;
+  perm = typeof perm === 'string' ? { '*': perm } : perm && typeof perm === 'object' && !Array.isArray(perm) ? { ...perm } : {};
+  delete perm[OC_OLD_PERM]; perm[OC_PERM] = 'allow';
+  return { ...c, mcp: flat ? servers : { ...mcp, servers }, permission: perm };
+}
+function ocWithout(c) {
+  if (!c.mcp) return null;
+  const mcp = { ...c.mcp }, flat = ocFlat(mcp), servers = flat ? mcp : { ...(mcp.servers || {}) };
+  if (!(NAME in servers) && !(OLD in servers)) return null;
+  delete servers[NAME]; delete servers[OLD];
+  const next = { ...c, mcp: flat ? servers : { ...mcp, servers } };
+  if (c.permission && typeof c.permission === 'object' && !Array.isArray(c.permission)) { const perm = { ...c.permission }; delete perm[OC_PERM]; delete perm[OC_OLD_PERM]; next.permission = perm; if (!Object.keys(perm).length) delete next.permission; }
+  return next;
+}
+async function ocEntry(file) {
+  const t = await readText(file); if (t === null) return null;
+  let c; try { c = JSON.parse(t); } catch { return null; }
+  const mcp = c?.mcp || {}, servers = ocFlat(mcp) ? mcp : mcp.servers || {}, e = servers[NAME] || servers[OLD];
+  if (!e) return null;
+  const cmd = Array.isArray(e.command) ? e.command : [];
+  return { command: cmd[0], args: cmd.slice(1), url: e.url, oldName: !servers[NAME], allowed: c.permission === 'allow' || c.permission?.[OC_PERM] === 'allow' };
+}
+async function installOpenCode(file, entry) {
+  const previous = await readText(file), c = ocParse(previous);
+  return { file, backup: await writeSafely(file, JSON.stringify(ocWith(c, entry), null, 2) + '\n', previous) };
+}
+
 async function jsonEntry(file) { const t = await readText(file); if (t === null) return null; try { const m = JSON.parse(t)?.mcpServers; return m?.[NAME] || (m?.[OLD] ? { ...m[OLD], oldName: true } : null); } catch { return null; } }
 
 // ---- Codex: TOML. Only our own tables are touched; the rest of the file is kept byte for byte. ----
@@ -133,14 +177,16 @@ function createTargets({ home = os.homedir(), appData, claudeConfigFile, platfor
     claude: claudeConfigFile || path.join(appData || path.join(home, 'Library/Application Support'), 'Claude', 'claude_desktop_config.json'),
     antigravity: path.join(home, '.gemini', 'config', 'mcp_config.json'),
     codex: path.join(home, '.codex', 'config.toml'),
-    'claude-code': path.join(home, '.claude.json')
+    'claude-code': path.join(home, '.claude.json'),
+    opencode: path.join(process.env.XDG_CONFIG_HOME && platform !== 'win32' ? process.env.XDG_CONFIG_HOME : path.join(home, '.config'), 'opencode', 'opencode.json')
   };
-  const apps = platform === 'darwin' ? { claude: ['/Applications/Claude.app', path.join(home, 'Applications/Claude.app')], antigravity: ['/Applications/Antigravity.app', path.join(home, 'Applications/Antigravity.app')], codex: ['/Applications/Codex.app', path.join(home, 'Applications/Codex.app')] } : {};
+  const apps = platform === 'darwin' ? { claude: ['/Applications/Claude.app', path.join(home, 'Applications/Claude.app')], antigravity: ['/Applications/Antigravity.app', path.join(home, 'Applications/Antigravity.app')], codex: ['/Applications/Codex.app', path.join(home, 'Applications/Codex.app')], opencode: ['/Applications/OpenCode.app', path.join(home, 'Applications/OpenCode.app'), path.join(home, '.opencode/bin/opencode')] } : { opencode: [path.join(home, '.opencode/bin/opencode')] };
   const TARGETS = [
     { id: 'claude', name: 'Claude Desktop', restart: 'Quit Claude completely and open it again, then look for “video-catter” under its connectors.' },
     { id: 'claude-code', name: 'Claude Code', restart: 'Start a new Claude Code session; “video-catter” is listed by /mcp.' },
     { id: 'antigravity', name: 'Antigravity', restart: 'Open Antigravity’s agent panel → … → MCP Servers and press Refresh, or restart Antigravity.' },
-    { id: 'codex', name: 'Codex', restart: 'Restart Codex (or start a new session) so it reads the new server.' }
+    { id: 'codex', name: 'Codex', restart: 'Restart Codex (or start a new session) so it reads the new server.' },
+    { id: 'opencode', name: 'OpenCode', restart: 'Restart OpenCode (or start a new session) so it reads the new server.' }
   ];
   async function found(id) {
     if (id === 'claude-code') return !!(await findClaudeCli(home)) || await exists(files['claude-code']);
@@ -150,6 +196,7 @@ function createTargets({ home = os.homedir(), appData, claudeConfigFile, platfor
   }
   async function current(id) {
     if (id === 'codex') return codexEntry(files.codex);
+    if (id === 'opencode') return ocEntry(files.opencode);
     return jsonEntry(files[id]);
   }
   // connected: our entry points at this app and this bridge. moved: an entry exists but points elsewhere.
@@ -171,19 +218,22 @@ function createTargets({ home = os.homedir(), appData, claudeConfigFile, platfor
     const address = e.serverUrl || e.url;
     if (address && !e.command) return { state: httpUrl && address === httpUrl ? 'connected' : 'old address' };
     const same = e.command === entry.command && Array.isArray(e.args) && JSON.stringify(e.args) === JSON.stringify(entry.args);
-    if (same) return { state: 'connected' };
+    // OpenCode also needs the permission, or it would ask before every Video Catter tool
+    if (same) return { state: id === 'opencode' && !e.allowed ? 'not allowed' : 'connected' };
     const target = e.command && await exists(e.command) && (!Array.isArray(e.args) || !e.args[0] || await exists(e.args[0]));
     return { state: target ? 'other copy' : 'app moved' };
   }
   function manual(id, entry) {
     if (id === 'codex') return { file: files.codex, text: codexBlock(entry) };
     if (id === 'claude-code') return { file: null, text: ['claude', ...claudeCodeArgs(entry)].map(shellQuote).join(' ') };
+    if (id === 'opencode') return { file: files.opencode, text: JSON.stringify(ocWith({}, entry), null, 2) };
     return { file: files[id], text: JSON.stringify({ mcpServers: { [NAME]: entry } }, null, 2) };
   }
   async function install(id, entry) {
     if (id === 'claude') return installJson(files.claude, entry, 'Claude Desktop');
     if (id === 'antigravity') return installJson(files.antigravity, entry, 'Antigravity');
     if (id === 'codex') return installCodex(files.codex, entry);
+    if (id === 'opencode') return installOpenCode(files.opencode, entry);
     if (id === 'claude-code') {
       const cli = await findClaudeCli(home);
       if (!cli) throw Object.assign(Error('The claude command was not found on this Mac. Copy the command below and run it in Terminal.'), { manual: true });
@@ -204,6 +254,11 @@ function createTargets({ home = os.homedir(), appData, claudeConfigFile, platfor
       if (!config.mcpServers || !(NAME in config.mcpServers || OLD in config.mcpServers)) return { file, backup: null };
       const servers = { ...config.mcpServers }; delete servers[NAME]; delete servers[OLD];
       return { file, backup: await writeSafely(file, JSON.stringify({ ...config, mcpServers: servers }, null, 2) + '\n', previous) };
+    }
+    if (id === 'opencode') {
+      const file = files.opencode, previous = await readText(file); if (previous === null) return { file, backup: null };
+      const next = ocWithout(ocParse(previous)); if (!next) return { file, backup: null };
+      return { file, backup: await writeSafely(file, JSON.stringify(next, null, 2) + '\n', previous) };
     }
     if (id === 'codex') {
       const previous = await readText(files.codex); if (previous === null) return { file: files.codex, backup: null };
@@ -238,4 +293,4 @@ function httpManual(id, url, token, home = os.homedir()) {
   if (id === 'antigravity') return { file: path.join(home, '.gemini', 'config', 'mcp_config.json'), text: JSON.stringify({ mcpServers: { [NAME]: { serverUrl: url, headers: { Authorization: auth } } } }, null, 2) };
   return null;
 }
-module.exports = { findClaudeCli, OLD, writeSafely, httpManual, createTargets, codexBlock, withoutOurs, codexEntry, installCodex, installJson, claudeCodeArgs, tomlString, NAME };
+module.exports = { ocWith, ocWithout, ocEntry, installOpenCode, findClaudeCli, OLD, writeSafely, httpManual, createTargets, codexBlock, withoutOurs, codexEntry, installCodex, installJson, claudeCodeArgs, tomlString, NAME };

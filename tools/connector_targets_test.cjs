@@ -14,7 +14,7 @@ const toml = file => JSON.parse(execFileSync(PY, ['-I', '-c', 'import tomllib,js
   const t = createTargets({ home, platform: 'darwin' });
   try {
     // Nothing installed
-    const installed = { claude: fs.existsSync('/Applications/Claude.app'), antigravity: fs.existsSync('/Applications/Antigravity.app'), codex: fs.existsSync('/Applications/Codex.app'), 'claude-code': false };
+    const installed = { claude: fs.existsSync('/Applications/Claude.app'), antigravity: fs.existsSync('/Applications/Antigravity.app'), codex: fs.existsSync('/Applications/Codex.app'), opencode: fs.existsSync('/Applications/OpenCode.app') || fs.existsSync(path.join(os.homedir(), 'Applications/OpenCode.app')), 'claude-code': false };
     for (const x of t.TARGETS) ok((await t.status(x.id, entry)).state === (installed[x.id] ? 'not set up' : 'not found'), x.name + ': ' + (installed[x.id] ? 'installed in /Applications, not set up' : 'not found') + ' in an empty home');
 
     // Antigravity: keeps other servers, writes a backup, reads back as connected

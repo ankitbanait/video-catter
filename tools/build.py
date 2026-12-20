@@ -41,6 +41,29 @@ DROP_ENDS = (".map", ".d.ts", ".d.mts", ".d.cts")
 
 
 
+def connector_files(stage):
+    """App files outside src/connector that the assistant bridge loads (its tool list), followed through their requires."""
+    con = os.path.join(stage, "src", "connector")
+    todo = [os.path.join(con, n) for n in ("bridge.cjs", "protocol.cjs", "tools.cjs")]
+    todo += [os.path.join(con, n) for n in sorted(os.listdir(con)) if n.startswith("tools-") and n.endswith(".cjs")]
+    seen = set()
+    while todo:
+        f = todo.pop()
+        if f in seen or not os.path.isfile(f):
+            continue
+        seen.add(f)
+        with open(f, encoding="utf-8") as h:
+            text = h.read()
+        for r in re.findall(r"require\(\s*['\"](\.{1,2}/[^'\"]+)['\"]\s*\)", text):
+            p = os.path.normpath(os.path.join(os.path.dirname(f), r))
+            if not os.path.splitext(p)[1]:
+                p = next((p + e for e in (".js", ".cjs", ".json") if os.path.isfile(p + e)), p)
+            if not os.path.isfile(p):
+                raise SystemExit("The connector needs " + os.path.relpath(p, stage) + ", which is missing.")
+            todo.append(p)
+    return {os.path.relpath(f, stage).replace(os.sep, "/") for f in seen} - {""}
+
+
 def bundle_page(src):
     boot = os.path.join(src, "bootstrap.js")
     with open(boot, encoding="utf-8") as f:
@@ -329,8 +352,11 @@ def main():
         # Same files stay outside the archive as in the release (binaries the app runs directly,
         # the connector bridge, music). New connector files and music tracks follow the same rule.
         release_files = set(rules["files"])
+        # 0.19.1: the bridge runs from app.asar.unpacked, so every app file its tool list loads stays out too
+        # (0.19.0 left src/engines/simlayers-v26.js inside and the bridge stopped at start).
+        bridge_needs = connector_files(stage)
         keep_out = lambda rel: (rel in release_files and not rel.startswith("node_modules/ffprobe-static/")) or (rel.startswith("src/connector/")
-                                or (rel.startswith(("src/music/", "src/sfx/")) and rel.endswith(".m4a")))
+                                or rel in bridge_needs or (rel.startswith(("src/music/", "src/sfx/")) and rel.endswith(".m4a")))
         digest = asar.pack(stage, os.path.join(res, "app.asar"), keep_out)
 
     for tool in ("native-bin", "speech"):

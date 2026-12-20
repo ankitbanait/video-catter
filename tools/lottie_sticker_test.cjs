@@ -1,0 +1,20 @@
+'use strict';
+// 0.20: Lottie stickers: the animation is checked and cleaned before it is drawn, and planned to at least 3 seconds.
+const assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
+const { checkLottie, planOf, unpremultiply } = require('../src/lottie/sticker.cjs');
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const base = { v: '5.7.0', fr: 30, ip: 0, op: 45, w: 512, h: 512, layers: [{ ty: 4, ip: 0, op: 45, st: 0, ks: {}, shapes: [] }] };
+ok(checkLottie(JSON.stringify(base)).w === 512, 'a plain animation is accepted');
+ok(checkLottie('Here it is:\n```json\n' + JSON.stringify(base) + '\n```').fr === 30, 'fences and chatter around the JSON are removed');
+for (const bad of ['nope', '[]', JSON.stringify({ ...base, layers: [] }), JSON.stringify({ ...base, w: 0 }), JSON.stringify({ ...base, op: 0 }), JSON.stringify({ ...base, fr: 'x' })]) assert.throws(() => checkLottie(bad)), n++;
+const withAssets = checkLottie({ ...base, assets: [{ id: 'a', p: 'https://evil.example/x.png', u: '' }, { id: 'b', p: 'data:image/png;base64,AAAA', u: '' }, { id: 'c', layers: [] }], fonts: { list: [{ fPath: 'https://x/y.woff' }] } });
+ok(withAssets.assets[0].p.startsWith('data:image/gif') && withAssets.assets[1].p === 'data:image/png;base64,AAAA' && Array.isArray(withAssets.assets[2].layers), 'pictures from outside the file are dropped; embedded ones and precomps stay');
+ok(!withAssets.fonts, 'fonts by URL are removed');
+const p = planOf({ ...base, w: 1920, h: 1080 }); ok(p.W === 720 && p.H === 406 && p.fps === 30, 'large animations are drawn at most 720 px wide, even sizes');
+ok(p.loops === 2 && Math.abs(p.seconds - 3) < 0.05, 'a 1.5 s animation plays twice to make 3 s');
+ok(Math.abs(p.frameAt(45) - 0) < 1e-6 && Math.abs(p.frameAt(15) - 15) < 1e-6, 'the second loop starts again at the first frame');
+ok(planOf({ ...base, op: 3000 }).seconds <= 15, 'at most 15 seconds');
+const px = unpremultiply(Buffer.from([64, 0, 0, 128, 10, 20, 30, 255, 0, 0, 0, 0])); ok(px[0] === 128 && px[4] === 10 && px[11] === 0, 'half-transparent colour is restored, opaque and empty pixels kept');
+const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'lottie', 'render.html'), 'utf8'); ok(/lottie_light\.min\.js/.test(html) && !/lottie\.min\.js/.test(html), 'the sticker page uses lottie_light (no expressions)');
+ok(fs.existsSync(path.join(__dirname, '..', 'src', 'lottie', 'lottie_light.min.js')) && fs.existsSync(path.join(__dirname, '..', 'src', 'lottie', 'LICENSE-lottie-web.txt')), 'the player and its licence ship');
+console.log('lottie sticker: ' + n + ' checks passed');

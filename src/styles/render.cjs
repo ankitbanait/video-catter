@@ -30,7 +30,23 @@ function ff(ffmpeg, args, { input, cancelled } = {}) {
    adding or removing other frames does not change how this one looks */
 const shotNumber = id => parseInt(crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 6), 16) % 9973;
 
+/* 0.20: every font a written scene (Animated reels) may use, with the letters each file holds */
+const RANGES = { latin: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD', ext: 'U+0100-02AF,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20CF,U+2C60-2C7F,U+A720-A7FF', deva: 'U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF' };
+const SCENE_FONTS = [['Anton', 'Anton-Regular.ttf'], ['Archivo Black', 'ArchivoBlack-latin.woff2', 'latin'], ['Archivo Black', 'ArchivoBlack-latin-ext.woff2', 'ext'], ['Baloo 2', 'Baloo2-ExtraBold-latin.woff2', 'latin'], ['Baloo 2', 'Baloo2-ExtraBold-latin-ext.woff2', 'ext'], ['Baloo 2', 'Baloo2-ExtraBold-devanagari.woff2', 'deva'], ['Bangers', 'Bangers-latin.woff2', 'latin'], ['Bangers', 'Bangers-latin-ext.woff2', 'ext'], ['Bebas Neue', 'BebasNeue-Regular.ttf'], ['Caveat', 'Caveat.ttf'], ['DM Mono', 'DMMono-Medium.ttf'], ['DM Sans', 'DMSans.ttf'], ['DM Serif Display', 'DMSerifDisplay-Regular.ttf'], ['DM Serif Display', 'DMSerifDisplay-Italic.ttf', null, 'italic'], ['Montserrat', 'Montserrat-Black-latin.woff2', 'latin'], ['Montserrat', 'Montserrat-Black-latin-ext.woff2', 'ext'], ['Oswald', 'Oswald.ttf'], ['Permanent Marker', 'PermanentMarker-latin.woff2', 'latin'], ['Poppins', 'Poppins-ExtraBold.ttf'], ['Space Grotesk', 'SpaceGrotesk.ttf']];
+
 function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () => { } }) {
+  /* plus the 59 bundled Google Fonts of the editor (fonts-v155.css), with their paths made whole */
+  /* (built from fonts/trending/manifest.json, which ships in every build; the stylesheets are bundled away) */
+  let trending = ''; try { trending = JSON.parse(fs.readFileSync(path.join(fontsDir, 'trending', 'manifest.json'), 'utf8')).flatMap(f => (f.files || []).filter(x => /^[\w.-]+\.woff2$/.test(x.file) && fs.existsSync(path.join(fontsDir, 'trending', x.file))).map(x => `@font-face { font-family: "${String(f.family).replace(/["\\]/g, '')}"; src: url("${pathToFileURL(path.join(fontsDir, 'trending', x.file)).href}") format("woff2"); font-weight: ${/^\d{3}( \d{3})?$/.test(x.weight || '') ? x.weight : '400'}; font-style: normal;${/^[U+0-9A-Fa-f, -]+$/.test(x.unicodeRange || '') ? ' unicode-range: ' + x.unicodeRange + ';' : ''} }`)).join('\n'); } catch { }
+  const sceneFontCss = SCENE_FONTS.map(([name, file, range, style]) => fs.existsSync(path.join(fontsDir, file)) ? `@font-face { font-family: "${name}"; src: url("${pathToFileURL(path.join(fontsDir, file)).href}"); font-weight: 100 900; font-style: ${style || 'normal'};${range ? ' unicode-range: ' + RANGES[range] + ';' : ''} }` : '').join('\n') + '\n' + trending;
+  /* 0.20: a film whose scene was written for it (job.scene): the page gets the scene and the storyboard as beats */
+  const sceneOf = job => { try { return job.scene?.file && fs.existsSync(job.scene.file) ? fs.readFileSync(job.scene.file, 'utf8') : null; } catch { return null; } };
+  function sceneFilm(job, timing, scene) {
+    const { W, H } = require('./frame.cjs').frame(job.answers.shape), shots = job.plan.shots;
+    const duration = Math.max(1, ...shots.map(s => timing[s.id]?.end || 0));
+    return { title: job.plan.title || job.name, language: job.answers.language || 'en', width: W, height: H, duration: +duration.toFixed(3), fps: 30, scene, fontCss: sceneFontCss,
+      beats: shots.map(s => { const t = timing[s.id] || {}; return { id: s.id, start: +(+t.start || 0).toFixed(3), end: +(+t.end || 0).toFixed(3), line: s.line, word: s.word, headline: s.headline || '', visual: s.visual || '', words: (t.words || []).map(w => ({ text: w.text, start: w.start, end: w.end })) }; }) };
+  }
   const fontCss = FONTS.map(([name, file]) => fs.existsSync(path.join(fontsDir, file)) ? `@font-face { font-family: "${name}"; src: url("${pathToFileURL(path.join(fontsDir, file)).href}"); font-weight: 100 900; }` : '').join('\n');
 
   async function sounds() {
@@ -41,14 +57,16 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
 
   // The film the pack page draws: shots with their times, words and pictures.
   function film(job, timing) {
+    const scene = sceneOf(job);
     return {
-      shape: job.answers.shape, look: job.plan.look, captions: job.answers.captions, seed: job.seed, fontCss,
+      ...(scene ? sceneFilm(job, timing, scene) : {}),
+      shape: job.answers.shape, look: job.plan.look, captions: job.answers.captions && !(scene && job.answers.narration === 'none'), seed: job.seed, ...(scene ? {} : { fontCss }),
       shots: job.plan.shots.map(s => ({ ...s, n: shotNumber(s.id), ...timing[s.id], images: s.images.map(im => ({ src: pathToFileURL(job.images[im.image_id].file).href, role: im.role, kind: im.kind })) }))
     };
   }
   // A shot's file depends on the shot, its neighbours (sheets slide over each other) and the film settings.
   function shotKeys(job, timing, pack) {
-    const shots = job.plan.shots, g = { v: pack.version, shape: job.answers.shape, look: job.plan.look, captions: job.answers.captions, seed: job.seed };
+    const shots = job.plan.shots, g = { v: pack.version, shape: job.answers.shape, look: job.plan.look, captions: job.answers.captions, seed: job.seed, ...(job.scene ? { scene: job.scene.hash, at: shots.map(s => [timing[s.id]?.start, timing[s.id]?.end]), lang: job.answers.language } : {}) };
     const picture = s => s && s.images.map(im => [im, job.images[im.image_id]?.hash]);
     /* 0.19: a shot's file depends on its own content and its own timing measured from its start (not on where it sits in
        the film), and on the next sheet's paper only, which slides over its last 0.45 s (pack 1.2.0 and later). So a
@@ -157,7 +175,7 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
   // Only shots whose still is missing are drawn. Returns { shotId: file }.
   async function stills({ job, timing, pack, folder, cancelled = () => false }) {
     const dir = path.join(folder, 'board'); await fsp.mkdir(dir, { recursive: true });
-    const filmData = film(job, timing), g = { v: pack.version, shape: job.answers.shape, look: job.plan.look, captions: job.answers.captions, seed: job.seed };
+    const filmData = film(job, timing), g = { v: pack.version, shape: job.answers.shape, look: job.plan.look, captions: job.answers.captions, seed: job.seed, ...(job.scene ? { scene: job.scene.hash, n: job.plan.shots.length, lang: job.answers.language } : {}) };
     const fileOf = (s, i) => path.join(dir, s.id + '-' + crypto.createHash('sha256').update(JSON.stringify([g, /^1\.[01]\./.test(pack.version || '') ? i : i === 0, s, s.images.map(im => job.images[im.image_id]?.hash)])).digest('hex').slice(0, 12) + '.jpg');
     const out = {}, todo = []; job.plan.shots.forEach((s, i) => { const f = fileOf(s, i); out[s.id] = f; if (!fs.existsSync(f)) todo.push([s, f]); });
     if (!todo.length) return out;
@@ -188,6 +206,12 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
     }
     return out;
   }
-  return { render, stills, splitShots, sounds, film, shotKeys, openPage, fontCss };
+  /* 0.20: loads a written scene once and reports what went wrong in it (script errors, nothing drawn) */
+  async function tryScene({ job, timing, pack }) {
+    const page = await openPage(pack, film(job, timing));
+    try { const more = await page.win.webContents.executeJavaScript('VVStyle.errors()').catch(() => []); return { failed: !!page.info?.failed, errors: [...new Set([...(page.info?.warnings || []), ...more])].slice(0, 8) }; }
+    finally { try { page.win.destroy(); } catch { } }
+  }
+  return { render, stills, splitShots, sounds, film, shotKeys, openPage, fontCss, tryScene, sceneFilm };
 }
 module.exports = { createRenderer, SFX, ff };

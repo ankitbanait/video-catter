@@ -27,3 +27,9 @@
 @media (max-width: 860px) { #visor-app .s25-board, #visor-app .s25-film { grid-template-columns: 1fr; height: auto; } #visor-app .s25-left { width: 100%; max-width: 320px; } #visor-app .s25-actions { margin: 0 0 14px; } }
 #visor-app .s25-poster { background: #F9DEE5; text-align: center; } #visor-app .s25-poster .blob { position: absolute; width: 46%; aspect-ratio: 1; right: -8%; top: -22%; border-radius: 50%; background: #E09FB3; } #visor-app .s25-poster .sheet { position: absolute; left: -6%; bottom: -30%; width: 44%; height: 64%; background: #fff; transform: rotate(-9deg); box-shadow: 0 10px 24px rgb(90 30 50 / 22%); }
 #visor-app .s25-poster span { position: absolute; left: 0; right: 0; top: 24%; font: 500 17px 'Poppins', 'DM Sans', sans-serif; color: #141414; } #visor-app .s25-poster b { position: absolute; left: 0; right: 0; top: 34%; font: italic 900 58px/1 'Playfair Display', Georgia, serif; color: #141414; } #visor-app .s25-poster em { position: absolute; left: 9%; bottom: 13%; font: 800 20px 'Poppins', 'DM Sans', sans-serif; color: #D37897; transform: rotate(-9deg); }
+/* 0.19.1: a background assistant at work on the board, and the tools under each frame */
+#visor-app .s25-working { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--v-accent, #4C5FE0) 14%, transparent); }
+#visor-app .s25-working > span { flex: 1; min-width: 0; } #visor-app .s25-working > i { animation: s25-spin 1.2s linear infinite; }
+#visor-app .s25-ftools { gap: 6px; margin-top: 8px; flex-wrap: wrap; } #visor-app .s25-ftools .v-button { font-size: 13px; padding: 4px 10px; }
+@keyframes s25-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #visor-app .s25-working > i { animation: none; } }

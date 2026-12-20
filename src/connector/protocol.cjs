@@ -38,7 +38,9 @@ function createProtocol({ name, version, instructions, listTools, callTool }) {
         case 'server/discover': return ok({ supportedVersions: [...MODERN, ...LEGACY], capabilities: { tools: {} }, instructions });
         case 'initialize': return ok({ protocolVersion: LEGACY.includes(params?.protocolVersion) ? params.protocolVersion : LEGACY[0], capabilities: { tools: { listChanged: false } }, serverInfo, instructions });
         case 'ping': return ok({});
-        case 'tools/list': return ok({ tools: await listTools() });
+        // 0.19.1: modern clients (OpenCode 2.6) require the cache hints on a list; the tools follow this person's
+        // permission settings, so the list is private and is not reused (ttlMs 0)
+        case 'tools/list': return ok({ tools: await listTools(), ...(modern ? { ttlMs: 0, cacheScope: 'private' } : {}) });
         case 'tools/call': {
           if (typeof params?.name !== 'string' || (params.arguments !== undefined && (params.arguments === null || typeof params.arguments !== 'object' || Array.isArray(params.arguments)))) return fail(CODES.invalidParams, 'tools/call needs a tool name and an arguments object.');
           let result;

@@ -523,8 +523,8 @@ async function connectorSettings(message){
  if(st.enabled)targetsV13(fail);
 }
 // Round 4, Phase I: one row per assistant app, with its status, an Add button and its manual setup.
-const TARGET_STATE_V13={'connected':['Connected','ok'],'not set up':['Not added',''],'not found':['Not installed','off'],'app moved':['Set up for a moved copy: add it again','warn'],'other copy':['Set up for another copy of Video Catter','warn'],'old address':['Set up with an old address: copy the HTTP setup again','warn'],'old name':['Added under the old name: press Fix','warn']};
-const REMOVED_V13={claude:'Quit Claude completely and open it again to finish.','claude-code':'Sessions that are already open keep it until they end.',antigravity:'Press Refresh under MCP Servers in Antigravity, or restart it.',codex:'Restart Codex to finish.'};
+const TARGET_STATE_V13={'connected':['Connected','ok'],'not set up':['Not added',''],'not found':['Not installed','off'],'app moved':['Set up for a moved copy: add it again','warn'],'other copy':['Set up for another copy of Video Catter','warn'],'old address':['Set up with an old address: copy the HTTP setup again','warn'],'old name':['Added under the old name: press Fix','warn'],'not allowed':['Added, but OpenCode asks before each tool: press Fix','warn']};
+const REMOVED_V13={claude:'Quit Claude completely and open it again to finish.','claude-code':'Sessions that are already open keep it until they end.',antigravity:'Press Refresh under MCP Servers in Antigravity, or restart it.',codex:'Restart Codex to finish.',opencode:'Restart OpenCode to finish.'};
 const added=t=>!['not set up','not found'].includes(t.state);
 // 0.21, Dev build: "Connected" only says Claude Code can reach this app. Re-edit also needs its own sign-in, so the tile says when that is missing.
 async function signInV21(targets,tiles,fail){

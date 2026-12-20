@@ -873,3 +873,13 @@ html.export-view #visor-app#visor-app #vv-editor .ed-canvas, html.export-view #v
 @media (prefers-reduced-motion: reduce) { #visor-app#visor-app .h19-start, #visor-app#visor-app .h19-start > svg { transition: none; transform: none; } }
 
 #visor-app#visor-app #vv-editor .ed-header .ed-row button#a19-back > span{margin-left:8px !important}
+/* 0.19.1: Generate voiceover: where the voice comes from */
+.v19-tts-src{display:inline-flex;gap:2px;margin-left:auto;margin-right:8px;padding:2px;border-radius:8px;background:var(--vc-raised,#232327);border:1px solid var(--vc-line,#2E2E33)}
+.v19-tts-src button{border:0;background:none;color:var(--vc-sub,#A8A69E);font:600 12px var(--vc-font-ui,inherit);padding:4px 10px;border-radius:6px;cursor:pointer}
+.v19-tts-src button.on{background:var(--vc-accent,#4B63DE);color:#fff}
+.v19-tts-src button:focus-visible{outline:2px solid var(--vc-accent,#4B63DE);outline-offset:1px}
+/* 0.20: animated stickers in Text & graphics */
+.v20-stickers{margin-top:16px;padding-top:14px;border-top:1px solid var(--vc-line,#2E2E33);display:grid;gap:8px}
+.v20-stickers h4{margin:0;font:600 13px var(--vc-font-ui,inherit);color:var(--vc-text,#F3EFE4)}
+.v20-st-row{display:flex;gap:6px}.v20-st-row .v-input{flex:1;min-width:0}.v20-st-row .v-button{flex:0 0 auto;gap:6px}
+.v20-stickers.drop{outline:2px dashed var(--vc-accent,#4B63DE);outline-offset:4px;border-radius:8px}

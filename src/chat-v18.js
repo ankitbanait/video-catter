@@ -38,20 +38,23 @@
     return out;
   }
   const lockedFields = () => Object.entries(FIELDS).filter(([st]) => chat.locked[st]).flatMap(([, f]) => f);
-  function stageNow() { const p = chat.plan; if (!chat.locked.idea) return 'idea'; if (!chat.locked.script) return 'script'; if (!chat.locked.look) return 'look'; if (p.path !== 'record' && !chat.locked.storyboard) return 'storyboard'; return 'video'; }
+  /* 0.19.1: a stage is done once it is filled in (or locked); locking only keeps the AI from changing it */
+  function stageNow() { const p = chat.plan, has = { idea: !!(p.idea || p.title), script: !!p.script, look: !!p.path, storyboard: (p.shots || []).length > 0 };
+    for (const st of ['idea', 'script', 'look', 'storyboard']) { if (st === 'storyboard' && p.path === 'record') continue; if (!chat.locked[st] && !has[st]) return st; } return 'video'; }
   const fmtLen = s => !s ? '' : s < 60 ? s + ' s' : Math.floor(s / 60) + ' min' + (s % 60 ? ' ' + s % 60 + ' s' : '');
   const words = t => String(t || '').trim().split(/\s+/).filter(Boolean).length;
 
   // QA: a stand-in AI can be set from the debugging console (globalThis.__chatQaV18 = { reply(req) }); it never reaches the main process
   // 0.19: the chat can also be answered by the person's own Claude Code (Dev build only; src/ai/local-claude.cjs)
   const ENGINE_KEY = 'vc-chat-engine-v19';
-  let local = { available: false, status: null }, apps = [];
-  const engine = () => local.available && localStorage.getItem(ENGINE_KEY) === 'claude-code' ? 'claude-code' : 'key';
-  const brain = req => globalThis.__chatQaV18 ? globalThis.__chatQaV18.reply(req) : engine() === 'claude-code' ? native.localAi('reply', req) : native.chatAi(req);
+  let local = { available: false, status: null }, apps = [], helper = false; /* 0.19.1: helper = no key saved, the background assistant answers */
+  const engine = () => local.available && localStorage.getItem(ENGINE_KEY) === 'claude-code' ? 'claude-code' : helper ? 'assistant' : 'key';
+  const brain = req => globalThis.__chatQaV18 ? globalThis.__chatQaV18.reply(req) : engine() === 'claude-code' ? native.localAi('reply', req) : engine() === 'assistant' ? native.assistants('reply', req) : native.chatAi(req);
   async function aiReady() { if (globalThis.__chatQaV18) return { company: 'Test AI', model: 'stand-in' };
     try { local.available = !!(await native.localAi?.('available')); } catch { local.available = false; }
     try { apps = await native.handoffApps?.() || []; } catch { apps = []; }
-    if (engine() === 'claude-code') { try { local.status = await native.localAi('status'); } catch { local.status = null; } return local.status?.signedIn ? { company: 'Claude Code', model: 'your Claude plan', local: true } : null; } try { const s = await native.aiState(); const sv = (s.services || []).find(x => x.id === s.provider); return sv && sv.saved && sv.model ? { company: sv.company || sv.name, model: sv.model } : null; } catch { return null; } }
+    if (engine() === 'claude-code') { try { local.status = await native.localAi('status'); } catch { local.status = null; } return local.status?.signedIn ? { company: 'Claude Code', model: 'your Claude plan', local: true } : null; } helper = false; try { const s = await native.aiState(); const sv = (s.services || []).find(x => x.id === s.provider); if (sv && sv.saved && sv.model) return { company: sv.company || sv.name, model: sv.model }; } catch { }
+    try { const st = await native.assistants?.('state'), a = st?.agents.find(x => x.state === 'ready' && x.chat && x.id === st.agent) || st?.agents.find(x => x.state === 'ready' && x.chat); if (a) { helper = true; return { company: a.name, model: a.modelLabel, local: true, helper: true }; } } catch { } return null; }
 
   // ---------- page ----------
   async function page() {
@@ -93,14 +96,15 @@
   }
   function chatPane() {
     const msgs = chat.messages.map((m, i) => '<div class="c18-msg ' + m.role + '">' + (m.role === 'ai' ? '<span class="c18-who">' + ic('sparkle') + '</span>' : '') + '<div class="c18-bubble">' + fmtText(m.text) + (m.note ? '<small class="c18-note">' + esc(m.note) + '</small>' : '') + '</div></div>'
-      + (m.role === 'ai' && i === chat.messages.length - 1 && m.choices?.length && !busy ? '<div class="c18-choices">' + m.choices.map(c => '<button class="c18-chip" data-c="choice">' + esc(c) + '</button>').join('') + '</div>' : '')).join('');
+      + (m.role === 'ai' && i === chat.messages.length - 1 && m.choices?.length && !busy ? '<div class="c18-choices">' + m.choices.map(c => '<button class="c18-chip" data-c="choice">' + esc(c) + '</button>').join('') + '</div>' : '')
+      + (m.role === 'ai' && i === chat.messages.length - 1 && !busy && stageNow() === 'video' && chat.plan.path && chat.plan.path !== 'generate' ? '<div class="c18-ready">' + videoCard() + '</div>' : '')).join('');
     const welcome = chat.messages.length ? '' : '<div class="c18-hello"><h2>What do you want to make?</h2><p class="v-muted">Start from a rough thought. Your AI (' + esc(ai.company) + ') helps with the idea, the script and the storyboard, and the plan on the right fills in as you talk.</p><div class="c18-choices">' + STARTERS.map(s => '<button class="c18-chip" data-c="choice">' + esc(s) + '</button>').join('') + '</div></div>';
     return '<div class="c18-log" aria-live="polite">' + welcome + msgs + (busy ? '<div class="c18-msg ai"><span class="c18-who">' + ic('sparkle') + '</span><div class="c18-bubble c18-typing"><span></span><span></span><span></span></div></div>' : '') + '</div>'
       + (err ? '<p class="j-error c18-err" role="alert">' + esc(err) + '</p>' : '')
       + '<form class="c18-compose" id="c18-form" onsubmit="return false"><textarea id="c18-input" class="v-input" rows="1" maxlength="6000" placeholder="Describe your idea, paste a script, or answer the question" aria-label="Message"' + (busy ? ' disabled' : '') + '></textarea>'
       + (busy ? '<button type="button" class="v-button" data-c="stop" aria-label="Stop">' + ic('circle-stop') + '</button>' : '<button type="button" class="v-button primary" data-c="send" aria-label="Send">' + ic('send-horizontal') + '</button>') + '</form>'
       + '<small class="c18-foot v-muted">' + esc(ai.company) + ' · ' + esc(ai.model) + (ai.local ? ' · on this Mac' : ' · your key')
-      + (local.available ? ' · <button type="button" class="c19-link" data-c="engine" data-engine="' + (ai.local ? 'key' : 'claude-code') + '">' + (ai.local ? 'Use my key' : 'Use Claude Code') + '</button>' : '')
+      + (local.available && !ai.helper ? ' · <button type="button" class="c19-link" data-c="engine" data-engine="' + (ai.local ? 'key' : 'claude-code') + '">' + (ai.local ? 'Use my key' : 'Use Claude Code') + '</button>' : '')
       + (apps.length ? ' · ' + apps.map(a => '<button type="button" class="c19-link" data-c="handoff" data-app="' + esc(a.id) + '">Open in ' + esc(a.name) + '</button>').join(' · ') : '') + '</small>';
   }
   // Paragraphs, simple lists and bold; everything else is shown as typed
@@ -206,7 +210,7 @@
     const b = e.target.closest('[data-c]'); if (!b || !b.closest('#v-content') || window.__routeV15 !== 'chat') return; const a = b.dataset.c;
     if (a === 'send') return send();
     if (a === 'choice') return send(b.textContent);
-    if (a === 'stop') { if (engine() === 'claude-code') native.localAi('cancel'); else native.chatAiCancel(); return; }
+    if (a === 'stop') { if (engine() === 'claude-code') native.localAi('cancel'); else if (engine() === 'assistant') native.assistants('cancel'); else native.chatAiCancel(); return; }
     if (a === 'engine') { localStorage.setItem(ENGINE_KEY, b.dataset.engine === 'claude-code' ? 'claude-code' : 'key'); err = ''; return page(); }
     if (a === 'local-check') return page();
     if (a === 'local-signin') return native.localAi('signIn').then(() => status('Command copied. Paste it in Terminal, finish in the browser, then press Check again.')).catch(e => { err = plain(e); render(); });
@@ -220,7 +224,7 @@
     if (a === 'delshot') { chat.plan.shots.splice(+b.dataset.i, 1); chat.shotsMedia?.splice(+b.dataset.i, 1); persist(); return render(); }
     if (a === 'go-podcast') return toStyles(() => globalThis.podcastV17?.start({ script: chat.plan.script, shape: chat.plan.shape === '16:9' ? '16:9' : '9:16', language: chat.plan.language, name: projectName() }));
     if (a === 'go-edit') return goEdit();
-    if (a === 'go-animated') return toStyles(async () => { const ok = await globalThis.stylesJ.openWith('paper-collage', { topic: chat.plan.title || chat.plan.idea, script: chat.plan.script, shape: chat.plan.shape, length: chat.plan.length_seconds, ai: 'api' }); if (!ok) status('Download Paper collage here first, then come back to your chat.'); });
+    if (a === 'go-animated') return toStyles(async () => { const ok = await globalThis.stylesJ.openWith('paper-collage', { topic: chat.plan.title || chat.plan.idea, script: chat.plan.script, shape: chat.plan.shape, length: chat.plan.length_seconds }); if (!ok) status('Download Paper collage here first, then come back to your chat.'); });
     if (a === 'go-record') { q('.v-nav [data-route=record]')?.click(); setTimeout(prompter, 60); return; }
     if (a === 'go-generate') return generate();
     if (a === 'stopmake') { making = null; native.toolsCancel?.(); return render(); }

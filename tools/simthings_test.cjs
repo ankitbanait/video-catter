@@ -35,4 +35,16 @@ const md = fs.readdirSync(S + '/rules').filter(f => f.endsWith('.md')); ok(md.le
 const css = fs.readFileSync(S + '/engine/fonts/fonts.css', 'utf8'); for (const m of css.matchAll(/url\(([^)]+)\)/g)) ok(fs.existsSync(path.join(S, 'engine/fonts', m[1].replace(/['"]/g, ''))), m[1] + ' is there'); ok(!/https?:/.test(css), 'no font comes from the network');
 for (const k of ['Anton', 'InstrumentSerif', 'PinyonScript', 'PlayfairDisplay', 'Poppins']) ok(fs.existsSync(S + '/engine/fonts/OFL-' + k + '.txt'), k + ' has its licence');
 { const films = P.compile(P.check(P.rules(ctx), ctx).plan, { url: () => 'x' }), cues = SND.cuesFor(films, 12); ok(cues.length >= films.length, 'the cuts and words have sounds, got ' + cues.length); ok(cues.every(c => Number.isFinite(c.t) && c.t >= 0 && c.t <= 12), 'every sound is inside the film: ' + JSON.stringify(cues.filter(c => !(c.t >= 0 && c.t <= 12)))); }
+{ // 0.19.1: a storyboard that never shows the person, or hides them for long, is sent back
+  const c = { duration: 60, words: [], shots: [] }, plates = (n, host) => ({ blocks: Array.from({ length: n }, (_, i) => ({ id: 'b' + i, t0: i * 60 / n, route: host?.includes(i) ? 'host' : 'plate', els: [{ id: 't', kind: 'text', type: 'hero', text: 'Hi', x: 540, y: 500, at: i * 60 / n }] })) });
+  const say = r => r.notes.map(x => x.text).join(' ');
+  ok(/never on screen/.test(say(P.check(plates(12), c))), 'no host blocks: flagged');
+  ok(/off screen for/.test(say(P.check(plates(12, [0, 1, 2, 11]), c))), 'a long stretch without the person: flagged');
+  ok(!/never on screen|only \d+%|off screen for/.test(say(P.check(plates(12, [0, 3, 6, 9]), c))), 'a quarter on screen, every 15 s: not flagged');
+}
+{ // 0.19.1: a cast picture named after a person is sent back; roles are fine
+  const c = { duration: 12, words: [], shots: [] }, mk = name => P.check({ images: [{ id: 'p', kind: 'cast', name, prompt: 'a paper cut-out man in a green vest' }], blocks: [{ id: 'a', t0: 0, route: 'host', els: [] }] }, c).notes.map(x => x.text).join(' ');
+  ok(/named after a person/.test(mk('Kanjibhai Desai')), 'a person\u2019s name on a cast picture: flagged');
+  ok(!/named after a person/.test(mk('Patel Uncle')) && !/named after a person/.test(mk('First motel owner')) && !/named after a person/.test(mk('Motel Owner')), 'roles are not flagged');
+}
 console.log('simthings ok: ' + n + ' checks');

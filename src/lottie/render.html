@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sticker</title>
+<style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}#s{position:absolute;left:0;top:0}</style></head>
+<body><div id="s"></div>
+<script src="lottie_light.min.js"></script>
+<script>
+/* Video Catter: draws one Lottie animation frame by frame for the sticker renderer. lottie_light has no expressions,
+   so the animation data cannot run code. The page runs in a locked window with no internet. */
+(function () {
+  var anim = null;
+  window.VCSticker = {
+    load: function (data, w, h) {
+      var box = document.getElementById('s'); box.style.width = w + 'px'; box.style.height = h + 'px';
+      anim = lottie.loadAnimation({ container: box, renderer: 'svg', loop: false, autoplay: false, animationData: data, rendererSettings: { preserveAspectRatio: 'xMidYMid meet' } });
+      return new Promise(function (res) { var done = false; var fin = function () { if (!done) { done = true; res({ frames: anim.totalFrames, fr: anim.frameRate }); } }; anim.addEventListener('DOMLoaded', fin); setTimeout(fin, 3000); });
+    },
+    seek: function (frame) { if (anim) anim.goToAndStop(frame, true); return true; }
+  };
+})();
+</script></body></html>

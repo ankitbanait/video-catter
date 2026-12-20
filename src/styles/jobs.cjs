@@ -42,7 +42,8 @@ function createJobs({ dir }) {
       script: String(a.script || '').replace(/\r/g, '').replace(/^[ \t]*(?:V\.?\s?O\.?|voice[ -]?over|narrator|narration|speaker(?: \d)?|host)[ \t]*[:\-][ \t]*/gim, '').replace(/^[ \t]*[\u2026.]{1,3}[ \t]*/gm, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 6000),
       length: lengths.includes(+a.length) ? +a.length : (Number.isFinite(+a.length) && +a.length >= 10 && +a.length <= 180 ? Math.round(+a.length) : d.length || 40) /* 0.19: any length from 10 s to 3 min */, shape: shapes.includes(a.shape) ? a.shape : d.shape || shapes[0],
       look: looks.includes(a.look) ? a.look : d.look || looks[0], narration: ['mac', 'file', 'none'].includes(a.narration) ? a.narration : 'none',
-      voice: clean(a.voice, 60), voice_file: a.narration === 'file' ? String(a.voice_file || '') : '',
+      /* 0.20: the language of the words on screen and in the narration */ language: ['en', 'hinglish', 'hi'].includes(a.language) ? a.language : 'en',
+      voice: clean(a.voice, 60), /* 0.19.1: the generated voice is made on this computer or by ElevenLabs (the person's own key) */ voice_engine: a.voice_engine === 'elevenlabs' && /^[A-Za-z0-9]{1,64}$/.test(String(a.voice_id || '')) ? 'elevenlabs' : 'computer', voice_id: /^[A-Za-z0-9]{1,64}$/.test(String(a.voice_id || '')) ? String(a.voice_id) : '', voice_name: clean(a.voice_name, 100), voice_file: a.narration === 'file' ? String(a.voice_file || '') : '',
       /* 0.19: the person's own music under the film, and pictures of theirs to use in the frames */
       music_file: typeof a.music_file === 'string' ? a.music_file.slice(0, 1000) : '', pictures: (Array.isArray(a.pictures) ? a.pictures : []).filter(x => typeof x === 'string' && x.length < 1000).slice(0, 12), captions: a.captions !== false && a.captions !== 'false',
       ai: ['assistant', 'api', 'local'].includes(a.ai) ? a.ai : 'assistant'
@@ -79,6 +80,8 @@ function createJobs({ dir }) {
       if (images.filter(x => x.role === 'hero').length > 1) throw Error(`Shot ${i + 1} has more than one hero picture.`);
       const id = typeof s.id === 'string' && /^shot-[a-z0-9]{4,12}$/.test(s.id) && old.has(s.id) ? s.id : 'shot-' + crypto.randomBytes(3).toString('hex');
       const out = { id, line, word, headline: clean(s.headline, lim.headline || 40), images };
+      /* 0.20: what a written scene shows in this beat */
+      if (style.scene && clean(s.visual, 240)) out.visual = clean(s.visual, 240);
       if (HEX.test(s.paper || '')) out.paper = s.paper; if (HEX.test(s.accent || '')) out.accent = s.accent;
       if (s.shape === 'circle' || s.shape === 'half') out.shape = s.shape;
       if (Number.isFinite(+s.seconds) && +s.seconds >= 1.5 && +s.seconds <= 20) out.seconds = +s.seconds;

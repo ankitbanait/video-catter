@@ -130,6 +130,16 @@
       return out;
     });
     const hosts = blocks.filter(b => b.route === 'host').reduce((n, b) => n + b.t1 - b.t0, 0); if (blocks.length > 4 && hosts > dur * .75) say('', 'The person is on screen for ' + Math.round(100 * hosts / dur) + '% of the film. The style alternates with scenes and plates every 2 to 4 seconds.', 'look');
+    // 0.19.1: the person carries the hooks, jokes and punchlines; a storyboard that hides them for long gets sent back
+    if (blocks.length > 4 && dur > 15) {
+      let gap = 0, longest = 0, from = 0, at = 0; for (const b of blocks) { if (b.route === 'host') gap = 0; else { if (!gap) from = b.t0; gap += b.t1 - b.t0; if (gap > longest) { longest = gap; at = from; } } }
+      if (!hosts) say('', 'The person is never on screen. Give them the hook, the jokes, the punchlines and the closing question as host blocks: about a quarter to a third of the film, never more than 20 seconds apart.', 'look');
+      else if (hosts < dur * .15) say('', 'The person is on screen for only ' + Math.round(100 * hosts / dur) + '% of the film. Give them more of the hooks, jokes and punchlines as host blocks: about a quarter to a third of the film.', 'look');
+      if (hosts && longest > 20) say('', 'The person is off screen for ' + Math.round(longest) + ' seconds from ' + at.toFixed(1) + ' s. Bring them back for a joke or a punchline at least every 20 seconds.', 'look');
+    }
+    // 0.19.1: real people are never generated. A cast picture labelled with a person's own name (two capitalised words that
+    // are not roles) is sent back: the film may name them in type, but the picture is an unnamed, invented figure.
+    for (const m of images) if (named(m)) say('', 'The picture "' + m.name + '" is named after a person. Real people are never generated: rename it to a role (for example "First motel owner") and describe an unnamed, invented figure in its prompt. Their name may still appear as text.', 'look');
     return { plan: { title: str(P.title, 80), images, blocks }, notes };
   }
 
@@ -205,5 +215,10 @@
     blocks.forEach((b, i) => { b.id = 'b' + (i + 1); b.t1 = blocks[i + 1] ? blocks[i + 1].t0 : dur; });
     return { title: '', images: [], blocks };
   }
-  return { FPS, W, H, PAST, ROUTES, BGS, TYPE, ANIMS, CAMS, check, compile, rules, pictures, stillAt, zones, frame, driftCam, camera, runs };
+  // 0.19.1: a cast picture labelled with a person's own name (two or three capitalised words, none of them a role)
+  const ROLE = /^(Mr|Mrs|Ms|Dr|The|A|An|Old|Young|New|Big|Little|Grown|Indian|American|Gujarati|Patel|Motel|Hotel|Shop|Owner|Uncle|Aunt|Aunty|Mother|Father|Mom|Dad|Son|Daughter|Child|Kid|Boy|Girl|Man|Woman|Family|Guest|Host|Worker|Clerk|Manager|Founder|Investor|Customer|Friend|Neighbour|Neighbor|Farmer|Driver|Teacher|Student|Doctor|President|Minister|Officer|Person|People|Crowd|Team|Boss|Banker|Chef|Cook|Tourist|Traveller|Traveler)$/;
+  function named(m) { if (!m || m.kind !== 'cast' || !m.prompt) return false; const w = String(m.name || '').trim().split(/\s+/); return w.length >= 2 && w.length <= 3 && w.every(x => /^[A-Z][a-z]{2,}$/.test(x)) && !w.some(x => ROLE.test(x)); }
+  /* notes an assistant must not leave behind: the app sends it back once for these */
+  const serious = notes => (notes || []).some(n => /named after a person|is never on screen|is off screen for/.test(n?.text || ''));
+  return { named, serious, FPS, W, H, PAST, ROUTES, BGS, TYPE, ANIMS, CAMS, check, compile, rules, pictures, stillAt, zones, frame, driftCam, camera, runs };
 });

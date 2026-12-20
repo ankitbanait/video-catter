@@ -74,6 +74,26 @@ const call = args => ({ calls: [{ id: 'c' + Math.random().toString(36).slice(2, 
     const j3 = await host.start({ style: 'paper-collage', answers: { ai: 'assistant', topic: 'x', length: 20 } });
     (await host.get(j3.id)).versions.push({ n: 1, shots: [], changed: [] }); await host.addNote(j3.id, { text: 'x' });
     ok(await host.revise(j3.id).then(() => false, e => /assistant answers the notes/.test(e.message)), 'assistant route: revise tells the person to ask their assistant');
+    { // 0.19.1: rename and copy a film: the copy has its own folder and paths, and no link to an editor project
+      const src = await host.get(job.id); src.projectId = 'p1'; src.note_path = path.join(home, 'styles', 'jobs', job.id, 'film.mp4');
+      await host.rename(job.id, '  My   film  '); ok((await host.get(job.id)).name === 'My film', 'a film can be renamed');
+      ok(await host.rename(job.id, ' ').then(() => false, () => true), 'an empty name is refused');
+      const cid = await host.duplicate(job.id), c = await host.get(cid);
+      ok(cid !== job.id && c.id === cid && c.name === 'My film copy' && c.projectId === null, 'a copy gets its own id and name, without the editor link');
+      ok(!JSON.stringify(c).includes(job.id) && c.note_path.includes(cid), 'every path in the copy points at its own folder');
+      ok(fs.existsSync(path.join(home, 'styles', 'jobs', cid, 'job.json')) && (await host.get(job.id)).projectId === 'p1', 'the first film is untouched');
+      await host.remove(cid); ok(!fs.existsSync(path.join(home, 'styles', 'jobs', cid)), 'the copy can be deleted');
+    }
+    { // 0.19.1: the film's private drop folder: a picture inside it is taken; outside it, or a link out of it, is refused
+      const box = path.join(home, 'styles', 'inbox', j3.id); await fsp.mkdir(box, { recursive: true });
+      const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000' + '1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082', 'hex');
+      await fsp.writeFile(path.join(box, 'a.png'), png); await fsp.writeFile(path.join(home, 'outside.png'), png); await fsp.symlink(path.join(home, 'outside.png'), path.join(box, 'link.png'));
+      const add = f => host.execute('add_generated_image', { job_id: j3.id, file: f, name: 'x' }, {});
+      ok(await add(path.join(box, 'a.png')).then(() => true, e => !/^no$/.test(e.message)), 'a picture in the film\'s drop folder is taken');
+      ok(await add(path.join(home, 'outside.png')).then(() => false, e => e.message === 'no'), 'a picture outside it goes to the normal folder check');
+      ok(await add(path.join(box, 'link.png')).then(() => false, e => e.message === 'no'), 'a link out of the drop folder is not taken');
+      ok(await add(path.join(box, '..', '..', '..', 'outside.png')).then(() => false, e => e.message === 'no'), 'a path that climbs out is not taken');
+    }
   } finally { server.close(); await fsp.rm(home, { recursive: true, force: true }); }
   console.log(failed ? failed + ' failed' : 'all passed'); process.exit(failed ? 1 : 0);
 })();

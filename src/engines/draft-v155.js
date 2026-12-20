@@ -77,8 +77,8 @@ function setClip(s,a){
   if(has(a.adjustments,'hsl')){const h={...(adj.hsl||{})},bands=['red','orange','yellow','green','aqua','blue','purple','magenta'];for(const [k,v] of Object.entries(a.adjustments.hsl||{})){if(!bands.includes(k))fail('adjustments.hsl takes '+bands.join(', ')+'.');h[k]=num(v,-100,100,'adjustments.hsl.'+k);if(!h[k])delete h[k];}if(Object.keys(h).length)adj.hsl=h;else delete adj.hsl;}
   c.adjustments=adj;mark('adjustments');}
  if(has(a,'transition')){const t=a.transition;if(!TRANSITIONS.includes(t.type))fail('transition.type must be one of: '+TRANSITIONS.join(', ')+'.');if(real(s)[0]===c&&t.type!=='cut')fail('The first clip has no clip before it, so it cannot have a transition in.');if(t.type==='cut')delete c.transitionIn;else c.transitionIn={type:t.type,duration:has(t,'duration')?num(t.duration,.1,2,'transition.duration'):.4};mark('transition');}
- if(has(a,'enhance_voice')){c.enhance=!!a.enhance_voice;mark('enhance_voice');}
- if(has(a,'reduce_noise')){c.noise=!!a.reduce_noise;mark('reduce_noise');}
+ if(has(a,'enhance_voice')){/* 0.19.1: an amount, as the editor's own slider stores it (true was read as 1 percent by the export) */if(a.enhance_voice)c.enhance=60;else delete c.enhance;mark('enhance_voice');}
+ if(has(a,'reduce_noise')){c.noise=a.reduce_noise?40:0;mark('reduce_noise');}
  if(has(a,'name')){c.name=String(a.name).slice(0,80);mark('name');}
  if(has(a,'green_screen')){keyOut(c,a.green_screen);mark('green_screen');}
  // 0.16.1 (M3): focus point: the point of the picture (percent from its top left, as it shows after a quarter turn)
@@ -583,7 +583,9 @@ function setMix(s,a){
  const v=voicesOf(s),m=musicOf(s);s.audio=s.audio||{};
  if(has(a,'voice_volume')){const n=num(a.voice_volume,0,200,'voice_volume');for(const x of v)x.volume=n;}
  if(has(a,'music_volume')){if(!m.length)fail('There is no music in this project.');const n=num(a.music_volume,0,200,'music_volume');for(const x of m)x.volume=n;}
- if(has(a,'reduce_noise')){const n=num(a.reduce_noise,0,100,'reduce_noise');for(const x of v)x.noise=n;s.audio.noise=false;}
+ /* 0.19.1: noise reduction and clean-up are for speech; a sound effect keeps its own sound */const vo=v.filter(x=>x.role!=='sfx');
+ if(has(a,'reduce_noise')){const n=num(a.reduce_noise,0,100,'reduce_noise');for(const x of vo)x.noise=n;s.audio.noise=false;}
+ if(has(a,'enhance_voice')){const n=num(a.enhance_voice,0,100,'enhance_voice');for(const x of vo){if(n)x.enhance=n;else delete x.enhance;}}
  if(has(a,'even_loudness')){for(const x of v)x.normalize=!!a.even_loudness;s.audio.level=false;}
  if(has(a,'duck_music')){for(const x of m)x.duck=!!a.duck_music;}
  // 0.16.1 (M17): the loudness voices are levelled to in the export (default -16 LUFS)

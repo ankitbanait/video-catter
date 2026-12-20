@@ -15,7 +15,7 @@ const EL = { type: 'object', description: 'See section 5 of the instructions.', 
 const PLAN = { type: 'object', properties: { title: { type: 'string' }, changed_only: { type: 'boolean', description: 'true: only the blocks and images sent here change; everything else stays as it is.' }, images: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, kind: { type: 'string', enum: ['cast', 'prop', 'set', 'archive'] }, name: { type: 'string' }, prompt: { type: 'string' }, like: { type: 'string' } }, required: ['id', 'kind', 'name', 'prompt'] } }, blocks: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, remove: { type: 'boolean' }, t0: { type: 'number' }, route: { type: 'string', enum: P.ROUTES }, name: { type: 'string' }, line: { type: 'string' }, see: { type: 'string' }, text: { type: 'string' }, sound: { type: 'string' }, bg: { type: 'string', enum: Object.keys(P.BGS) }, picture: { type: 'string' }, blur: { type: 'number' }, camera: { type: 'object' }, fx: { type: 'string' }, els: { type: 'array', items: EL }, sfx: { type: 'array', items: { type: 'object', properties: { at: { type: 'number' }, find: { type: 'string' }, db: { type: 'number' }, seconds: { type: 'number' }, ends_here: { type: 'boolean' } }, required: ['at', 'find'] } } }, required: ['id'] } }, replies: { type: 'array', items: { type: 'object', properties: { note_id: { type: 'string' }, reply: { type: 'string' } } } } }, required: ['blocks'] };
 const TAKES = { type: 'object', properties: { takes: { type: 'array', description: 'In the order of the film.', items: { type: 'object', properties: { file: { type: 'integer' }, from: { type: 'integer', description: 'Number of the first word kept.' }, to: { type: 'integer', description: 'Number of the last word kept.' }, beat: { type: 'string', description: '1 to 4 words.' } }, required: ['file', 'from', 'to'] } }, notes: { type: 'array', items: { type: 'string' }, description: 'Faults that remain and changed numbers or names, one sentence each.' } }, required: ['takes'] };
 
-function createTalkHost({ known = () => false, dir, BrowserWindow, ffmpeg, sharp, liftBin = null, headsBin = null, speechWords, aiAdapter, register, editor, allowed, assetFile, soundLib = () => null, soundFile = async () => null, sfxDir, musicDir, lessonText = async () => '', notify = () => { }, log = () => { } }) {
+function createTalkHost({ basicChecks = null, known = () => false, dir, BrowserWindow, ffmpeg, sharp, liftBin = null, headsBin = null, speechWords, aiAdapter, register, editor, allowed, assetFile, soundLib = () => null, soundFile = async () => null, sfxDir, musicDir, lessonText = async () => '', notify = () => { }, log = () => { }, pictureTool = null, writer = null }) {
   const root = path.join(dir, 'jobs'), renderer = createSimRenderer({ BrowserWindow, ffmpeg, log }), cache = new Map();
   let busy = null, writing = Promise.resolve(); const send = (job, data) => notify({ jobId: job.id || job, talk: true, ...data });
   const isTalk = id => /^talk-[a-f0-9]{10}$/.test(String(id || '')), folder = id => { if (!isTalk(id)) throw Error('That is not a talking-head film.'); return path.join(root, id); };
@@ -110,7 +110,7 @@ function createTalkHost({ known = () => false, dir, BrowserWindow, ffmpeg, sharp
     async list() { let n = []; try { n = await fsp.readdir(root); } catch { } const out = []; for (const id of n) if (isTalk(id)) try { const j = await read(id); out.push({ id, name: j.name, style: STYLE, state: j.state, updated: j.updated, created: j.created, versions: j.versions.length, shape: '9:16', project: j.projectId || null, route: j.answers.ai, seconds: j.cut?.duration || null }); } catch { } return out.sort((a, b) => String(b.updated).localeCompare(String(a.updated))); },
     async start({ files, answers = {}, name }) {
       const src = (Array.isArray(files) ? files : []).filter(f => f && typeof f.path === 'string').slice(0, 40); if (!src.length) throw Error('Add your talking-head video first.'); const tracks = await music(), id = 'talk-' + crypto.randomBytes(5).toString('hex');
-      const job = { id, style: STYLE, name: text(name, 60) || text(src[0].name, 60).replace(/\.[a-z0-9]{2,4}$/i, '') || NAME, created: new Date().toISOString(), state: 'cutting', answers: { ai: ['api', 'assistant', 'local'].includes(answers.ai) ? answers.ai : 'local', cut: answers.cut === 'keep' && src.length === 1 ? 'keep' : 'clean', script: text(answers.script, 12000), notes: text(answers.notes, 2000), music: answers.music === 'file' && answers.music_file ? 'file' : tracks.some(t => t.id === answers.music) ? answers.music : answers.music === 'none' ? 'none' : (tracks.find(t => t.name === 'Make Funk') || tracks[0])?.id || 'none', music_file: answers.music === 'file' ? String(answers.music_file || '') : '', effects: answers.effects !== false, pictures: answers.pictures !== false }, source: src.map(f => ({ path: f.path, name: text(f.name || path.basename(f.path), 120), ...(Array.isArray(f.words) ? { words: f.words } : {}) })), cut: null, plan: null, plan_approved: false, boards: [], images: {}, comments: [], versions: [], projectId: null };
+      const job = { id, style: STYLE, name: text(name, 60) || text(src[0].name, 60).replace(/\.[a-z0-9]{2,4}$/i, '') || NAME, created: new Date().toISOString(), state: 'cutting', answers: { ai: ['api', 'assistant'].includes(answers.ai) ? answers.ai : noWriter(), cut: answers.cut === 'keep' && src.length === 1 ? 'keep' : 'clean', script: text(answers.script, 12000), notes: text(answers.notes, 2000), music: answers.music === 'file' && answers.music_file ? 'file' : tracks.some(t => t.id === answers.music) ? answers.music : answers.music === 'none' ? 'none' : (tracks.find(t => t.name === 'Make Funk') || tracks[0])?.id || 'none', music_file: answers.music === 'file' ? String(answers.music_file || '') : '', effects: answers.effects !== false, pictures: answers.pictures !== false, colour: answers.colour !== false, voice: answers.voice !== false }, source: src.map(f => ({ path: f.path, name: text(f.name || path.basename(f.path), 120), ...(Array.isArray(f.words) ? { words: f.words } : {}) })), cut: null, plan: null, plan_approved: false, boards: [], images: {}, comments: [], versions: [], projectId: null };
       await fsp.mkdir(path.join(folder(id), 'images'), { recursive: true }); for (const f of (answers.own || []).slice(0, 20)) { await write(job); try { await api.addImage(id, { file: f, own: true }); } catch (e) { log('sim things picture: ' + e.message); } } note(job, 'Film started.'); await write(job); send(job, { stage: 'created' }); return job;
     },
     // the cut, then the storyboard (an assistant writes its own with save_plan)
@@ -118,15 +118,15 @@ function createTalkHost({ known = () => false, dir, BrowserWindow, ffmpeg, sharp
       const job = await read(id); return guard(id, 'preparing', async (signal, cancelled) => {
         try {
           if (!job.cut || recut) { job.state = 'cutting'; await write(job); await makeCut(job, signal, cancelled); if (recut) { job.plan = null; job.boards = []; } }
-          if (job.answers.ai === 'assistant') { job.state = 'planning'; await write(job); send(job, { stage: 'planning' }); return job; }
+          if (job.answers.ai === 'assistant') { job.state = 'planning'; await write(job); send(job, { stage: 'planning' }); if (!job.plan) setTimeout(() => autoWrite(id).catch(() => { }), 0); return job; }
           if (!job.plan) { job.state = 'planning'; await write(job); send(job, { stage: 'planning' }); if (job.answers.ai === 'api') await withApi(job, signal, cancelled); else { const r = P.check(P.rules(ctxOf(job)), ctxOf(job)); keep(job, r.plan, r.notes); note(job, 'Storyboard made by the style rules.'); } }
-          send(job, { stage: 'drawing' }); await draw(job, cancelled); if (cancelled()) throw Error('Stopped.'); job.error = null; job.state = 'plan ready'; await write(job); send(job, { stage: 'plan ready' }); return job;
+          send(job, { stage: 'drawing' }); await draw(job, cancelled); if (cancelled()) throw Error('Stopped.'); job.error = null; job.state = 'plan ready'; await write(job); send(job, { stage: 'plan ready' }); autoPictures(id, true); return job;
         } catch (e) { job.error = cancelled() ? 'Stopped.' : String(e.message).slice(0, 300); if (!job.plan) job.state = job.cut ? 'planning' : 'cutting'; await write(job); send(job, { stage: 'failed' }); throw e; }
       });
     },
     async savePlan(id, plan, from = 'assistant') {
       const job = await read(id); if (!job.cut) throw Error('The cut is not ready yet. Call get_style_job again in a minute.'); return guard(id, 'saving', async (signal, cancelled) => {
-        const r = P.check(merge(job, plan), ctxOf(job)); keep(job, r.plan, r.notes); answer(job, plan.replies); await draw(job, cancelled); note(job, 'Storyboard saved by the ' + from + '.'); await write(job); send(job, { stage: 'plan ready' }); return job;
+        const r = P.check(merge(job, plan), ctxOf(job)); keep(job, r.plan, r.notes); answer(job, plan.replies); await draw(job, cancelled); note(job, 'Storyboard saved by the ' + from + '.'); await write(job); send(job, { stage: 'plan ready' }); autoPictures(id, true); return job;
       });
     },
     // the person's own change to one block
@@ -154,8 +154,9 @@ function createTalkHost({ known = () => false, dir, BrowserWindow, ffmpeg, sharp
     async comment(id, { block, time, text: t }) { const job = await read(id), x = text(t, 1000); if (!x) throw Error('Write the comment first.'); const n = { id: 'c' + crypto.randomBytes(3).toString('hex'), block: job.plan?.blocks.some(b => b.id === block) ? block : null, time: Number.isFinite(+time) && time != null ? r2(+time) : null, text: x, status: 'open', at: new Date().toISOString(), version: job.versions.length || null }; job.comments.push(n); await write(job); send(job, { stage: 'comment' }); return job; },
     async uncomment(id, n) { const job = await read(id); job.comments = job.comments.filter(x => x.id !== n); await write(job); return job; },
     async revise(id) {
-      const job = await read(id), open = job.comments.filter(n => n.status === 'open'); if (!open.length) throw Error('Write a comment first.'); if (job.answers.ai !== 'api') throw Error('Comments are applied by your AI. Connect one, or change the block yourself.');
-      return guard(id, 'planning', async (signal, cancelled) => { send(job, { stage: 'planning' }); const r = await withApi(job, signal, cancelled, open); answer(job, r); for (const n of open) if (n.status === 'open') { n.status = 'done'; n.reply = n.reply || 'Applied.'; } await draw(job, cancelled); await write(job); send(job, { stage: 'plan ready' }); return job; });
+      const job = await read(id), open = job.comments.filter(n => n.status === 'open'); if (!open.length) throw Error('Write a comment first.'); if (job.answers.ai === 'assistant') { const list = writer ? await writer.available().catch(() => []) : []; if (!list.length) throw Error('Set up an assistant in Settings > AI and tools first.'); autoWrite(id, true, null, true).catch(e => { writeErr.set(id, String(e?.message || e).slice(0, 300)); send(id, { stage: 'writer' }); }); await new Promise(r => setTimeout(r, 60)); return job; }
+      if (job.answers.ai !== 'api') throw Error('Comments are applied by your AI. Connect one, or change the block yourself.');
+      return guard(id, 'planning', async (signal, cancelled) => { send(job, { stage: 'planning' }); const r = await withApi(job, signal, cancelled, open); answer(job, r); for (const n of open) if (n.status === 'open') { n.status = 'done'; n.reply = n.reply || 'Applied.'; } await draw(job, cancelled); await write(job); send(job, { stage: 'plan ready' }); autoPictures(id, true); return job; });
     },
     async setAi(id, ai) { const job = await read(id); if (['api', 'assistant', 'local'].includes(ai)) job.answers.ai = ai; return write(job); },
 
@@ -192,18 +193,102 @@ function createTalkHost({ known = () => false, dir, BrowserWindow, ffmpeg, sharp
       const audio = async (f, n, start, role, o = {}) => { if (!fs.existsSync(f)) return; const a = await register(await named(f, n)); await editor('import_media', { project_id: pid, assets: [a], add_to_timeline: false }); edits.push({ action: 'add_audio_clip', asset_id: a.id, start, role, volume: 100, ...o }); };
       await audio(path.join(sd, 'voice.wav'), 'Voice', 0, 'voice'); for (const [b, g] of Object.entries(v.sounds || {})) { const i = v.plan.blocks.findIndex(x => x.id === b); if (i >= 0) await audio(path.join(sd, g.file), 'Sounds ' + String(i + 1).padStart(2, '0') + ' ' + v.plan.blocks[i].name, g.start, 'sfx'); } if (v.hasMusic) await audio(path.join(sd, 'music.wav'), 'Music', 0, 'music');
       if (edits.length) await editor('apply_edits', { project_id: pid, label: 'Voice, sounds and music', edits }); const from = job.editor?.layers && job.editor.project !== pid ? job.editor.project : null, made = await editor('_film_layers', { project_id: pid, plan: v.plan, assets: pictures, names, keys, job: job.id, version: v.n, from });
-      job.projectId = pid; job.editor = { project: pid, version: v.n, layers: made.layers, pics }; await write(job); return { project_id: pid, layers: made.layers, tracks: made.tracks, kept_scenes: made.kept_scenes, sounds: Object.keys(v.sounds || {}).length, created: true };
+      // the footage's colour and room noise are checked on the new project. The film has its own look and the voice is already at the rule's level, so no grade, clean-up chain or levelling is added here
+      let checks = null; if (basicChecks && (job.answers?.colour !== false || job.answers?.voice !== false)) checks = await basicChecks(pid, { colour: job.answers?.colour !== false, voice: job.answers?.voice !== false, grade: false, enhance: false, level: false, voiceFile: cutFile }).catch(() => null);
+      job.projectId = pid; job.editor = { project: pid, version: v.n, layers: made.layers, pics }; await write(job); return { project_id: pid, layers: made.layers, tracks: made.tracks, kept_scenes: made.kept_scenes, sounds: Object.keys(v.sounds || {}).length, created: true, checks: checks?.done || [] };
     },
     cancel(id) { if (busy && (!id || busy.id === id)) busy.c.abort(); return true; },
+    async rename(id, name) { const job = await read(id); const n = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (!n) throw Error('Give the film a name.'); job.name = n; await write(job); return true; },
+    async duplicate(id) {
+      if (busy?.id === id || writingW.has(id)) throw Error('Wait until this film is finished, then copy it.');
+      const job = await read(id), nid = 'talk-' + crypto.randomBytes(5).toString('hex'), to = folder(nid); await writing;
+      await fsp.cp(folder(id), to, { recursive: true, errorOnExist: true, force: false, mode: fs.constants.COPYFILE_FICLONE });
+      try { const copy = JSON.parse(JSON.stringify(job).split(id).join(nid)); copy.id = nid; copy.name = String(job.name || 'Film').slice(0, 54) + ' copy'; copy.projectId = null; copy.editor = null; copy.created = new Date().toISOString(); await write(copy); await writing; }
+      catch (e) { cache.delete(nid); await fsp.rm(to, { recursive: true, force: true }); throw e; }
+      return nid;
+    },
     async remove(id) { if (busy?.id === id) throw Error('Stop it first.'); await fsp.rm(folder(id), { recursive: true, force: true }); cache.delete(id); return true; },
     busy: () => busy && { id: busy.id, stage: busy.stage }, folder
   };
 
+  // ---------------------------------------------------------------- 0.19.1: the storyboard's pictures, made by the image tool the person
+  // connected (Generate in Settings), as soon as a storyboard is saved. A character's first picture comes before the pictures that
+  // show that character again, which use it as their reference. A picture that fails stays in picture_errors for a person or an
+  // assistant to make; it is not tried again on its own.
+  const makingP = new Map(), failedP = new Map(), mediaP = new Map();
+  const noWriter = () => { throw Error('Connect an AI or your assistant first.'); };
+  function autoPictures(id, fresh = false) {
+    if (!pictureTool || makingP.has(id)) return; if (fresh) failedP.delete(id); const set = new Set(); makingP.set(id, set); let added = 0;
+    (async () => {
+      const model = await pictureTool.model().catch(e => { log('sim things pictures: ' + e.message); return null; }); if (!model) return;
+      const fails = failedP.get(id) || {}; failedP.set(id, fails);
+      for (let round = 0; round < 2; round++) {
+        const job = await read(id); if (!job.plan || job.answers.pictures === false) return;
+        for (const m of api.missing(job)) if (P.named(m) && !(m.id in fails)) fails[m.id] = 'Named after a person. Rename it to a role first.';
+        const left = api.missing(job).filter(m => !(m.id in fails)), now = round ? left : left.filter(m => !m.like || !left.some(x => x.id === m.like));
+        for (const m of now) set.add(m.id); if (now.length) send(job, { stage: 'image' });
+        const queue = now.slice();
+        await Promise.all(Array.from({ length: 3 }, async () => {
+          while (queue.length) {
+            const m = queue.shift();
+            try {
+              const ref = m.like ? mediaP.get(id + ':' + m.like) : null, aspects = ['set', 'archive'].includes(m.kind) ? ['9:16', '2:3', '3:4'] : ['2:3', '3:4', '1:1', '9:16'];
+              const r = await pictureTool.make({ model, prompt: m.prompt + (ref && model.refs ? ' The same person as in the reference picture: same face, hair and clothes.' : ''), aspects, ref });
+              mediaP.set(id + ':' + m.id, r.media); await api.addImage(id, { image: m.id, file: r.file }); added++;
+            } catch (e) { fails[m.id] = text(e.message, 200); log('sim things picture ' + m.id + ': ' + e.message); }
+            set.delete(m.id); const j = await read(id).catch(() => null); if (j) send(j, { stage: 'image' });
+          }
+        }));
+      }
+    })().catch(e => log('sim things pictures: ' + e.message)).finally(async () => {
+      makingP.delete(id); const job = await read(id).catch(() => null); if (!job) return;
+      // a picture can land while the film is busy: draw the board once more when it is free
+      if (added) { for (let k = 0; k < 120 && busy; k++) await new Promise(r => setTimeout(r, 1000)); if (job.plan && !busy) await guard(id, 'drawing', async (sg, c) => { await draw(job, c); await write(job); }).catch(() => { }); }
+      send(job, { stage: 'image' }); autoFinish(id).catch(() => { });
+    });
+  }
+
   // ---------------------------------------------------------------- what the app's page and an assistant see
-  const page = job => ({ ...job, source: job.source.map(s => ({ name: s.name })), missing: api.missing(job).map(m => m.id), faults: faults(job), boards: (job.boards || []).length, engine: job.plan ? P.compile(job.plan, { url: i => job.images?.[i] ? media(job, 'images', job.images[i].file) : null }) : null, versions: job.versions.map(v => ({ n: v.n, created: v.created, file: v.file, summary: v.summary, seconds: v.seconds, rendered: v.rendered, loudness: v.loudness, cues: v.cues.length, blocks: v.plan.blocks.map(b => ({ id: b.id, name: b.name, t0: b.t0 })) })), stale: !!job.versions.length && JSON.stringify(job.versions.at(-1).plan) !== JSON.stringify(job.plan), busy: busy?.id === job.id ? busy.stage : null });
+  // ---- 0.19.1: a background assistant (src/ai/assistants.cjs) writes the storyboard by itself, so the person copies nothing
+  const writingW = new Map(), writeErr = new Map(), stepW = new Map();
+  const STEP = { get_style_job: 'Reading your film', get_style: 'Reading the style', get_editing_memory: 'Reading your editing memory', save_plan: 'Saving the storyboard', get_style_view: 'Looking at the storyboard', add_style_image: 'Adding a picture', reply_to_note: 'Answering your notes' };
+  // every tool call of the assistant passes through this app's own connector: that is where the live step comes from
+  function step(name, a) { const id = a?.job_id && writingW.has(a.job_id) ? a.job_id : writingW.size === 1 ? [...writingW.keys()][0] : null; if (!id) return; const w = stepW.get(id) || { calls: 0 }; stepW.set(id, { ...w, label: STEP[name] || w.label || 'Working', calls: w.calls + 1, since: w.since || Date.now() }); send(id, { stage: 'writer' }); }
+  const REVISE = job => 'Open the Video Catter style film ' + job.id + ' (' + String(job.name || '').replace(/[^\p{L}\p{N} ._()-]/gu, '').slice(0, 80) + '): read get_style sim-things and get_style_job, apply my open comments with save_plan (send only the blocks that change, as plan.changed_only), answer each comment with reply_to_note, and fix everything the checker found (the notes in get_style_job), above all a picture named after a person and stretches where the person is off screen. Leave every other block exactly as it is.';
+  async function autoWrite(id, manual = false, pick = null, revise = false) {
+    if (!writer || writingW.has(id)) return false;
+    let job = await read(id).catch(() => null);
+    if (!job || !job.cut || job.answers.ai !== 'assistant' || (revise ? !job.plan : !!job.plan)) { if (manual) throw Error('This film does not need a storyboard from an assistant now.'); return false; }
+    if (revise && busy) throw Error('This film is busy. Try again in a moment.');
+    const list = await writer.available().catch(() => []), who = (list.find(x => x.name === pick) || list[0])?.name;
+    if (!who) { if (manual) throw Error('Set up an assistant in Settings > AI and tools first.'); return false; }
+    writingW.set(id, who); writeErr.delete(id); stepW.set(id, { label: 'Starting ' + who, calls: 0, since: Date.now(), revise });
+    if (!revise) job.writing = who; await write(job).catch(() => { }); send(job, { stage: 'writer' });
+    let stopped = false;
+    const before = revise ? JSON.stringify(job.plan) : '';
+    try { await writer.write(id, job.name, who, revise ? REVISE(job) : null, async () => { const j = await read(id).catch(() => null); return revise ? JSON.stringify(j?.plan) !== before : !!j?.plan; }); } catch (e) { stopped = !!e?.stopped; writeErr.set(id, stopped ? 'Stopped.' : String(e?.message || e).slice(0, 300)); }
+    writingW.delete(id); stepW.delete(id); job = await read(id).catch(() => null);
+    if (job) { delete job.writing; if (revise) { if (!writeErr.has(id) && JSON.stringify(job.plan) === before) writeErr.set(id, who + ' changed nothing. Try again, or change the frame yourself.'); }
+      else if (job.plan) { writeErr.delete(id); job.written_by = who; } else if (!writeErr.has(id)) writeErr.set(id, who + ' stopped without saving a storyboard. Try again.');
+      await write(job).catch(() => { }); send(job, { stage: job.plan ? 'plan ready' : 'writer' }); }
+    // one automatic second pass when the assistant left a serious checker note (a real person's name, the person hidden)
+    if (job?.plan && !revise && !stopped && !writeErr.has(id) && P.serious(job.notes_auto)) { for (let k = 0; k < 90 && busy; k++) await new Promise(r => setTimeout(r, 1000)); await autoWrite(id, false, who, true).catch(e => log('sim things second pass: ' + e.message)); writeErr.delete(id); }
+    return true;
+  }
+  /* films whose assistant was cut off by a quit or a crash start again when the app opens */
+  async function resumeWriters() { if (!writer) return; for (const j of await api.list().catch(() => [])) { const job = await read(j.id).catch(() => null); if (job?.writing && !job.plan) autoWrite(j.id, false, job.writing).catch(() => { }); } }
+  /* "Approve storyboards automatically" (Settings): once the assistant's storyboard has its pictures, make the film and
+     put it in the editor. Only for a storyboard an assistant wrote in this run, never one the person is working on. */
+  async function autoFinish(id) {
+    if (!writer?.autoApprove || !(await writer.autoApprove().catch(() => false))) return;
+    const job = await read(id).catch(() => null); if (!job?.plan || !job.written_by || job.plan_approved || job.versions.length || busy) return;
+    try { await api.approve(id, true); await api.render(id); const r = await api.openInEditor(id); send(id, { stage: 'in editor', project_id: r.project_id }); }
+    catch (e) { log('sim things auto: ' + e.message); }
+  }
+  const page = job => ({ ...job, source: job.source.map(s => ({ name: s.name })), missing: api.missing(job).map(m => m.id), faults: faults(job), boards: (job.boards || []).length, engine: job.plan ? P.compile(job.plan, { url: i => job.images?.[i] ? media(job, 'images', job.images[i].file) : null }) : null, versions: job.versions.map(v => ({ n: v.n, created: v.created, file: v.file, summary: v.summary, seconds: v.seconds, rendered: v.rendered, loudness: v.loudness, cues: v.cues.length, blocks: v.plan.blocks.map(b => ({ id: b.id, name: b.name, t0: b.t0 })) })), stale: !!job.versions.length && JSON.stringify(job.versions.at(-1).plan) !== JSON.stringify(job.plan), busy: busy?.id === job.id ? busy.stage : null, making: [...(makingP.get(job.id) || [])], picture_errors: failedP.get(job.id) || {}, pictures_by: makingP.has(job.id) ? 'app' : null, writer: writingW.get(job.id) || null, writer_step: stepW.get(job.id) || null, writer_error: writeErr.get(job.id) || null });
   const media = (job, sub, f) => 'visor://media/styles/' + job.id + '/' + sub + '/' + encodeURIComponent(f);
-  const view = job => ({ job_id: job.id, name: job.name, style: STYLE, state: job.state, plan_approved: job.plan_approved, answers: { ...job.answers, music_file: undefined }, cut: job.cut && { seconds: job.cut.duration, notes: job.cut.notes, details: brief(job) }, plan: job.plan, checker: faults(job), pictures: Object.fromEntries(Object.entries(job.images || {}).map(([k, v]) => [k, { name: v.name, kind: v.kind, width: v.width, height: v.height }])), pictures_to_make: api.missing(job), comments: (job.comments || []).filter(n => n.status === 'open').map(n => ({ note_id: n.id, shot_id: n.block, second: n.time, text: n.text })), versions: job.versions.map(v => ({ version: v.n, seconds: v.seconds, summary: v.summary, loudness: v.loudness })), busy: busy?.id === job.id ? busy.stage : undefined,
-    next: !job.cut ? (job.error ? 'The cut failed: ' + job.error : 'The app is listening to the footage and cutting it. Call get_style_job again in a minute.') : !job.plan ? 'Read get_style, then write the storyboard with save_plan. Times are seconds on this cut.' : faults(job).length && !job.plan_approved ? 'Fix what the checker found with save_plan (changed_only: true), then make the pictures and add each with add_generated_image (image_id).' : api.missing(job).length ? 'Make the pictures in pictures_to_make and add each with add_generated_image, with its id as image_id.' : !job.plan_approved ? 'The person approves the storyboard in Video Catter.' : (job.comments || []).some(n => n.status === 'open') ? 'Apply the comments with save_plan (changed_only: true, with replies), then render_film.' : 'Call render_film.' });
+  const view = job => ({ job_id: job.id, name: job.name, style: STYLE, state: job.state, plan_approved: job.plan_approved, answers: { ...job.answers, music_file: undefined }, cut: job.cut && { seconds: job.cut.duration, notes: job.cut.notes, details: brief(job) }, plan: job.plan, checker: faults(job), pictures: Object.fromEntries(Object.entries(job.images || {}).map(([k, v]) => [k, { name: v.name, kind: v.kind, width: v.width, height: v.height }])), pictures_to_make: api.missing(job), ...(Object.keys(failedP.get(job.id) || {}).length ? { picture_errors: failedP.get(job.id) } : {}), comments: (job.comments || []).filter(n => n.status === 'open').map(n => ({ note_id: n.id, shot_id: n.block, second: n.time, text: n.text })), versions: job.versions.map(v => ({ version: v.n, seconds: v.seconds, summary: v.summary, loudness: v.loudness })), busy: busy?.id === job.id ? busy.stage : undefined,
+    next: !job.cut ? (job.error ? 'The cut failed: ' + job.error : 'The app is listening to the footage and cutting it. Call get_style_job again in a minute.') : !job.plan ? 'Read get_style, then write the storyboard with save_plan. Times are seconds on this cut.' : faults(job).length && !job.plan_approved ? 'Fix what the checker found with save_plan (changed_only: true)' + (makingP.has(job.id) ? '. The app is making the pictures with the person\'s image tool.' : ', then make the pictures and add each with add_generated_image (image_id).') : api.missing(job).length ? (makingP.has(job.id) ? 'The app is making the pictures in pictures_to_make with the person\'s image tool. Call get_style_job again in a minute; make a picture yourself only if it is listed in picture_errors.' : 'Make the pictures in pictures_to_make and add each with add_generated_image, with its id as image_id.') : !job.plan_approved ? 'The person approves the storyboard in Video Catter.' : (job.comments || []).some(n => n.status === 'open') ? 'Apply the comments with save_plan (changed_only: true, with replies), then render_film.' : 'Call render_film.' });
   async function execute(name, a, context = {}) {
     switch (name) {
       case 'get_style': return { data: { id: STYLE, name: NAME, shapes: ['9:16'], lengths: 'the length of the footage', needs: 'Talking-head footage: start_style_job with files.', instructions: await instructions() } };
@@ -225,8 +310,11 @@ function createTalkHost({ known = () => false, dir, BrowserWindow, ffmpeg, sharp
     start: async x => { const files = (Array.isArray(x?.assets) ? x.assets : []).map(a => assetFile(a)); return page(await api.start({ files, answers: x.answers || {}, name: x.name })); },
     prepare: async (id, o) => page(await api.prepare(String(id), { recut: o?.recut === true })), savePlan: async (id, p) => page(await api.savePlan(String(id), p, 'person')), setBlock: async (id, b, c) => page(await api.setBlock(String(id), String(b), c)), undo: async id => page(await api.undo(String(id))), approve: async (id, yes) => page(await api.approve(String(id), yes !== false)),
     comment: async (id, c) => page(await api.comment(String(id), c || {})), uncomment: async (id, n) => page(await api.uncomment(String(id), String(n))), revise: async id => page(await api.revise(String(id))), setAi: async (id, ai) => page(await api.setAi(String(id), ai)), render: async id => { await api.render(String(id)); return page(await read(String(id))); },
-    openInEditor: (id, o) => api.openInEditor(String(id), { fresh: o?.fresh === true }), cancel: id => api.cancel(id ? String(id) : null), remove: id => api.remove(String(id)), busy: () => api.busy()
+    openInEditor: (id, o) => api.openInEditor(String(id), { fresh: o?.fresh === true }), cancel: id => api.cancel(id ? String(id) : null), remove: id => api.remove(String(id)), rename: (id, n) => api.rename(String(id), n), duplicate: id => api.duplicate(String(id)), busy: () => api.busy(),
+    writer: async () => (writer && await writer.available().catch(() => [])) || [],
+    write: async (id, who) => { id = String(id); const job = await read(id), list = writer ? await writer.available().catch(() => []) : []; if (!list.length) throw Error('Set up an assistant in Settings > AI and tools first.'); autoWrite(id, true, typeof who === 'string' ? who : null).catch(() => { }); await new Promise(r => setTimeout(r, 50)); return page(job); },
+    stopWriting: id => !!writer?.stop(String(id))
   };
-  return { ...api, execute, view, page, ipc };
+  return { ...api, execute: (name, a, context) => { step(name, a); return execute(name, a, context); }, view, page, ipc, resumeWriters };
 }
 module.exports = { createTalkHost, STYLE, NAME, unpacked };

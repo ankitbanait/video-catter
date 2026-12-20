@@ -34,12 +34,18 @@ function createPacks({ dir, devDir = null, feed, pins = null, fetch: doFetch = g
   async function loadManifest(force) {
     // the list is read again after 10 minutes, so a new version shows without restarting the app
     if (manifest && !force && Date.now() - manifestAt < 600e3) return manifest;
+    /* 0.19.1: when the list could not be reached, it is not tried again for a minute, so pages do not wait on the network each time */
+    if (failed && !force && Date.now() - failedAt < 60e3) throw failed;
+    try { return await loadNow(); } catch (e) { failed = e; failedAt = Date.now(); throw e; }
+  }
+  let failed = null, failedAt = 0;
+  async function loadNow() {
     if (!feed) throw Error('Styles downloads are not published yet. Ask for a build with a Styles download address.');
     let res; try { res = await doFetch(feed, { headers: { Accept: 'application/json' } }); } catch (e) { throw plain(e, 'The Styles download list could not be reached. Check your internet connection and try again.'); }
     if (!res.ok) throw Error('The Styles download list could not be read (' + res.status + ').');
     const raw = Buffer.from(await res.arrayBuffer());
     if (pins) { const got = crypto.createHash('sha256').update(raw).digest('hex'); if (!pins.includes(got)) { log('styles: download list not trusted (' + got + ')'); throw Error('The Styles download list has changed since this version of Video Catter was made, so it was not used. Update Video Catter to get the new styles.'); } }
-    manifest = checkManifest(JSON.parse(raw.toString('utf8'))); manifestAt = Date.now();
+    manifest = checkManifest(JSON.parse(raw.toString('utf8'))); manifestAt = Date.now(); failed = null;
     return manifest;
   }
 

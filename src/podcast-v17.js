@@ -23,8 +23,10 @@
   }
 
   let pod = null;
-  const fresh = () => ({ step: 'ask', footage: [], extras: [], shape: '9:16', language: 'en', ai: 'local', pace: 'balanced', edit: { pauses: true, retakes: true, punch: true, camera: true }, sfx: true, music: true, mood: 'auto', sel: 0, undo: [], script: '', name: '', frames: [], versions: [], problems: [], replies: [], comments: {}, whole: '', remember: {}, lines: [], words: [], cuts: [], duration: 0, fps: 30, busy: '', error: '' });
-  async function aiReady() { try { const s = await native.aiState(); const sv = (s.services || []).find(x => x.id === s.provider); return sv && sv.saved && sv.model ? (sv.company || sv.name || 'your AI') : null; } catch { return null; } }
+  const fresh = () => ({ step: 'ask', footage: [], extras: [], shape: '9:16', language: 'en', ai: null, pace: 'balanced', edit: { pauses: true, retakes: true, punch: true, camera: true, colour: true, voice: true }, sfx: true, music: true, mood: 'auto', sel: 0, undo: [], script: '', name: '', frames: [], versions: [], problems: [], replies: [], comments: {}, whole: '', remember: {}, lines: [], words: [], cuts: [], duration: 0, fps: 30, busy: '', error: '' });
+  async function aiReady() { try { const s = await native.aiState(); const sv = (s.services || []).find(x => x.id === s.provider); if (sv && sv.saved && sv.model) return sv.company || sv.name || 'your AI'; } catch { }
+    /* 0.19.1: no key: the background assistant chosen in Settings > AI and tools writes the storyboard */
+    try { const st = await native.assistants?.('state'), a = st?.agents.find(x => x.state === 'ready' && x.chat && x.id === st.agent) || st?.agents.find(x => x.state === 'ready' && x.chat); return a ? a.name : null; } catch { return null; } }
   const lessons = async () => { try { return await native.styles('lessons', STYLE); } catch { return []; } };
 
   function radio(name, list, value) { return '<div class="j-seg" role="radiogroup">' + list.map(([v, l]) => '<label><input type="radio" name="' + name + '" value="' + esc(v) + '"' + (v === value ? ' checked' : '') + '><span>' + esc(l) + '</span></label>').join('') + '</div>'; }
@@ -49,11 +51,14 @@
       + row('ratio', 'Shape', pod.shape === '9:16' ? '9:16 Reel' : '16:9 Wide') + row('gauge', 'Pace', PACE[pod.pace])
       + row('scissors', 'Edits', edits.join(', ') || 'None') + row('audio-lines', 'Sound', [pod.sfx && 'Effects', pod.music && 'Music'].filter(Boolean).join(' and ') || 'Voice only') + '</ul>'
       + '<p class="j-error" id="p17-err" role="alert"' + (pod.error ? '' : ' hidden') + '>' + esc(pod.error) + '</p>'
-      + '<button class="v-button primary j17-go" type="submit"' + (pod.footage.length ? '' : ' disabled') + '>' + ic('layout-panel-top') + ' Make the storyboard</button><button type="button" class="v-button quiet" data-p="back">Cancel</button>';
+      + '<button class="v-button primary j17-go" type="submit"' + (pod.footage.length && pod.ai ? '' : ' disabled') + '>' + ic('layout-panel-top') + ' Make the storyboard</button><button type="button" class="v-button quiet" data-p="back">Cancel</button>';
   }
   async function ask(focus) {
     const ai = await aiReady();
-    q('#v-content').innerHTML = '<div class="j-back"><button class="v-button quiet" data-p="back">' + ic('arrow-left') + ' Edit style</button></div>' + window.nativeShell.header(STYLE_NAME, '')
+    // 0.19.1: Styles need an AI; your AI writes the storyboard
+    pod.ai = ai ? 'api' : null; pod.aiName = ai || null;
+    q('#v-content').innerHTML = '<div class="j-back"><button class="v-button quiet" data-p="back">' + ic('arrow-left') + ' Edit styles</button></div>' + window.nativeShell.header(STYLE_NAME, '')
+      + (ai ? '' : '<div class="j-panel s25-need" role="alert"><p class="j-error">Styles need an AI. Connect your AI.</p><button type="button" class="v-button primary" data-p="settings">' + ic('plug') + ' Connect an AI</button></div>')
       + '<form class="j-form j17-ask p19-ask" id="p17-ask"><div class="j17-main">'
       + '<section class="j17-group"><h3><b>1</b> Footage</h3>'
       + (pod.footage.length ? '<ul class="p19-clips">' + pod.footage.map(footTile).join('') + '<li><button type="button" class="p19-add" data-p="addfoot">' + ic('plus') + '<span>Add another clip</span></button></li></ul>' + (pod.footage.length > 1 ? '<small class="v-muted">Clips play in this order</small>' : '')
@@ -63,10 +68,11 @@
       + '<div class="j-field"><span>Shape</span>' + seg19('p-shape', [['9:16', '9:16 Reel', '<i class="p19-glyph tall"></i>'], ['16:9', '16:9 Wide', '<i class="p19-glyph wide"></i>']], pod.shape) + '</div>'
       + '<div class="j-field"><span>Language spoken</span>' + seg19('p-lang', [['en', 'English'], ['hi', 'Hindi']], pod.language) + '</div>'
       + '<div class="j-field"><span>Pace</span>' + seg19('p-pace', [['calm', 'Calm'], ['balanced', 'Balanced'], ['punchy', 'Punchy']], pod.pace) + '</div>'
-      + '<div class="j-field"><span class="p19-lab">Storyboard written by' + (ai ? '' : '<button type="button" class="j-link" data-p="settings">Connect an AI</button>') + '</span>' + seg19('p-ai', [['local', 'Style rules'], ['api', ai ? 'My AI (' + ai + ')' : 'My AI']], ai ? pod.ai : 'local', ai ? '' : 'api') + '</div></div></section>'
+      + '</div></section>'
       + '<section class="j17-group"><h3><b>3</b> Edit for me</h3><div class="p19-sws">'
       + tick('p18-pauses', pod.edit.pauses, 'scissors', 'Trim long pauses') + tick('p18-retakes', pod.edit.retakes, 'rotate-ccw', 'Remove retakes')
       + tick('p18-punch', pod.edit.punch, 'zoom-in', 'Cut to a closer shot') + tick('p18-camera', pod.edit.camera, 'video', 'Camera moves')
+      + tick('p18-colour', pod.edit.colour !== false, 'palette', 'Correct the colour') + tick('p18-voice', pod.edit.voice !== false, 'mic', 'Clean the voice')
       + tick('p18-sfx', pod.sfx, 'audio-lines', 'Sound effects') + tick('p18-music', pod.music, 'music', 'Music under the voice') + '</div>'
       + '<label class="j-field p18-mood p19-mood"' + (pod.music ? '' : ' hidden') + '><span>Music mood</span><select class="v-select" id="p18-mood">' + MOODS.map(([v, l]) => '<option value="' + v + '"' + (pod.mood === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></section>'
       + '<section class="j17-group"><h3><b>4</b> Script and name <em class="v-muted">optional</em></h3><label class="j-field"><span>What is said, word for word</span><textarea class="v-input" id="p17-script" rows="4" maxlength="12000" placeholder="Fixes names and numbers the transcript mishears">' + esc(pod.script) + '</textarea></label>'
@@ -81,8 +87,7 @@
     f.onchange = e => {
       const shape = pod.shape;
       pod.language = f.querySelector('[name=p-lang]:checked')?.value || 'en'; pod.shape = f.querySelector('[name=p-shape]:checked')?.value || '9:16'; pod.pace = f.querySelector('[name=p-pace]:checked')?.value || 'balanced';
-      pod.ai = f.querySelector('[name=p-ai]:checked')?.value || 'local'; if (pod.ai === 'api' && !ai) pod.ai = 'local';
-      pod.edit = { pauses: q('#p18-pauses').checked, retakes: q('#p18-retakes').checked, punch: q('#p18-punch').checked, camera: q('#p18-camera').checked };
+      pod.edit = { pauses: q('#p18-pauses').checked, retakes: q('#p18-retakes').checked, punch: q('#p18-punch').checked, camera: q('#p18-camera').checked, colour: q('#p18-colour').checked, voice: q('#p18-voice').checked };
       pod.sfx = q('#p18-sfx').checked; pod.music = q('#p18-music').checked; pod.mood = q('#p18-mood').value;
       const r = e?.target?.dataset?.roleId; if (r) { const x = pod.extras.find(y => y.id === r); if (x) x.role = e.target.value; }
       if (e && shape !== pod.shape) { ask('p-shape'); return; }
@@ -90,11 +95,11 @@
       if (e) { q('#p19-side').innerHTML = sideHtml(); icons(); }
     };
     f.oninput = () => { pod.script = q('#p17-script').value; pod.name = q('#p17-name').value; };
-    f.onsubmit = e => { e.preventDefault(); f.onchange(); f.oninput(); analyse(); };
+    f.onsubmit = e => { e.preventDefault(); if (!pod.ai) return; f.onchange(); f.oninput(); analyse(); };
   }
 
   // ---------- 2. analysis ----------
-  function working(text) { q('#v-content').innerHTML = '<div class="j-back"><button class="v-button quiet" data-p="back">' + ic('arrow-left') + ' Edit style</button></div>' + window.nativeShell.header(pod.name || STYLE_NAME, '') + '<div class="j-panel"><h3>' + ic('loader') + ' ' + esc(text) + '</h3><p class="v-muted">This can take a minute per few minutes of footage.</p><button type="button" class="v-button quiet" data-p="stop">Stop</button></div>'; icons(); }
+  function working(text) { q('#v-content').innerHTML = '<div class="j-back"><button class="v-button quiet" data-p="back">' + ic('arrow-left') + ' Edit styles</button></div>' + window.nativeShell.header(pod.name || STYLE_NAME, '') + '<div class="j-panel"><h3>' + ic('loader') + ' ' + esc(text) + '</h3><p class="v-muted">This can take a minute per few minutes of footage.</p><button type="button" class="v-button quiet" data-p="stop">Stop</button></div>'; icons(); }
   async function analyse() {
     pod.error = ''; pod.cancel = false;
     try {
@@ -117,7 +122,7 @@
   async function plan(notes) {
     const inp = await input(); let frames, replies = [];
     if (pod.ai === 'api') {
-      working(notes ? 'Your AI is changing the storyboard' : 'Your AI is writing the storyboard');
+      const who = pod.aiName && !/^your AI$/i.test(pod.aiName) ? pod.aiName : 'Your AI'; working(who + (notes ? ' is changing the storyboard' : ' is writing the storyboard') + (/Antigravity|OpenCode|Codex/.test(who) ? '. This can take a few minutes.' : ''));
       const pr = P().prompt(inp);
       const user = notes ? pr.user + '\n\nCurrent storyboard (keep every frame the notes do not mention exactly as it is, same id):\n' + JSON.stringify(pod.frames) + '\n\nReview notes:\n' + notes + '\n\nIn replies, answer each note in one sentence.' : pr.user;
       const r = await native.podcastAi({ system: pr.system, user });
@@ -195,7 +200,7 @@
   async function board() {
     const ai = await aiReady(), v = pod.versions.length + 1, f = cur(), wide = pod.shape === '16:9';
     stopPlay();
-    q('#v-content').innerHTML = '<div class="p18-top"><button class="v-button quiet" data-p="back">' + ic('arrow-left') + ' Edit style</button><div class="p18-title"><h2>' + esc(pod.name || STYLE_NAME) + ' <span class="j-badge">Storyboard v' + v + '</span></h2><small>' + fmt(pod.duration) + ' · ' + pod.shape + ' · ' + (pod.language === 'hi' ? 'Hindi' : 'English') + ' · ' + pod.frames.length + ' frames</small></div>'
+    q('#v-content').innerHTML = '<div class="p18-top"><button class="v-button quiet" data-p="back">' + ic('arrow-left') + ' Edit styles</button><div class="p18-title"><h2>' + esc(pod.name || STYLE_NAME) + ' <span class="j-badge">Storyboard v' + v + '</span></h2><small>' + fmt(pod.duration) + ' · ' + pod.shape + ' · ' + (pod.language === 'hi' ? 'Hindi' : 'English') + ' · ' + pod.frames.length + ' frames</small></div>'
       + (pod.versions.length ? '<button type="button" class="v-button quiet" data-p="undo">' + ic('history') + ' Back to v' + (v - 1) + '</button>' : '')
       + '<button type="button" class="v-button" data-p="redo">' + ic('refresh-cw') + (ai && pod.ai === 'api' ? ' Redo with my notes' : ' Redo with the rules') + '</button><button type="button" class="v-button primary" data-p="create">' + ic('clapperboard') + ' Build the draft</button></div>'
       + (pod.replies.length ? '<div class="j17-replies"><h4>' + ic('message-square') + ' What changed</h4><ul>' + pod.replies.map(r => '<li>' + esc(r) + '</li>').join('') + '</ul></div>' : '')
@@ -366,6 +371,9 @@
       const d = cmd.create_draft({ name: name.slice(0, 80), assets: pod.footage, canvas: pod.shape, style: STYLE_NAME });
       const id = d.project_id;
       if (pod.extras.length) cmd.import_media({ project_id: id, assets: pod.extras, add_to_timeline: false });
+      // colour and voice first, on the footage as it came: every later cut keeps what is set here
+      let checks = null; const wantColour = pod.edit.colour !== false, wantVoice = pod.edit.voice !== false;
+      if ((wantColour || wantVoice) && typeof native.basicChecks === 'function') { working('Checking colour and sound'); checks = await native.basicChecks(id, { colour: wantColour, voice: wantVoice }).catch(() => null); }
       let built = null;
       await C().edit(id, STYLE_NAME, s => {
         s.transcript = pod.lines.map(l => l.src || l);
@@ -408,7 +416,7 @@
           for (const a of st.audioClips || []) if (a.start > next.start - .8 && a.start < next.start + .3) { a.start = +(a.start + need).toFixed(3); if (a.end != null) a.end = +(a.end + need).toFixed(3); }
           next.start = +(next.start + need).toFixed(3); });
         els.forEach((e, i) => { const want = /e-(chart|check|phone|three|stat)/.test(e.templateId) ? 2.6 : 2, next = els[i + 1], room = Math.min(total, next ? next.start - .1 : total) - e.start, len = e.end - e.start; if (len < want && room > len) e.end = +(e.start + Math.min(want, room)).toFixed(3); }); }); } catch { }
-      sum.push(['volume-2', 'Voice levelled to -16 LUFS']);
+      if (checks?.done?.length) sum.push(...checks.done); else sum.push(['volume-2', 'Voice levelled to -16 LUFS']);
       pod.step = 'done'; pod.projectId = id;
       await window.nativeShell.workspace.open(id);
       document.querySelector('.v-nav [data-route=editor]')?.click();

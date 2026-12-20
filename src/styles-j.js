@@ -11,22 +11,31 @@
   const ic = n => '<i data-lucide="' + n + '" aria-hidden="true"></i>';
   const icons = () => window.nativeShell?.icons?.();
   const plain = e => String(e?.message || e || '').replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
-  const call = (m, ...a) => window.native.styles(m, ...a);
+  /* the export window loads this file too and has no bridge: a call there fails as a promise, never as a thrown error at load */
+  const call = (m, ...a) => window.native?.styles ? window.native.styles(m, ...a) : Promise.reject(Error('Not available here.'));
   const status = t => { const el = q('#v-status'); if (el) el.textContent = t; };
   const clock = s => { s = Math.max(0, +s || 0); return Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0'); };
   const mb = b => b < 1e6 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1e6).toFixed(1) + ' MB';
   const media = (job, file) => 'visor://media/styles/' + encodeURIComponent(job.id) + '/' + String(file).split(/[\\/]/).slice(-2).map(encodeURIComponent).join('/');
-  const TABS = ['Animated', 'Talking head'];
+  const TABS = ['Animated reels', 'Motion graphics', 'Talking head'];
+  /* 0.20: a style by id: a downloaded pack, or one of the animated reels that ship with the app */
+  const styleById = id => (cat?.styles || []).find(x => x.id === id) || (cat?.reels || []).find(x => x.id === id) || null;
   // What the gallery shows before anything is downloaded. The preview loops ship with the app.
-  const CATALOG = [{ id: 'podcast-edit', tab: 'Talking head', builtin: true, name: 'Podcast style edit', summary: 'Your talking-head footage cut into a warm editorial podcast edit: stitched paper cards on the spoken word, big numbers, name reveals, push-ins on claims and a card over every jump cut.', goodFor: ['Interviews', 'Finance and business', 'Explainers to camera'], notFor: ['Animation', 'Music videos'], lengths: '30 s to 10 min', uses: 'English or Hindi. AI optional: it writes the storyboard from your footage' }, { id: 'sim-things', tab: 'Talking head', builtin: true, name: 'Sim Things', summary: 'Your talking-head footage cut clean, then turned into a paper-collage reel: illustrated cut-out scenes and pastel plates on the spoken word, big editorial type, a moving camera, sound effects and music.', goodFor: ['Reels and shorts', 'Explainers to camera', 'Stories with jokes'], notFor: ['Landscape video', 'Long interviews'], lengths: '20 s to 2 min', uses: 'Vertical 9:16. An AI writes the storyboard; pictures from you or a generator' }, { id: 'paper-collage', tab: 'Animated', name: 'Paper collage', preview: 'styles/previews/paper-collage.mp4', summary: 'An explainer made of paper: cut-out pictures with sticker edges, words cut from magazines letter by letter, torn paper and flat paper shapes, in stop motion.', goodFor: ['Explainers', 'History and science', 'Reels and shorts'], notFor: ['Product demos', 'Talking head'], lengths: '20 s to 2 min', uses: 'AI optional: an assistant or API key can write the plan and add pictures' }];
+  const CATALOG = [{ id: 'podcast-edit', short: 'Paper cards, big numbers and push-ins on what you say.', tab: 'Talking head', builtin: true, name: 'Podcast style edit', summary: 'Your talking-head footage cut into a warm editorial podcast edit: stitched paper cards on the spoken word, big numbers, name reveals, push-ins on claims and a card over every jump cut.', goodFor: ['Interviews', 'Finance and business', 'Explainers to camera'], notFor: ['Animation', 'Music videos'], lengths: '30 s to 10 min', uses: 'English or Hindi. Needs your AI: it writes the storyboard from your footage' }, { id: 'sim-things', short: 'Your footage cut clean, with paper-collage scenes on what you say.', tab: 'Talking head', builtin: true, name: 'Sim Things', summary: 'Your talking-head footage cut clean, then turned into a paper-collage reel: illustrated cut-out scenes and pastel plates on the spoken word, big editorial type, a moving camera, sound effects and music.', goodFor: ['Reels and shorts', 'Explainers to camera', 'Stories with jokes'], notFor: ['Landscape video', 'Long interviews'], lengths: '20 s to 2 min', uses: 'Vertical 9:16. Needs your AI or your assistant; pictures from your image tool' }, { id: 'paper-collage', short: 'An explainer made of paper cut-outs, in stop motion.', tab: 'Animated', name: 'Paper collage', preview: 'styles/previews/paper-collage.mp4', summary: 'An explainer made of paper: cut-out pictures with sticker edges, words cut from magazines letter by letter, torn paper and flat paper shapes, in stop motion.', goodFor: ['Explainers', 'History and science', 'Reels and shorts'], notFor: ['Product demos', 'Talking head'], lengths: '20 s to 2 min', uses: 'Needs your AI or your assistant: it writes the plan and adds pictures' }];
   const STATE = { cutting: ['Cutting the footage', 'run'], planning: ['Writing the plan', 'run'], 'plan ready': ['Plan ready to check', 'wait'], 'plan approved': ['Ready to render', 'ok'], rendering: ['Rendering', 'run'], review: ['In review', 'wait'], approved: ['Approved', 'ok'], questions: ['Questions', 'wait'] };
   const STEPS = [['Storyboard', ['planning', 'plan ready']], ['Build', ['plan approved', 'rendering']], ['In the editor', ['review', 'approved']]];
 
-  let view = { screen: 'gallery', tab: 'Animated', jobId: null, editPlan: false, compare: null }, cat = null, job = null, jobs = [], dl = null, prog = {}, err = null, refreshTimer = null;
+  let elVoices = null;
+  let view = { screen: 'gallery', tab: 'Animated reels', films: false, rf: { q: '', group: '', topic: '' }, jobId: null, editPlan: false, compare: null }, cat = null, job = null, jobs = [], dl = null, prog = {}, err = null, refreshTimer = null;
 
   // ---------------------------------------------------------------- gallery
   const allJobs = async () => [...await call('talk', 'list').catch(() => []), ...await call('jobs')].sort((a, b) => String(b.updated || b.created || '').localeCompare(String(a.updated || a.created || '')));
-  async function load() { loadLessons().catch(() => { }); try { [cat, jobs] = await Promise.all([call('catalog'), allJobs()]); err = null; await loadLessons(); } catch (e) { err = plain(e); cat = cat || { available: [], installed: {}, styles: [] }; } }
+  let loaded = false;
+  async function load() { loadLessons().catch(() => { }); try { [cat, jobs] = await Promise.all([call('catalog'), allJobs()]); err = null; loaded = true; await loadLessons(); } catch (e) { err = plain(e); cat = cat || { available: [], installed: {}, styles: [] }; } }
+  /* 0.19.1: the film list is in the order films were last opened (a film never opened counts from when it was made) */
+  const OPENED = 'vc-films-opened-v19', openedAt = () => { try { return JSON.parse(localStorage.getItem(OPENED) || '{}') || {}; } catch { return {}; } };
+  function markOpened(id) { try { const m = openedAt(); m[id] = Date.now(); const keep = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 300); localStorage.setItem(OPENED, JSON.stringify(Object.fromEntries(keep))); } catch { } }
+  function recentFirst(list) { const m = openedAt(), at = j => Math.max(+m[j.id] || 0, Date.parse(j.updated || j.created || '') || 0); return list.map((j, i) => [j, at(j), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]); }
   function cardFor(c) {
     const a = (cat?.available || []).find(x => x.id === c.id), inst = cat?.installed?.[c.id], busy = dl && dl.id === c.id;
     const size = a ? mb(a.size) : '';
@@ -34,13 +43,12 @@
     if (c.builtin) action = '<button class="v-button primary" data-j="make-builtin" data-id="' + c.id + '">' + ic('wand-sparkles') + ' Make a video</button>' + lessonsBox(c.id);
     else if (busy) action = '<div class="j-dl"><div class="j-bar"><i style="width:' + Math.round(100 * dl.done / Math.max(1, dl.total)) + '%"></i></div><span>' + mb(dl.done) + ' of ' + mb(dl.total) + '</span><button class="v-button" data-j="cancel-dl">Stop</button></div>';
     else if (inst) action = '<button class="v-button primary" data-j="make" data-id="' + c.id + '">' + ic('wand-sparkles') + ' Make a film</button>' + (a?.update ? '<button class="v-button" data-j="install" data-id="' + c.id + '">Update to ' + esc(a.version) + '</button>' : '') + lessonsBox(c.id);
-    else if (a) action = '<p class="j-note">Needs a one-time download · ' + size + ' · stays on this computer</p><button class="v-button primary" data-j="install" data-id="' + c.id + '">' + ic('download') + ' Download</button>';
-    else action = '<p class="j-note">' + esc(cat?.error || 'Not available to download yet.') + '</p>';
-    return '<article class="j-card" data-style="' + c.id + '">' + (c.preview ? '<div class="j-loop"><video src="' + c.preview + '" muted loop playsinline preload="metadata" aria-label="' + esc(c.name) + ' preview"></video><span class="j-loophint">' + ic('play') + ' Hover to play</span></div>' : posterFor(c.id))
-      + '<div class="j-cardbody"><h3>' + esc(c.name) + (inst ? ' <span class="j-badge ok">Downloaded</span>' : '') + '</h3><p class="v-muted">' + esc(c.summary) + '</p>'
-      + '<div class="j-chips"><span class="j-chiplabel">Good for</span>' + c.goodFor.map(x => '<span class="j-chip">' + esc(x) + '</span>').join('') + '</div>'
-      + '<div class="j-chips"><span class="j-chiplabel">Not for</span>' + c.notFor.map(x => '<span class="j-chip no">' + esc(x) + '</span>').join('') + '</div>'
-      + '<p class="j-meta">' + ic('timer') + ' ' + esc(c.lengths) + ' · ' + ic('sparkles') + ' ' + esc(c.uses) + '</p><div class="v-row j-actions">' + action + '</div></div></article>';
+    else if (a) action = '<p class="j-note">One-time download · ' + size + '</p><button class="v-button primary" data-j="install" data-id="' + c.id + '">' + ic('download') + ' Download</button>';
+    else action = cat ? '<p class="j-note">' + esc(cat.error || 'Not available to download yet.') + '</p>' : '';
+    return '<article class="j-card" data-style="' + c.id + '">' + (c.preview ? '<div class="j-loop"><video src="' + c.preview + '" muted loop playsinline preload="metadata" aria-label="' + esc(c.name) + ' preview"></video><span class="j-loophint" aria-hidden="true">' + ic('play') + '</span></div>' : posterFor(c.id))
+      + '<div class="j-cardbody"><h3>' + esc(c.name) + (inst ? ' <span class="j-badge ok">Downloaded</span>' : '') + '</h3><p class="v-muted">' + esc(c.short || c.summary) + '</p>'
+      + '<div class="j-chips">' + c.goodFor.map(x => '<span class="j-chip">' + esc(x) + '</span>').join('') + '</div>'
+      + '<p class="j-meta">' + ic('timer') + ' ' + esc(c.lengths) + '</p><div class="v-row j-actions">' + action + '</div></div></article>';
   }
   // 0.17: a drawn poster for styles that ship without a preview loop (the podcast edit uses only your footage)
   function posterFor(id) {
@@ -55,15 +63,60 @@
     return '<details class="j17-lessons" data-style="' + id + '"><summary>' + ic('lightbulb') + ' Lessons ' + (l.length ? '<span class="j-badge">' + l.length + '</span>' : '') + '</summary>' + (l.length ? '<ul>' + l.map((x, i) => '<li><span>' + esc(x) + '</span><button type="button" class="v-button quiet" data-j="dellesson" data-id="' + id + '" data-i="' + i + '" aria-label="Forget this lesson">' + ic('x') + '</button></li>').join('') + '</ul>' : '<p class="v-muted">Nothing yet. Corrections you choose to remember on a storyboard are listed here and used for every later storyboard in this style.</p>') + '<div class="v-row"><input class="v-input" maxlength="200" placeholder="Add a rule, for example: numbers always get their own card" aria-label="New lesson"><button type="button" class="v-button" data-j="addlesson" data-id="' + id + '">Add</button></div></details>';
   }
   async function loadLessons() { await Promise.all(CATALOG.map(async c => { try { lessonsCache[c.id] = await call('lessons', c.id); } catch { lessonsCache[c.id] = []; } })); }
+  /* 0.20: Animated reels: 163 styles, found by group, topic or search. A card plays its preview on hover; until a
+     preview is rendered the card is drawn in the style's own colours. */
+  const GROUPS = { 'Animated reels': ['Ads and promos', 'Faceless explainers', 'Mixed media', 'Culture and craft'], 'Motion graphics': ['Opener', 'Promo', 'Explainer', 'Kinetic typography', 'Product demo'] };
+  const reelsHere = () => (cat?.reels || []).filter(r => r.category === view.tab);
+  function reelsShown() {
+    const f = view.rf, words = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return reelsHere().filter(r => (!f.group || r.group === f.group) && (!f.topic || (r.topics || []).includes(f.topic)) && (!words.length || words.every(w => (r.name + ' ' + r.summary + ' ' + r.genre + ' ' + (r.topics || []).join(' ') + ' ' + r.group).toLowerCase().includes(w))));
+  }
+  function reelCard(r) {
+    const c = r.colours || [], bg = c[0] || '#20222B', a = c[2] || c[1] || '#F3EFE4', b2 = c[1] || '#3A3D4A', d = c[3] || a, id = esc(r.id), n = esc(r.name);
+    const thumb = r.preview ? '<video src="' + esc(r.preview) + '" muted loop playsinline preload="none"' + (r.thumb ? ' poster="' + esc(r.thumb) + '"' : '') + '></video>'
+      : r.thumb ? '<img src="' + esc(r.thumb) + '" alt="" loading="lazy" draggable="false">'
+      : '<span class="r20-poster' + (r.category === 'Motion graphics' ? ' wide' : '') + '" style="--a:' + bg + ';--b:' + b2 + ';--c:' + a + ';--d:' + d + '"><i></i><i></i><i></i><b>' + n + '</b></span>';
+    return '<article class="r20-card' + (r.category === 'Motion graphics' ? ' wide' : '') + '" data-style="' + id + '"><button type="button" class="r20-thumb" data-j="make" data-id="' + id + '" aria-label="Make a film in ' + n + '">' + thumb + '<span class="r20-go">' + ic('wand-sparkles') + ' Make a film</span></button>'
+      + '<div class="r20-body"><h3 title="' + n + '">' + n + '</h3><p title="' + esc(r.summary) + '">' + esc(r.summary) + '</p><div class="r20-tags"><span class="j-chip">' + esc(r.group) + '</span>' + (r.topics || []).slice(0, 1).map(t => '<span class="j-chip">' + esc(t) + '</span>').join('') + '</div></div></article>';
+  }
+  function reelsFill() {
+    const grid = q('#r20-grid'); if (!grid) return; const list = reelsShown();
+    grid.innerHTML = list.length ? list.map(reelCard).join('') : '<p class="v-muted r20-none">No style matches. Try another word or clear the filters.</p>';
+    const n = q('#r20-count'); if (n) n.textContent = list.length + ' style' + (list.length === 1 ? '' : 's');
+    icons(); qa('.r20-card video').forEach(v => { const card = v.closest('.r20-card'); card.onmouseenter = card.onfocusin = () => v.play().catch(() => { }); card.onmouseleave = card.onfocusout = () => { v.pause(); }; });
+  }
+  function reelsBlock() {
+    const all = reelsHere(), f = view.rf, topics = [...new Set(all.flatMap(r => r.topics || []))].sort();
+    const chip = (kind, v, label, n) => '<button type="button" class="r20-chip' + ((f[kind] || '') === v ? ' on' : '') + '" data-j="reel-filter" data-kind="' + kind + '" data-v="' + esc(v) + '" aria-pressed="' + ((f[kind] || '') === v) + '">' + esc(label) + (n != null ? ' <em>' + n + '</em>' : '') + '</button>';
+    if (!all.length) return loaded ? '<div class="v-empty j-empty vc-empty small"><img src="icon.svg" alt="" draggable="false"><h3>No styles here yet</h3></div>' : '';
+    setTimeout(reelsFill, 0);
+    return '<div class="r20-bar"><label class="r20-find">' + ic('search') + '<input id="r20-q" type="search" placeholder="Search styles" aria-label="Search styles" autocomplete="off" value="' + esc(f.q) + '"></label><span class="v-muted" id="r20-count"></span></div>'
+      + '<div class="r20-chips" role="group" aria-label="Kind of video">' + chip('group', '', 'All', all.length) + (GROUPS[view.tab] || []).map(g => chip('group', g, g, all.filter(r => r.group === g).length)).join('') + '</div>'
+      + '<div class="r20-chips sub" role="group" aria-label="Topic">' + chip('topic', '', 'Any topic') + topics.map(t => chip('topic', t, t)).join('') + '</div>'
+      + '<div class="r20-grid' + (view.tab === 'Motion graphics' ? ' wide' : '') + '" id="r20-grid"></div>';
+  }
   function gallery() {
     const box = q('#v-content'); if (!box) return;
     const list = CATALOG.filter(c => c.tab === view.tab);
-    box.innerHTML = window.nativeShell.header('Edit style', 'Give your footage or topic, check the storyboard, then the video opens in the editor as a new project.')
-      + '<div class="v20-tabs j-tabs" role="tablist" aria-label="Style groups">' + TABS.map(t => '<button type="button" role="tab" data-j="tab" data-tab="' + esc(t) + '" class="' + (t === view.tab ? 'active' : '') + '" aria-selected="' + (t === view.tab) + '">' + esc(t) + '</button>').join('') + '</div>'
+    /* 0.19.1: styles on the left, your films in a panel on the right (rename, copy, delete), so nothing is below the fold */
+    const STYLE_NAME = { 'paper-collage': 'Paper collage', 'sim-things': 'Sim Things', 'podcast-edit': 'Podcast style edit' }; for (const r of cat?.reels || []) STYLE_NAME[r.id] = r.name;
+    const film = j => { const [label, kind] = STATE[j.state] || [j.state, 'wait'], id = esc(j.id), n = esc(j.name);
+      if (view.renaming === j.id) return '<li class="j-film renaming"><input class="v-input" id="j-newname" maxlength="80" value="' + n + '" aria-label="Film name"><button type="button" class="v-button primary" data-j="film-save" data-id="' + id + '">Save</button><button type="button" class="v-button quiet" data-j="film-cancel">Cancel</button></li>';
+      return '<li class="j-film"><button type="button" class="j-filmopen" data-j="open" data-id="' + id + '"><strong title="' + n + '">' + n + '</strong><span class="j-badge ' + kind + '">' + esc(label) + '</span><span class="v-muted">' + esc(STYLE_NAME[j.style] || 'Style') + (j.versions ? ' · v' + j.versions : '') + (j.open_notes ? ' · ' + j.open_notes + ' open note' + (j.open_notes > 1 ? 's' : '') : '') + '</span></button>'
+        + '<span class="j-filmacts"><button type="button" class="v-button quiet" data-j="film-rename" data-id="' + id + '" title="Rename" aria-label="Rename ' + n + '">' + ic('pencil') + '</button><button type="button" class="v-button quiet" data-j="film-copy" data-id="' + id + '" title="Make a copy" aria-label="Make a copy of ' + n + '"' + (view.copying ? ' disabled' : '') + '>' + ic(view.copying === j.id ? 'loader' : 'copy') + '</button><button type="button" class="v-button quiet" data-j="film-delete" data-id="' + id + '" title="Delete" aria-label="Delete ' + n + '">' + ic('trash-2') + '</button></span></li>'; };
+    const at = q('.j-films ul')?.scrollTop || 0;
+    /* 0.20: three groups of styles; the films list opens from a button, so the styles have the whole width */
+    const filmsOn = !!view.films, reelsTab = view.tab !== 'Talking head';
+    box.innerHTML = window.nativeShell.header('Edit styles', 'Pick a style, check the storyboard, then the video opens in the editor.')
+      + '<div class="j-two' + (filmsOn ? '' : ' nofilms') + '"><div class="j-main"><div class="r20-top"><div class="v20-tabs j-tabs" role="tablist" aria-label="Style groups">' + TABS.map(t => '<button type="button" role="tab" data-j="tab" data-tab="' + esc(t) + '" class="' + (t === view.tab ? 'active' : '') + '" aria-selected="' + (t === view.tab) + '">' + esc(t) + '</button>').join('') + '</div>'
+      + '<button type="button" class="v-button r20-filmsbtn' + (filmsOn ? ' on' : '') + '" data-j="films-toggle" aria-expanded="' + filmsOn + '" aria-controls="j-films">' + ic('film') + ' Your films' + (jobs.length ? ' <span class="j-badge">' + jobs.length + '</span>' : '') + '</button></div>'
       + (err ? '<p class="j-error" role="alert">' + esc(err) + '</p>' : '')
-      + (list.length ? '<div class="j-gallery">' + list.map(cardFor).join('') + '</div>' : '<div class="v-empty j-empty vc-empty small"><img src="icon.svg" alt="" draggable="false"><h3>No styles here yet</h3><p>' + 'More styles are coming.' + '</p></div>')
-      + '<div class="v-sectionhead"><h2>Your style films</h2></div>'
-      + (jobs.length ? '<div class="j-jobs">' + jobs.map(j => { const [label, kind] = STATE[j.state] || [j.state, 'wait']; return '<button class="j-job" data-j="open" data-id="' + j.id + '"><strong>' + esc(j.name) + '</strong><span class="j-badge ' + kind + '">' + esc(label) + '</span><span class="v-muted">' + esc(j.shape) + ' · ' + (j.versions ? 'v' + j.versions : 'no version yet') + (j.open_notes ? ' · ' + j.open_notes + ' open note' + (j.open_notes > 1 ? 's' : '') : '') + '</span></button>'; }).join('') + '</div>' : (globalThis.catEmptyVC ? globalThis.catEmptyVC('No films yet', 'Films you make in a style appear here.', '', true) : '<div class="v-empty">Films you make in a style appear here.</div>'));
+      + (reelsTab ? reelsBlock() : list.length ? '<div class="j-gallery">' + list.map(cardFor).join('') + '</div>' : '<div class="v-empty j-empty vc-empty small"><img src="icon.svg" alt="" draggable="false"><h3>No styles here yet</h3><p>' + 'More styles are coming.' + '</p></div>') + '</div>'
+      + (filmsOn ? '<aside class="j-films" id="j-films" aria-label="Your style films"><div class="j-filmshead"><h2>Your films</h2>' + (jobs.length ? '<span class="j-badge">' + jobs.length + '</span>' : '') + '<button type="button" class="v-button quiet r20-filmsx" data-j="films-toggle" aria-label="Close your films">' + ic('x') + '</button></div>'
+      + (jobs.length ? '<ul>' + recentFirst(jobs).map(film).join('') + '</ul>' : loaded ? '<p class="v-muted">Films you make in a style appear here.</p>' : '') + '</aside>' : '') + '</div>';
+    const find = q('#r20-q'); if (find) find.oninput = () => { view.rf.q = find.value; reelsFill(); };
+    if (q('.j-films ul')) q('.j-films ul').scrollTop = at;
+    const nn = q('#j-newname'); if (nn) { nn.focus(); nn.select(); nn.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); q('[data-j=film-save]')?.click(); } if (e.key === 'Escape') q('[data-j=film-cancel]')?.click(); }; }
     icons();
     qa('.j-loop video').forEach(v => { const card = v.closest('.j-card'); card.onmouseenter = card.onfocusin = () => v.play().catch(() => { }); card.onmouseleave = () => { v.pause(); }; });
   }
@@ -83,40 +136,46 @@
     icons(); q('#j-ask')?.onchange?.();
   }
   async function ask(styleId, pre) {
-    const st = (cat?.styles || []).find(s => s.id === styleId); if (!st) { view.screen = 'gallery'; return gallery(); }
+    const st = styleById(styleId); if (!st) { view.screen = 'gallery'; return gallery(); }
     let aiName = null; try { const a = await window.native.aiState(); const sv = (a.services || []).find(x => x.id === a.provider); aiName = sv && sv.saved && sv.model ? (sv.company || sv.name || 'your AI') : null; } catch { }
     askFiles = { voice: '', music: '', pics: [] };
     // Chat with AI fills the form from its plan
     const d = { ...(st.questions || {}) };
     if (pre && typeof pre === 'object') { if (pre.topic) d.topic = String(pre.topic).slice(0, 200); if (pre.script) d.script = String(pre.script).slice(0, 6000); if (st.shapes?.includes(pre.shape)) d.shape = pre.shape; if (+pre.length >= 10) d.length = Math.min(180, Math.round(+pre.length)); if (pre.ai) d.ai = pre.ai; }
-    // who writes it: the connected AI when there is one, otherwise the person's own script (the assistant app is a choice, never the default)
-    const writer = d.ai === 'assistant' && pre?.ai ? 'assistant' : aiName ? 'api' : 'local';
+    // 0.19.1: Styles need a writer: your AI, or your assistant through the connector when no AI is connected
+    let helper = false; try { helper = (await call('writers')).length > 0 || !!(await window.native.connectorState())?.enabled; } catch { }
+    const writer = d.ai === 'assistant' && pre?.ai && helper ? 'assistant' : aiName ? 'api' : helper ? 'assistant' : null;
     const customLen = !st.lengths.includes(+d.length);
-    const voices = cat?.voices || [];
+    const voices = cat?.voices || []; elVoices = null;
     const seg = (name, items, val, off) => '<div class="j-seg p19-seg" role="radiogroup">' + items.map(([v, l, pre2]) => '<label><input type="radio" name="' + name + '" value="' + esc(v) + '"' + (String(v) === String(val) ? ' checked' : '') + (off && off === v ? ' disabled' : '') + '><span>' + (pre2 || '') + esc(l) + '</span></label>').join('') + '</div>';
     const glyph = sh => '<i class="p19-glyph ' + (sh === '9:16' ? 'tall' : sh === '16:9' ? 'wide' : 'square') + '"></i>';
     const preview = CATALOG.find(c => c.id === st.id)?.preview;
-    q('#v-content').innerHTML = '<div class="j-back"><button class="v-button quiet" data-j="gallery">' + ic('arrow-left') + ' Edit style</button></div>' + window.nativeShell.header(esc(st.name), '')
+    q('#v-content').innerHTML = '<div class="j-back"><button class="v-button quiet" data-j="gallery">' + ic('arrow-left') + ' Edit styles</button></div>' + window.nativeShell.header(esc(st.name), '')
+      + (writer ? '' : '<div class="j-panel s25-need" role="alert"><p class="j-error">Styles need an AI. Connect your AI or your assistant.</p><button type="button" class="v-button primary" data-j="ai-settings">' + ic('plug') + ' Connect an AI</button></div>')
       + '<form class="j-form j17-ask p19-ask" id="j-ask" data-style="' + st.id + '"><div class="j17-main">'
       + '<section class="j17-group"><h3><b>1</b> Your film</h3>'
       + '<label class="j-field"><span>Topic</span><input class="v-input" id="j-topic" maxlength="200" placeholder="For example: Why sunsets are orange" value="' + esc(d.topic || '') + '"></label>'
-      + '<label class="j-field"><span>Script <em id="j-scriptneed">optional</em></span><textarea class="v-input" id="j-script" rows="5" maxlength="6000" placeholder="The narration, word for word. Each sentence becomes a frame.">' + esc(d.script || '') + '</textarea></label>'
-      + '<div class="j-field"><span class="p19-lab">Storyboard written by' + (aiName ? '' : '<button type="button" class="j-link" data-j="ai-settings">Connect an AI</button>') + '</span>' + seg('j-ai', [['api', aiName ? 'My AI (' + aiName + ')' : 'My AI'], ['local', 'My script'], ['assistant', 'Assistant app']], writer, aiName ? '' : 'api') + '<small class="v-muted" id="j-ainote"></small></div></section>'
+      + '<label class="j-field"><span>Script <em>optional</em></span><textarea class="v-input" id="j-script" rows="5" maxlength="6000" placeholder="The narration, word for word. Each sentence becomes a frame.">' + esc(d.script || '') + '</textarea></label>'
+      + '</section>'
       + '<section class="j17-group"><h3><b>2</b> The video</h3><div class="p18-2col">'
       + '<div class="j-field"><span>Shape</span>' + seg('j-shape', st.shapes.map(s => [s, s === '9:16' ? 'Reel' : s === '16:9' ? 'Wide' : 'Square', glyph(s)]), d.shape) + '</div>'
-      + '<div class="j-field"><span>Look</span>' + seg('j-look', st.looks.map(l => [l.id, l.name]), d.look) + '</div></div>'
+      + ((st.looks || []).length > 1 ? '<div class="j-field"><span>Look</span>' + seg('j-look', st.looks.map(l => [l.id, l.name]), d.look) + '</div>' : st.scene ? '<div class="j-field"><span>Language</span>' + seg('j-language', [['en', 'English'], ['hinglish', 'Hinglish'], ['hi', 'Hindi']], d.language || 'en') + '</div>' : '') + '</div>'
       + '<div class="j-field"><span>Length</span><div class="p19-len">' + seg('j-length', [...st.lengths.map(l => [l, l < 60 ? l + ' s' : l / 60 + ' min']), ['custom', 'Custom']], customLen ? 'custom' : d.length)
       + '<label class="p19-lencustom" id="j-lenbox"' + (customLen ? '' : ' hidden') + '><input class="v-input" type="number" id="j-lencustom" min="10" max="180" step="1" value="' + (customLen ? +d.length : 30) + '" aria-label="Length in seconds"><span>seconds</span></label></div></div>'
       + '<div class="p19-sws"><label class="p19-sw"><span class="p19-sw-ic">' + ic('captions') + '</span><span class="p19-sw-l">Captions on the film</span><input type="checkbox" role="switch" id="j-captions"' + (d.captions !== false ? ' checked' : '') + '></label></div></section>'
       + '<section class="j17-group"><h3><b>3</b> Sound and pictures</h3>'
-      + '<div class="j-field"><span>Narration</span>' + seg('j-narration', [['mac', 'Computer voice'], ['file', 'My recording'], ['none', 'No narration']], window.native.platform === 'darwin' ? d.narration : 'none')
-      + '<div class="j-sub" data-for="mac"><select class="v-select" id="j-voice" aria-label="Voice"><option value="">System voice</option>' + voices.map(v => '<option value="' + esc(v.name) + '">' + esc(v.name) + ' (' + esc(v.lang.replace('_', '-')) + ')</option>').join('') + '</select></div>'
+      + '<div class="j-field"><span>Narration</span>' + seg('j-narration', [['mac', 'Generated voice'], ['file', 'My recording'], ['none', 'No narration']], window.native.platform === 'darwin' ? d.narration : 'none')
+      /* 0.19.1: the same two voice makers as Generate voiceover: this computer (offline) or ElevenLabs with the person's key */
+      + '<div class="j-sub j-voicepick" data-for="mac">' + seg('j-engine', [['computer', 'On this computer'], ['elevenlabs', 'ElevenLabs']], d.voice_engine === 'elevenlabs' ? 'elevenlabs' : 'computer')
+      + '<select class="v-select" id="j-voice" aria-label="Voice" data-for="computer"><option value="">System voice</option>' + voices.map(v => '<option value="' + esc(v.name) + '">' + esc(v.name) + ' (' + esc(v.lang.replace('_', '-')) + ')</option>').join('') + '</select>'
+      + '<select class="v-select" id="j-elvoice" aria-label="ElevenLabs voice" data-for="elevenlabs" hidden><option value="">Loading voices…</option></select>'
+      + '<button type="button" class="v-button" id="j-elconnect" data-j="el-connect" hidden>' + ic('plug') + ' Connect ElevenLabs</button></div>'
       + '<div class="j-sub p19-filerow" data-for="file" hidden><button type="button" class="v-button" data-j="pick-voice">' + ic('file-audio') + ' Choose recording</button><span id="j-voicefile"></span></div></div>'
       + '<div class="p19-pics"><div class="p19-pics-head"><span>Music <em>optional</em></span><span class="p19-filerow"><span id="j-musicfile"></span><button type="button" class="v-button quiet" data-j="pick-music">' + ic('music') + ' Add music</button></span></div></div>'
-      + '<div class="p19-pics"><div class="p19-pics-head"><span>Your pictures <em>optional</em></span><button type="button" class="v-button quiet" data-j="pick-pics">' + ic('image-plus') + ' Add pictures</button><button type="button" class="v-button quiet" data-j="gen-pic">' + ic('sparkles') + ' Generate</button></div><div class="p19-chips" id="j-pics"></div></div></section>'
+      + (st.scene ? '' : '<div class="p19-pics"><div class="p19-pics-head"><span>Your pictures <em>optional</em></span><button type="button" class="v-button quiet" data-j="pick-pics">' + ic('image-plus') + ' Add pictures</button><button type="button" class="v-button quiet" data-j="gen-pic">' + ic('sparkles') + ' Generate</button></div><div class="p19-chips" id="j-pics"></div></div>') + '</section>'
       + '</div><aside class="j17-side p19-side">' + (preview ? '<video class="j17-prev" src="' + preview + '" muted loop autoplay playsinline aria-hidden="true"></video>' : '') + '<h3>' + esc(st.name) + '</h3><ul class="p19-sum" id="j17-sum"></ul>'
       + '<p class="j-error" id="j-askerr" role="alert" hidden></p>'
-      + '<button class="v-button primary j17-go" type="submit">' + ic('layout-panel-top') + ' Make the storyboard</button><button type="button" class="v-button quiet" data-j="gallery">Cancel</button></aside></form>';
+      + '<button class="v-button primary j17-go" type="submit"' + (writer ? '' : ' disabled') + '>' + ic('layout-panel-top') + ' Make the storyboard</button><button type="button" class="v-button quiet" data-j="gallery">Cancel</button></aside></form>';
     const form = q('#j-ask');
     form.style.setProperty('--p19-top', Math.round(form.getBoundingClientRect().top + (document.scrollingElement?.scrollTop || 0)) + 'px');
     const val = n => form.querySelector('[name=' + n + ']:checked')?.value;
@@ -124,28 +183,30 @@
     const fmtLen = n => n < 60 ? n + ' s' : (n % 60 ? Math.floor(n / 60) + ' min ' + n % 60 + ' s' : n / 60 + ' min');
     const sync = () => {
       const n = val('j-narration'); qa('.j-sub').forEach(x => { x.hidden = x.dataset.for !== n; });
-      const ai = val('j-ai'); q('#j-lenbox').hidden = val('j-length') !== 'custom';
-      q('#j-scriptneed').textContent = ai === 'local' ? 'needed' : 'optional';
-      q('#j-ainote').textContent = ai === 'assistant' ? 'Claude, Codex or Antigravity writes it through the connector in Settings. You paste one line into that app.' : '';
+      const eng = val('j-engine') || 'computer', elOn = !!cat?.eleven; q('#j-voice').hidden = eng !== 'computer'; q('#j-elvoice').hidden = eng !== 'elevenlabs' || !elOn; q('#j-elconnect').hidden = eng !== 'elevenlabs' || elOn;
+      if (eng === 'elevenlabs' && elOn && !elVoices) { elVoices = []; call('elevenVoices').then(l => { elVoices = l || []; const sel = q('#j-elvoice'); if (sel) sel.innerHTML = elVoices.length ? elVoices.map(v => '<option value="' + esc(v.id) + '">' + esc(v.name) + '</option>').join('') : '<option value="">No voices in your ElevenLabs account</option>'; sync(); }).catch(e => { elVoices = null; const sel = q('#j-elvoice'); if (sel) sel.innerHTML = '<option value="">' + esc(plain(e)) + '</option>'; }); }
+      q('#j-lenbox').hidden = val('j-length') !== 'custom';
       const lab = nm => form.querySelector('[name=' + nm + ']:checked')?.closest('label')?.textContent || '';
       const row = (icon, k, x) => '<li><span>' + ic(icon) + ' ' + k + '</span><b>' + esc(x) + '</b></li>';
-      q('#j17-sum').innerHTML = row('type', 'Topic', q('#j-topic').value.trim() || (q('#j-script').value.trim() ? 'From the script' : 'None yet')) + row('timer', 'Length', fmtLen(lengthOf())) + row('ratio', 'Shape', lab('j-shape')) + row('palette', 'Look', lab('j-look'))
-        + row('mic', 'Narration', n === 'file' ? (askFiles.voice ? baseName(askFiles.voice) : 'My recording') : lab('j-narration')) + row('music', 'Music', askFiles.music ? baseName(askFiles.music) : 'None')
-        + row('image', 'Pictures', askFiles.pics.length ? String(askFiles.pics.length) : 'Drawn for you') + row('pen-line', 'Storyboard by', lab('j-ai'));
+      q('#j17-sum').innerHTML = row('type', 'Topic', q('#j-topic').value.trim() || (q('#j-script').value.trim() ? 'From the script' : 'None yet')) + row('timer', 'Length', fmtLen(lengthOf())) + row('ratio', 'Shape', lab('j-shape')) + ((st.looks || []).length > 1 ? row('palette', 'Look', lab('j-look')) : st.scene ? row('languages', 'Language', lab('j-language')) : '')
+        + row('mic', 'Narration', n === 'file' ? (askFiles.voice ? baseName(askFiles.voice) : 'My recording') : n === 'mac' ? (eng === 'elevenlabs' ? (elOn ? (q('#j-elvoice').selectedOptions[0]?.textContent || 'ElevenLabs') : 'ElevenLabs, not connected') : (q('#j-voice').value || 'System voice')) : lab('j-narration')) + row('music', 'Music', askFiles.music ? baseName(askFiles.music) : 'None')
+        + row('image', 'Pictures', askFiles.pics.length ? String(askFiles.pics.length) : 'Drawn for you') + row('pen-line', 'Storyboard by', writer === 'api' ? 'My AI' : writer === 'assistant' ? 'My assistant' : 'Not connected');
       icons();
     };
     form.onchange = sync; form.oninput = e => { if (e.target.id !== 'j-script') sync(); else if (!q('#j-topic').value.trim()) sync(); }; sync();
     form.onsubmit = async e => {
       e.preventDefault(); const errBox = q('#j-askerr'); errBox.hidden = true;
       const fail = (text, focus) => { errBox.textContent = text; errBox.hidden = false; if (focus) q(focus)?.focus(); };
-      const ai = val('j-ai'), topic = q('#j-topic').value.trim(), script = q('#j-script').value.trim();
+      const ai = writer, topic = q('#j-topic').value.trim(), script = q('#j-script').value.trim();
+      if (!ai) return fail('Styles need an AI. Connect your AI or your assistant.');
       if (!topic && !script) return fail('Give a topic or paste a script.', '#j-topic');
-      if (ai === 'local' && !script) return fail('Paste your script: each sentence becomes a frame. Or connect an AI to write it from the topic.', '#j-script');
-      if (ai === 'api' && !aiName) return fail('Connect an AI in Settings first, or choose My script.');
       if (val('j-narration') === 'file' && !askFiles.voice) return fail('Choose your recording, or pick another narration.');
-      const answers = { topic, script, length: lengthOf(), shape: val('j-shape'), look: val('j-look'), narration: val('j-narration'), voice: q('#j-voice')?.value || '', voice_file: askFiles.voice, music_file: askFiles.music, pictures: askFiles.pics, captions: q('#j-captions').checked, ai };
+      const engine = val('j-narration') === 'mac' ? val('j-engine') || 'computer' : 'computer', elv = q('#j-elvoice');
+      if (engine === 'elevenlabs' && !cat?.eleven) return fail('Connect ElevenLabs, or choose the voice on this computer.');
+      if (engine === 'elevenlabs' && !elv.value) return fail('Choose an ElevenLabs voice.', '#j-elvoice');
+      const answers = { topic, script, length: lengthOf(), shape: val('j-shape'), look: val('j-look'), language: val('j-language') || 'en', narration: val('j-narration'), voice: q('#j-voice')?.value || '', voice_engine: engine, voice_id: engine === 'elevenlabs' ? elv.value : '', voice_name: engine === 'elevenlabs' ? elv.selectedOptions[0]?.textContent || '' : '', voice_file: askFiles.voice, music_file: askFiles.music, pictures: askFiles.pics, captions: q('#j-captions').checked, ai };
       const b = form.querySelector('[type=submit]'); b.disabled = true;
-      try { const j = await call('start', { style: st.id, answers }); view = { ...view, screen: 'job', jobId: j.id, editPlan: false }; job = j; jobPage(); if (answers.ai !== 'assistant') await call('plan', j.id).then(x => { job = x; jobPage(); }, async e2 => { await refresh(); showError(plain(e2)); }); }
+      try { const j = await call('start', { style: st.id, answers }); view = { ...view, screen: 'job', jobId: j.id, editPlan: false }; job = j; jobPage(); await call('plan', j.id).then(async x => { job = answers.ai === 'assistant' ? await call('job', j.id) : x; jobPage(); }, async e2 => { await refresh(); showError(plain(e2)); }); }
       catch (e2) { if (q('#j-askerr')) { fail(plain(e2)); b.disabled = false; } else showError(plain(e2)); }
     };
   }
@@ -180,7 +241,7 @@
   // what is said, how the frame is built, its picture and colours. A change is saved and the frame is drawn again.
   const LAYOUT_NAMES = { collage: ['image', 'Picture'], title: ['type', 'Title'], stat: ['hash', 'Number'], list: ['list', 'List'], chart: ['bar-chart-3', 'Chart'], versus: ['columns-2', 'Versus'] };
   let board = { jobId: null, frames: {}, seconds: 0, asked: 0, timer: null, n: 0 };
-  const styleDef = () => (cat?.styles || []).find(s => s.id === job?.style) || {};
+  const styleDef = () => styleById(job?.style) || {};
   const nice = n => String(n).replace(/^./, c => c.toUpperCase());
   function boardMeta() {
     const n = job.plan?.shots.length || 0, sec = board.jobId === job.id ? board.seconds : 0, asked = job.answers.length;
@@ -265,7 +326,7 @@
   function progressStrip() {
     const shots = job.plan?.shots || [], p = job.progress || {};
     const tile = (s, i) => { const x = prog[s.id] || {}; const pct = x.done ? 100 : x.frames ? Math.round(100 * x.frame / x.frames) : 0; return '<div class="j-tile ' + (x.done ? 'done' : x.frames ? 'now' : '') + '">' + (x.thumb ? '<img src="' + x.thumb + '" alt="">' : '<span>' + (i + 1) + '</span>') + '<i style="width:' + pct + '%"></i><small>' + esc(s.word) + '</small></div>'; };
-    return '<div class="j-progress"><p>' + (p.stage === 'voice' ? 'Recording the narration and timing every word…' : p.stage === 'mix' ? 'Joining the shots and mixing the sound…' : p.stage === 'render' ? 'Drawing shot ' + (p.index + 1) + ' of ' + p.total + ' that changed…' : 'Starting…') + '</p><div class="j-tiles">' + shots.map(tile).join('') + '</div><button class="v-button" data-j="stop">' + ic('square') + ' Stop</button></div>';
+    return '<div class="j-progress"><p>' + (p.stage === 'scene' ? 'Drawing the scene from your storyboard. This takes a few minutes…' : p.stage === 'voice' ? 'Recording the narration and timing every word…' : p.stage === 'mix' ? 'Joining the shots and mixing the sound…' : p.stage === 'render' ? 'Drawing shot ' + (p.index + 1) + ' of ' + p.total + ' that changed…' : 'Starting…') + '</p><div class="j-tiles">' + shots.map(tile).join('') + '</div><button class="v-button" data-j="stop">' + ic('square') + ' Stop</button></div>';
   }
   function versionOf(n) { return job.versions.find(v => v.n === n) || job.versions.at(-1); }
   function reviewRoom() {
@@ -284,11 +345,21 @@
     const st = (cat?.styles || []).find(s => s.id === job.style);
     return '<details class="j-credits"><summary>Credits and licences</summary>' + (job.credits?.length ? '<p><b>Pictures</b></p><ul>' + job.credits.map(c => '<li>' + esc(c) + '</li>').join('') + '</ul>' : '') + '<p><b>Style</b></p><ul>' + (st?.credits || []).map(c => '<li>' + esc(c.what) + ' · ' + esc(c.who) + ' · ' + esc(c.licence) + (c.url ? ' · ' + esc(c.url) : '') + '</li>').join('') + '<li>Paper sounds made on this computer with ffmpeg. Fonts: DM Serif Display, Oswald, DM Mono, Space Grotesk (SIL Open Font License).</li></ul></details>';
   }
+  /* 0.19.1: a background assistant writes the plan (Settings > AI and tools); its steps show here */
+  let writersJ = []; const loadWritersJ = () => call('writers').then(w => { writersJ = Array.isArray(w) ? w : []; if (view.screen === 'job' && job?.state === 'planning') jobPage(); }).catch(() => { }); loadWritersJ(); window.addEventListener('focus', loadWritersJ);
+  const agoJ = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s'; };
+  const stepJ = () => { const w = job?.writer_step; return w ? esc(w.label) + ' · ' + agoJ(w.since) + (w.calls ? ' · ' + w.calls + (w.calls === 1 ? ' step' : ' steps') : '') : 'Starting'; };
+  function writerPanel() {
+    if (job.writer) return '<div class="j-panel" role="status"><h3>' + ic('loader') + ' ' + esc(job.writer) + ' is writing the plan</h3><p class="j-muted" id="j-step">' + stepJ() + '</p><p class="v-muted">It reads the style and your script, adds the pictures, then saves the plan here. This can take 5 to 15 minutes. Nothing is rendered before you approve the plan.</p><div class="v-row"><button class="v-button quiet" data-j="stopwrite">' + ic('square') + ' Stop</button></div></div>';
+    return '<div class="j-panel"><h3>' + ic('sparkles') + ' Write the plan</h3>' + (job.writer_error ? '<p class="j-error" role="alert">' + esc(job.writer_error) + '</p>' : '') + '<div class="v-row">' + writersJ.map((w, i) => '<button class="v-button' + (i ? '' : ' primary') + '" data-j="write" data-w="' + esc(w.name) + '">' + ic('sparkles') + ' With ' + esc(w.name) + '</button>').join('') + '</div></div>';
+  }
+  setInterval(() => { const el = q('#j-step'); if (el && job?.writer && view.screen === 'job') el.innerHTML = stepJ(); }, 1000);
   function jobPage() {
     const box = q('#v-content'); if (!box || !job) return;
     const [label, kind] = STATE[job.state] || [job.state, 'wait'], route = job.answers.ai;
     let body = '';
-    if (job.state === 'planning') body = route === 'assistant'
+    if (job.state === 'planning' && route === 'assistant' && (job.writer || writersJ.length)) body = writerPanel();
+    else if (job.state === 'planning') body = route === 'assistant'
       ? '<div class="j-panel"><h3>' + ic('message-square') + ' Ask your assistant to plan it</h3><p>Open Claude, Codex or Antigravity (connected in Settings → AI) and say:</p><div class="j-copy"><code id="j-ask-text">Make the Video Catter style film ' + esc(job.id) + ' (' + esc(job.name) + '). Read get_style_job first.</code><button class="v-button" data-j="copy">' + ic('copy') + ' Copy</button></div><p class="v-muted">The plan appears here as soon as it is saved. Nothing is rendered before you approve it.</p></div>'
       : '<div class="j-panel"><h3>' + (route === 'api' ? 'Writing the plan with your AI service…' : 'Making the plan…') + '</h3><div class="j-bar run"><i></i></div><div class="v-row"><button class="v-button" data-j="stop">' + ic('square') + ' Stop</button><button class="v-button quiet" data-j="replan">Try again</button></div></div>';
     else if (job.state === 'plan ready' || view.editPlan) body = storyboard(route);
@@ -296,7 +367,7 @@
     else if (job.state === 'plan approved') body = '<div class="j-panel"><h3>Plan approved</h3><p class="v-muted">' + (route === 'assistant' ? 'Your assistant renders the film next, or render it yourself now.' : 'Render the film on this computer. About a second of rendering per second of film.') + '</p><div class="v-row"><button class="v-button primary" data-j="render">' + ic('clapperboard') + ' Render film</button><button class="v-button quiet" data-j="editplan">Change the plan</button></div>' + planEditor(false) + '</div>';
     else if (job.state === 'rendering') body = progressStrip();
     else if (job.versions.length) body = reviewRoom() + (job.state === 'approved' ? '<div class="j-panel j-done"><h3>' + ic('party-popper') + ' Approved</h3><p>Open it as a normal project: one clip per shot, with the narration and sounds on each clip. Trim, retitle or re-time it by hand.</p><div class="v-row"><button class="v-button primary" data-j="editor">' + ic('clapperboard') + ' Open in editor</button><button class="v-button quiet" data-j="reveal">Show files</button></div></div>' : '');
-    box.innerHTML = '<div class="j-back"><button class="v-button quiet" data-j="gallery">' + ic('arrow-left') + ' Edit style</button></div><div class="j-jobhead"><div><h1>' + esc(job.plan?.title || job.name) + '</h1><p class="v-muted">' + esc(job.answers.shape) + ' · ' + esc(job.answers.length) + ' s · ' + esc(job.plan?.look || job.answers.look) + ' · ' + (route === 'assistant' ? 'planned by your assistant' : route === 'api' ? 'planned with your API key' : 'planned from your script') + '</p></div><span class="j-badge ' + kind + '">' + esc(label) + '</span></div>' + steps()
+    box.innerHTML = '<div class="j-back"><button class="v-button quiet" data-j="gallery">' + ic('arrow-left') + ' Edit styles</button></div><div class="j-jobhead"><div><h1>' + esc(job.plan?.title || job.name) + '</h1><p class="v-muted">' + esc(job.answers.shape) + ' · ' + esc(job.answers.length) + ' s · ' + esc(job.plan?.look || job.answers.look) + ' · ' + (route === 'assistant' ? 'planned by your assistant' : route === 'api' ? 'planned with your API key' : 'planned from your script') + '</p></div><span class="j-badge ' + kind + '">' + esc(label) + '</span></div>' + steps()
       + (job.lastRender?.warnings?.length ? '<p class="j-error">' + job.lastRender.warnings.map(esc).join('<br>') + '</p>' : '')
       + body + credits() + '<div class="v-row j-foot"><button class="v-button quiet" data-j="deljob">' + ic('trash-2') + ' Delete this film</button></div>';
     icons(); wireReview(); wireBoard(); buildButtons();
@@ -362,11 +433,24 @@
   async function act(b) {
     const a = b.dataset.j, id = view.jobId;
     const run = async (fn, busyText) => { b.disabled = true; if (busyText) status(busyText); try { return await fn(); } catch (e) { showError(plain(e)); throw e; } finally { if (b.isConnected) b.disabled = false; } };
-    if (a === 'tab') { view.tab = b.dataset.tab; return gallery(); }
+    if (a === 'tab') { view.tab = b.dataset.tab; view.rf = { q: '', group: '', topic: '' }; return gallery(); }
+    if (a === 'films-toggle') { view.films = !view.films; return gallery(); }
+    if (a === 'reel-filter') { view.rf[b.dataset.kind] = b.dataset.v; const y = q('#v-content')?.scrollTop; gallery(); return; }
+    if (a.startsWith('film-')) { const fid = b.dataset.id, isTalk = String(fid || '').startsWith('talk-'), f = jobs.find(x => x.id === fid);
+      if (a === 'film-rename') { view.renaming = fid; return gallery(); }
+      if (a === 'film-cancel') { view.renaming = null; return gallery(); }
+      try {
+        if (a === 'film-save') { const name = q('#j-newname')?.value || ''; await (isTalk ? call('talk', 'rename', fid, name) : call('renameJob', fid, name)); view.renaming = null; }
+        if (a === 'film-copy') { view.copying = fid; gallery(); try { await (isTalk ? call('talk', 'duplicate', fid) : call('duplicateJob', fid)); status('Copied "' + (f?.name || 'film') + '".'); } finally { view.copying = null; } }
+        if (a === 'film-delete') { if (!confirm('Delete "' + (f?.name || 'this film') + '" and everything made for it? A project already opened in the editor stays.')) return; await (isTalk ? call('talk', 'remove', fid) : call('removeJob', fid)); status('Deleted.'); }
+        err = null;
+      } catch (e) { err = plain(e); }
+      await load(); return gallery(); }
     if (a === 'gallery') { view = { ...view, screen: 'gallery', jobId: null, editPlan: false, compare: null, version: null }; await load(); return gallery(); }
     if (a === 'install') { dl = { id: b.dataset.id, done: 0, total: 1 }; gallery(); try { await call('install', b.dataset.id); status('Paper collage downloaded.'); err = null; } catch (e) { status(plain(e)); err = plain(e); } dl = null; await load(); return gallery(); }
     if (a === 'cancel-dl') { await call('cancelDownload'); return; }
     if (a === 'make') { view.screen = 'ask'; return ask(b.dataset.id); }
+    if (a === 'open') markOpened(b.dataset.id);
     if (a === 'open' && b.dataset.id.startsWith('talk-')) { view.screen = 'talk'; return void await globalThis.simThingsV25.open(b.dataset.id); }
     if (a === 'open') { view = { ...view, screen: 'job', jobId: b.dataset.id, version: null, compare: null, editPlan: false }; prog = {}; job = await call('job', b.dataset.id); return jobPage(); }
     if (a === 'pick-voice') { const f = await call('pickVoice'); if (f) { askFiles.voice = f; askFilesDraw(); } return; }
@@ -376,7 +460,9 @@
     if (a === 'drop-voice') { askFiles.voice = ''; return askFilesDraw(); }
     if (a === 'drop-music') { askFiles.music = ''; return askFilesDraw(); }
     if (a === 'drop-pic') { askFiles.pics = askFiles.pics.filter(f => f !== b.dataset.f); return askFilesDraw(); }
-    if (a === 'ai-settings') { window.openSettingsV17?.('ai'); return; }
+    if (a === 'ai-settings' || a === 'el-connect') { window.openSettingsV17?.('ai'); return; }
+    if (a === 'write') { try { job = await call('write', id, b.dataset.w); job.writer = b.dataset.w; } catch (e) { status(plain(e)); } jobPage(); return; }
+    if (a === 'stopwrite') { await call('stopWriting', id); return; }
     if (a === 'copy') { await navigator.clipboard.writeText(q('#j-ask-text').textContent); status('Copied. Paste it into your assistant.'); return; }
     if (a === 'replan') { await run(async () => { job = await call('plan', id); jobPage(); }, 'Writing the plan…'); return; }
     if (a === 'stop') { await call('cancel', id); status('Stopping…'); return; }
@@ -426,7 +512,11 @@
       if (d.stage === 'render' && d.shot) { prog[d.shot] = { ...(prog[d.shot] || {}), frame: d.frame, frames: d.frames }; if (job) job.progress = d; if (q('.j-progress')) { q('.j-progress').outerHTML = progressStrip(); icons(); } else later(); return; }
       if (d.stage === 'shot done') { prog[d.shot] = { ...(prog[d.shot] || {}), done: true, thumb: d.thumb ? media(job, 'shots/' + d.thumb.split(/[\\/]/).pop()) : null }; if (q('.j-progress')) { q('.j-progress').outerHTML = progressStrip(); icons(); } return; }
       if (d.stage === 'voice' || d.stage === 'mix') { if (job) { job.state = 'rendering'; job.progress = d; } if (q('.j-progress')) { q('.j-progress').outerHTML = progressStrip(); icons(); } else jobPage(); return; }
+      if (d.stage === 'scene') { if (job) job.progress = d; if (q('.j-progress')) { q('.j-progress').outerHTML = progressStrip(); icons(); } else status('Drawing the scene from your storyboard. This takes a few minutes.'); return; }
+      if (d.stage === 'scene ready') { status(''); return; }
+      if (d.stage === 'scene failed') { status(d.error); return; }
       if (d.stage === 'failed') status('Render stopped: ' + d.error);
+      if (d.stage === 'writer' || d.stage === 'plan ready') { call('job', d.jobId).then(x => { if (view.jobId === x.id) { job = x; jobPage(); } }).catch(() => { }); return; }
       later();
     } else if (view.screen === 'gallery' && ['created', 'plan ready', 'version', 'approved', 'note'].includes(d.stage)) later();
   });
@@ -434,9 +524,9 @@
   // ---------------------------------------------------------------- Settings → Styles
   async function settingsBox() {
     const box = q('#j-settings'); if (!box) return;
-    let c; try { c = await call('catalog'); } catch (e) { box.innerHTML = '<h2>Edit style</h2><p class="v-muted">' + esc(plain(e)) + '</p>'; return; }
+    let c; try { c = await call('catalog'); } catch (e) { box.innerHTML = '<h2>Edit styles</h2><p class="v-muted">' + esc(plain(e)) + '</p>'; return; }
     const inst = Object.entries(c.installed || {});
-    box.innerHTML = '<h2>Edit style</h2><p class="v-muted">Styles are downloaded only when you ask, checked with SHA-256, and kept in Video Catter’s data folder. Everything else in the app works without them.</p>'
+    box.innerHTML = '<h2>Edit styles</h2><p class="v-muted">Styles are downloaded only when you ask, checked with SHA-256, and kept in Video Catter’s data folder. Everything else in the app works without them.</p>'
       + (inst.length ? '<ul class="j-packs">' + inst.map(([id, r]) => '<li><strong>' + esc((c.styles.find(s => s.id === id) || {}).name || id) + '</strong><span class="v-muted">version ' + esc(r.version) + ' · ' + mb(r.size || 0) + '</span><button class="v-button" data-j="removepack" data-id="' + esc(id) + '">' + ic('trash-2') + ' Remove</button></li>').join('') + '</ul>' : '<p>No style is downloaded.</p>')
       + (c.error ? '<p class="v-muted">' + esc(c.error) + '</p>' : '') + '<p class="v-muted">Credits: Paper collage is ported from collage-skill by Prakhar Mehta (MIT licence).</p>';
     icons();
@@ -457,5 +547,5 @@
   }
   new MutationObserver(() => backButton()).observe(document.body, { childList: true, subtree: true });
 
-  globalThis.stylesJ = { tab(t) { view.tab = t; return this.page(); }, async openJob(id) { q('.v-nav [data-route=styles]')?.click(); await this.loading?.catch?.(() => { }); if (String(id).startsWith('talk-')) { view.screen = 'talk'; return globalThis.simThingsV25.open(id); } job = await call('job', id); prog = {}; view = { ...view, screen: 'job', tab: 'Animated', jobId: id, version: null, compare: null, editPlan: true }; return jobPage(); }, async openWith(styleId, pre) { await load(); view = { ...view, screen: 'ask', tab: 'Animated', jobId: null }; if (!(cat?.styles || []).some(s => s.id === styleId)) { view.screen = 'gallery'; gallery(); return false; } ask(styleId, pre); return true; }, page() { view = { ...view, screen: 'gallery', jobId: null, editPlan: false, compare: null, version: null }; return (this.loading = load().then(() => { if (view.screen === 'gallery') gallery(); })); }, refresh, state: () => ({ view, job, prog }) };
+  globalThis.stylesJ = { tab(t) { view.tab = t; return this.page(); }, async openJob(id) { q('.v-nav [data-route=styles]')?.click(); await this.loading?.catch?.(() => { }); if (String(id).startsWith('talk-')) { view.screen = 'talk'; return globalThis.simThingsV25.open(id); } job = await call('job', id); prog = {}; view = { ...view, screen: 'job', tab: 'Animated reels', jobId: id, version: null, compare: null, editPlan: true }; return jobPage(); }, async openWith(styleId, pre) { await load(); view = { ...view, screen: 'ask', tab: 'Animated reels', jobId: null }; if (!styleById(styleId)) { view.screen = 'gallery'; gallery(); return false; } ask(styleId, pre); return true; }, page() { view = { ...view, screen: 'gallery', jobId: null, editPlan: false, compare: null, version: null, renaming: null }; /* 0.19.1: the page shows at once from what is known; fresh lists follow */ gallery(); return (this.loading = load().then(() => { if (view.screen === 'gallery' && !q('#j-newname')) gallery(); })); }, refresh, state: () => ({ view, job, prog }) };
 })();

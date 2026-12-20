@@ -9,13 +9,13 @@
 const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path'), crypto = require('node:crypto'), { execFile } = require('node:child_process');
 const { createPacks } = require('./packs.cjs'), { createJobs } = require('./jobs.cjs'), { createRenderer } = require('./render.cjs'), { preparePicture } = require('./cutout.cjs');
 
-function createStylesHost({ dir, devDir = null, feed, pins, liftBin: appLift, BrowserWindow, ffmpeg, fontsDir, sharp, speechWords, tts = () => null, aiAdapter, register, editor, allowed, notify = () => { }, log = () => { }, fetch }) {
+function createStylesHost({ reels = null, eleven = null, writer = null, dir, devDir = null, feed, pins, liftBin: appLift, BrowserWindow, ffmpeg, fontsDir, sharp, speechWords, tts = () => null, aiAdapter, register, editor, allowed, notify = () => { }, log = () => { }, fetch }) {
   const packs = createPacks({ dir, devDir, feed, pins, fetch, log }), jobs = createJobs({ dir }), renderer = createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir: dir, log });
   let previewing = Promise.resolve();
   let busy = null; // one render or plan at a time: { jobId, stage, controller }
   const send = (jobId, data) => notify({ jobId, ...data });
   /* 0.19: the film settings that change every frame */
-  const settingsKey = (job, version) => hashOf([version, job.answers.shape, job.answers.look, job.answers.captions, job.answers.narration, job.answers.voice, job.answers.voice_file, job.answers.music_file, job.voiceRate || null, job.seed]);
+  const settingsKey = (job, version) => hashOf([version, job.answers.shape, job.answers.look, job.answers.captions, job.answers.narration, job.answers.voice, job.answers.voice_engine === 'elevenlabs' ? 'el:' + job.answers.voice_id : '', job.answers.voice_file, job.answers.music_file, job.voiceRate || null, job.seed]);
   /* a frame as a fixed string: empty fields and key order do not count as a change */
   const canon = o => JSON.stringify(o, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().filter(key => !(x[key] === '' || x[key] == null || (Array.isArray(x[key]) && !x[key].length))).map(key => [key, x[key]])) : x);
   const style0 = job => String(job.styleDef?.name || job.style || '').slice(0, 40);
@@ -28,7 +28,9 @@ function createStylesHost({ dir, devDir = null, feed, pins, liftBin: appLift, Br
     } catch (e) { log('style, older plan: ' + e.message); }
     return job;
   }
-  async function pack(id) { const p = await packs.get(id); if (!p) throw Error('The style "' + id + '" is not downloaded yet. Download it in Edit style first.'); return p; }
+  /* 0.20: Animated reels ship with the app (src/reels); every other style is a downloaded pack */
+  const styleText = p => p.builtin && reels ? reels.instructions(p.style.id) : fsp.readFile(path.join(p.dir, 'STYLE.md'), 'utf8');
+  async function pack(id) { if (reels?.is(id)) return reels.get(id); const p = await packs.get(id); if (!p) throw Error('The style "' + id + '" is not downloaded yet. Download it in Edit styles first.'); return p; }
   async function styleOf(job) { return (await pack(job.style)).style; }
   const shotsOf = job => job.plan?.shots || [];
   async function stepLog(job, text) { job.log = [...(job.log || []).slice(-60), { at: new Date().toISOString(), text }]; }
@@ -39,7 +41,10 @@ function createStylesHost({ dir, devDir = null, feed, pins, liftBin: appLift, Br
   const NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Junior|Organ|Pipe Organ|Princess|Superstar|Trinoids|Whisper|Wobble|Zarvox)$/i;
   /* words a minute that make the script fit the asked length: natural (175) when it fits, at most 215 */
   const sayRate = job => { const words = shotsOf(job).map(s => s.line).join(' ').split(/\s+/).filter(Boolean).length, room = Math.max(4, job.answers.length - shotsOf(job).length * 0.25); return Math.round(Math.max(175, Math.min(215, words / room * 60))); };
-  async function voices() {
+  /* 0.19.1: the list of computer voices is asked for once in ten minutes (it starts a program each time) */
+  let voicesKept = null, voicesAt = 0;
+  async function voices() { if (voicesKept && Date.now() - voicesAt < 600e3) return voicesKept; voicesKept = await voicesNow(); voicesAt = Date.now(); return voicesKept; }
+  async function voicesNow() {
     // 0.15.5: other systems use the same computer voices as Generate voiceover in the editor (Windows speech)
     if (process.platform !== 'darwin') { try { const t = tts(); return t ? (await t.voices()).filter(v => /^(en|hi)-/i.test(v.lang)).map(v => ({ name: v.name, lang: v.lang.replace('-', '_') })) : []; } catch { return []; } }
     try { return (await run('/usr/bin/say', ['-v', '?'], 15000)).split('\n').map(l => /^(.+?)\s{2,}([a-z]{2}_[A-Z]{2,3})\s+#/.exec(l)).filter(Boolean).map(m => ({ name: m[1].trim(), lang: m[2] })).filter(v => /^(en|hi)_/.test(v.lang) && !NOVELTY.test(v.name)); } catch { return []; }
@@ -50,6 +55,13 @@ function createStylesHost({ dir, devDir = null, feed, pins, liftBin: appLift, Br
   const hashOf = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 12);
   async function speakLine(job, line, rate, wav) {
     const a = job.answers;
+    if (a.voice_engine === 'elevenlabs') {
+      if (!eleven) throw Error('ElevenLabs is not available here.');
+      if (!(await eleven.ready())) throw Error('Connect ElevenLabs in Settings > AI and tools, or choose the voice on this computer.');
+      const mp3 = wav.replace(/\.wav$/, '.mp3'); await fsp.writeFile(mp3, await eleven.speech({ text: line.slice(0, 5000), voiceId: a.voice_id, language: /[\u0900-\u097F]/.test(line) ? 'hi' : 'en' }));
+      try { await require('./render.cjs').ff(ffmpeg, ['-i', mp3, '-ar', '48000', '-ac', '2', wav]); } finally { await fsp.unlink(mp3).catch(() => { }); }
+      return;
+    }
     if (process.platform !== 'darwin') {
       const t = tts(); if (!t) throw Error('The computer voice is not ready yet. Try again in a moment.');
       const list = await t.voices(), v = list.find(x => x.name === a.voice) || list.find(x => /^en-IN/i.test(x.lang)) || list.find(x => /^en-/i.test(x.lang)) || list[0];
@@ -68,7 +80,7 @@ function createStylesHost({ dir, devDir = null, feed, pins, liftBin: appLift, Br
     if (a.narration === 'mac') {
       const rate = job.voiceRate = job.voiceRate || sayRate(job), segs = []; let t = 0;
       for (const s of shots) {
-        const key = hashOf([process.platform, a.voice, rate, s.line]), wav = path.join(vdir, 'line-' + key + '.wav'), wf = path.join(vdir, 'line-' + key + '.json');
+        const key = hashOf(a.voice_engine === 'elevenlabs' ? ['elevenlabs', a.voice_id, s.line] : [process.platform, a.voice, rate, s.line]), wav = path.join(vdir, 'line-' + key + '.wav'), wf = path.join(vdir, 'line-' + key + '.json');
         let words = null; try { words = JSON.parse(await fsp.readFile(wf, 'utf8')); } catch { }
         if (!words || !fs.existsSync(wav)) { await speakLine(job, s.line, rate, wav); words = await speechWords(wav).catch(() => []); await fsp.writeFile(wf, JSON.stringify(words)); }
         // a short pause after each line, then up to the next whole frame; at least 1.2 s a frame
@@ -96,7 +108,7 @@ function createStylesHost({ dir, devDir = null, feed, pins, liftBin: appLift, Br
   async function voiceLength(wav) { if (!wav) return 0; const p = require('../engines/probe.cjs'); try { const r = await p.probe(ffmpeg, wav); return +(r?.format?.duration ?? r?.duration) || 0; } catch { return 0; } }
 
   // ---- plan with an API key ----
-  const PLAN_SCHEMA = { type: 'object', properties: { title: { type: 'string' }, look: { type: 'string' }, shots: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, line: { type: 'string' }, word: { type: 'string' }, headline: { type: 'string' }, paper: { type: 'string' }, accent: { type: 'string' }, seconds: { type: 'number' }, layout: { type: 'string' }, icon: { type: 'string' }, stat: { type: 'string' }, items: { type: 'array', items: { type: 'string' } }, icons: { type: 'array', items: { type: 'string' } }, values: { type: 'array', items: { type: 'number' } }, images: { type: 'array', items: { type: 'object', properties: { image_id: { type: 'string' }, role: { type: 'string' }, kind: { type: 'string' } } } } }, required: ['line', 'word'] } }, replies: { type: 'array', items: { type: 'object', properties: { note_id: { type: 'string' }, reply: { type: 'string' } } } } }, required: ['shots'] };
+  const PLAN_SCHEMA = { type: 'object', properties: { title: { type: 'string' }, look: { type: 'string' }, shots: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, line: { type: 'string' }, word: { type: 'string' }, headline: { type: 'string' }, visual: { type: 'string' }, paper: { type: 'string' }, accent: { type: 'string' }, seconds: { type: 'number' }, layout: { type: 'string' }, icon: { type: 'string' }, stat: { type: 'string' }, items: { type: 'array', items: { type: 'string' } }, icons: { type: 'array', items: { type: 'string' } }, values: { type: 'array', items: { type: 'number' } }, images: { type: 'array', items: { type: 'object', properties: { image_id: { type: 'string' }, role: { type: 'string' }, kind: { type: 'string' } } } } }, required: ['line', 'word'] } }, replies: { type: 'array', items: { type: 'object', properties: { note_id: { type: 'string' }, reply: { type: 'string' } } } } }, required: ['shots'] };
   // 0.17 (5.4): each style keeps a small lessons file; accepted corrections go to the AI with every later storyboard
   const lessonFile = id => path.join(dir, 'lessons', String(id).replace(/[^a-z0-9-]/gi, '') + '.json');
   async function lessons(id) { try { const l = JSON.parse(await fsp.readFile(lessonFile(id), 'utf8')); return Array.isArray(l) ? l.filter(x => typeof x === 'string').slice(0, 40) : []; } catch { return []; } }
@@ -138,7 +150,7 @@ function createStylesHost({ dir, devDir = null, feed, pins, liftBin: appLift, Br
     try { return { done, replies, plan: jobs.checkPlan({ ...job.plan, shots }, job, style) }; } catch { return { done: [], replies: [], plan: job.plan }; }
   }
   async function planWithApi(job, style, signal, notes) {
-    const a = aiAdapter(); const md = await fsp.readFile(path.join((await pack(job.style)).dir, 'STYLE.md'), 'utf8');
+    const a = aiAdapter(); const md = await styleText(await pack(job.style));
     const ans = job.answers, shots = Math.min((style.limits?.shots || [2, 30])[1], Math.max(2, Math.round(ans.length / 4.2)));
     const ownPics = Object.entries(job.images || {}).map(([id, im]) => ({ image_id: id, name: im.name, kind: im.kind }));
     const part = !!(notes?.length && job.plan?.shots?.length && notes.every(n => n.target !== 'film' && n.shot && job.plan.shots.some(s => s.id === n.shot)));
@@ -158,6 +170,57 @@ function createStylesHost({ dir, devDir = null, feed, pins, liftBin: appLift, Br
     throw Error('The plan could not be made. Try again.');
   }
 
+  /* 0.20: Animated reels. The film is one scene written for it from the style's description and the storyboard, by
+     the person's AI (API) or assistant. It is written once and reads its words and times from the storyboard, so a
+     changed line or new voice timing needs no new scene; a different set of frames does. A scene that fails when it
+     is loaded goes back to the writer once, with what went wrong. */
+  const sceneRuns = new Map();
+  const sceneKey = job => hashOf([job.style, shotsOf(job).map(s => s.id)]);
+  async function askScene(job, prompt, signal) {
+    if (job.answers.ai === 'api') {
+      const a = aiAdapter(), convo = a.client.start({ system: 'You write one animated scene as HTML, CSS and JavaScript for the Video Catter app. Answer only by calling save_scene.', tools: [{ name: 'save_scene', description: 'Saves the scene.', inputSchema: { type: 'object', properties: { scene: { type: 'string', description: 'The whole scene: <style>, <div id="root"> and <script>.' } }, required: ['scene'] } }], prompt, signal });
+      const r = await convo.next(null), call = r.calls.find(c => c.name === 'save_scene');
+      if (!call?.args?.scene) throw Error(a.service.company + (r.stop === 'refused' ? ' declined to draw this film.' : ' answered without a scene. Try again.'));
+      return { text: call.args.scene, by: a.service.company + ' (' + a.model + ')' };
+    }
+    if (!writer?.ask) throw Error('Set up an assistant in Settings > AI and tools first.');
+    const r = await writer.ask('scene-' + job.id.replace(/[^\w-]/g, '').slice(-24) + '-' + crypto.randomBytes(2).toString('hex'), prompt);
+    return { text: r.text, by: r.service + (r.model ? ' (' + r.model + ')' : '') };
+  }
+  async function ensureScene(job, p, timing, { signal, force = false, note = '' } = {}) {
+    if (!p.style.scene) return job;
+    const key = sceneKey(job), folder = jobs.folder(job.id);
+    if (!force && job.scene?.key === key && job.scene.file && fs.existsSync(job.scene.file)) return job;
+    if (sceneRuns.has(job.id)) { await sceneRuns.get(job.id); return Object.assign(job, { scene: (await jobs.read(job.id)).scene }); }
+    const run = (async () => {
+      const { cleanScene } = require('../reels/library.cjs'), film = renderer.sceneFilm(job, timing, '');
+      job.progress = { stage: 'scene' }; send(job.id, { stage: 'scene' });
+      let prompt = await reels.scenePrompt(job.style, { ...film, captions: job.answers.captions && job.answers.narration !== 'none' }) + (note ? '\n\nThe person asked for this change to the last scene: ' + String(note).slice(0, 500) : ''), last = null;
+      for (let turn = 0; turn < 2; turn++) {
+        const r = await askScene(job, prompt, signal); let code, problem = null;
+        try { code = cleanScene(r.text); } catch (e) { problem = e.message; }
+        if (code) {
+          const file = path.join(folder, 'scene-' + hashOf(code) + '.html'); await fsp.writeFile(file, code);
+          const trial = { ...job, scene: { key, file, hash: hashOf(code) } }, t = await renderer.tryScene({ job: trial, timing, pack: p }).catch(e => ({ failed: true, errors: [e.message] }));
+          last = { key, file, hash: hashOf(code), by: r.by, at: new Date().toISOString(), warnings: t.errors };
+          if (!t.failed && !t.errors.length) break;
+          problem = 'When the scene was loaded and moved through the film, this went wrong: ' + t.errors.join(' | ') + (t.failed ? ' Nothing was drawn.' : '');
+          if (!t.failed && turn === 1) break;
+        }
+        await stepLog(job, 'Scene sent back to the writer: ' + String(problem).slice(0, 200));
+        prompt += '\n\nYour last answer was not usable: ' + problem + '\nReturn the whole corrected scene.' + (code ? '\nYour last scene:\n' + code.slice(0, 60000) : '');
+        if (turn === 1 && !last) throw Error('The scene could not be drawn: ' + problem);
+      }
+      if (!last) throw Error('The scene could not be drawn. Try again.');
+      const fresh = await jobs.read(job.id); fresh.scene = last; await stepLog(fresh, 'Scene drawn by ' + last.by + (last.warnings.length ? ', with ' + last.warnings.length + ' warning(s).' : '.')); await jobs.write(fresh);
+      for (const n of await fsp.readdir(folder).catch(() => [])) if (/^scene-[0-9a-f]+\.html$/.test(n) && path.join(folder, n) !== last.file) await fsp.unlink(path.join(folder, n)).catch(() => { });
+      return last;
+    })();
+    sceneRuns.set(job.id, run);
+    try { job.scene = await run; } finally { sceneRuns.delete(job.id); }
+    return job;
+  }
+
   // 0.17 (5.3): storyboard versions (v1, v2...) and which frames changed from the last one
   function keepBoard(job, next) {
     const boards = job.storyboards = Array.isArray(job.storyboards) ? job.storyboards : [];
@@ -175,8 +238,10 @@ function createStylesHost({ dir, devDir = null, feed, pins, liftBin: appLift, Br
   // ---- the steps ----
   const api = {
     packs, jobs,
-    async catalog() { const st = await packs.status(); const inst = st.installed; const local = []; for (const id of Object.keys(inst)) { try { local.push({ id, ...(await pack(id)).style }); } catch { } } return { ...st, styles: local, voices: await voices(), busy: busy && { jobId: busy.jobId, stage: busy.stage } }; },
-    async style(id) { const p = await pack(id); return { ...p.style, instructions: await fsp.readFile(path.join(p.dir, 'STYLE.md'), 'utf8'), credits: p.style.credits }; },
+    async catalog() { const st = await packs.status(); const inst = st.installed; const local = []; for (const id of Object.keys(inst)) { try { local.push({ id, ...(await pack(id)).style }); } catch { } } return { ...st, styles: local, reels: reels ? reels.list() : [], voices: await voices(), eleven: !!(eleven && await eleven.ready().catch(() => false)), busy: busy && { jobId: busy.jobId, stage: busy.stage } }; },
+    async style(id) { const p = await pack(id); return { ...p.style, instructions: await styleText(p), credits: p.style.credits }; },
+    /* 0.19.1: the person's ElevenLabs voices, for the generated narration */
+    async elevenVoices() { if (!eleven || !(await eleven.ready())) return []; return (await eleven.voices()).map(v => ({ id: v.id, name: v.name, category: v.category || '' })); },
     async start({ style, answers, name }) {
       const p = await pack(style);
       const job = await jobs.create({ style, styleVersion: p.style.version, styleDef: p.style, answers, name });
@@ -193,7 +258,7 @@ function createStylesHost({ dir, devDir = null, feed, pins, liftBin: appLift, Br
         const r = await planWithApi(job, style, signal);
         keepBoard(job, r.plan); job.plan = r.plan; job.state = 'plan ready'; job.plan_approved = false; await stepLog(job, `Plan written by ${r.service} (${r.model}), ${r.usage?.input || 0} + ${r.usage?.output || 0} tokens.`); await jobs.write(job); send(jobId, { stage: 'plan ready' }); return job;
       });
-      job.state = 'planning'; await jobs.write(job); return job; // the assistant writes it with save_plan
+      job.state = 'planning'; await jobs.write(job); if (!job.plan) setTimeout(() => autoWrite(jobId).catch(() => { }), 0); return job; // the assistant writes it with save_plan
     },
     async savePlan(jobId, plan, from = 'assistant') { const job = await jobs.read(jobId), style = await styleOf(job); if (job.state === 'rendering') throw Error('Wait for the render to finish.'); const next = jobs.checkPlan(plan, job, style); keepBoard(job, next); job.plan = next; job.state = 'plan ready'; job.plan_approved = false; await stepLog(job, 'Plan saved by the ' + from + ' (' + job.plan.shots.length + ' shots).'); await jobs.write(job); send(jobId, { stage: 'plan ready' }); return job; },
     async approvePlan(jobId, approved = true) { const job = await jobs.read(jobId); if (!job.plan) throw Error('There is no plan yet.'); job.plan_approved = !!approved; job.state = approved ? 'plan approved' : 'plan ready'; await stepLog(job, approved ? 'Plan approved.' : 'Plan sent back.'); await jobs.write(job); send(jobId, { stage: job.state }); return job; },
@@ -228,6 +293,7 @@ function createStylesHost({ dir, devDir = null, feed, pins, liftBin: appLift, Br
           send(jobId, { stage: 'voice' });
           const fps = p.style.engine?.fps || 30, voice = await makeVoice(job, folder, fps), length = await voiceLength(voice.wav);
           const timing = voice.segments ? jobs.timeSegments(job, voice.segments) : jobs.frameTimes(jobs.timeShots(job, voice.words, length), job, fps);
+          if (p.style.scene) { await ensureScene(job, p, timing, { signal }); job.progress = { stage: 'render' }; }
           const r = await renderer.render({ job, timing, pack: p, voiceFile: voice.wav, musicFile: job.answers.music_file && fs.existsSync(job.answers.music_file) ? job.answers.music_file : null, folder, fps, only, force, reuse: job.lastRender, cancelled, progress: x => { job.progress = x; send(jobId, x); } });
           job.timing = timing; job.lastRender = { keys: r.keys, file: r.file || null, duration: r.duration || null, voice: voice.wav, voiceKey: voice.key, segments: voice.segments ? voice.segments.map(x => ({ id: x.id, wav: x.wav, start: x.start, end: x.end })) : null, mixKey: r.mixKey || null, cues: r.cueList || job.lastRender?.cues || [], at: new Date().toISOString(), warnings: r.warnings || [] };
           job.state = only ? prev : 'review'; job.progress = null; await stepLog(job, only ? 'Rendered ' + r.rendered.length + ' shot(s).' : 'Film rendered (' + r.rendered.length + ' of ' + job.plan.shots.length + ' shots drawn again).'); await jobs.write(job);
@@ -307,6 +373,8 @@ function createStylesHost({ dir, devDir = null, feed, pins, liftBin: appLift, Br
     async preview(jobId) {
       const job = await dressOld(await jobs.read(jobId)); if (!job.plan) return { frames: {}, seconds: 0 };
       const p = await pack(job.style), est = api.estimate(job);
+      /* 0.20: an animated reel has no frames to show until its scene is drawn */
+      if (p.style.scene) { try { await ensureScene(job, p, est.timing); } catch (e) { send(jobId, { stage: 'scene failed', error: e.message }); throw e; } send(jobId, { stage: 'scene ready' }); }
       // for the stills every frame is held a second longer, so the next sheet has not started sliding over it
       const held = {}; shotsOf(job).forEach((s, i) => { const t = est.timing[s.id], d = i * 1.2; held[s.id] = { start: t.start + d, end: t.end + d + 1.2, wordAt: t.wordAt + d, words: t.words.map(w => ({ ...w, start: w.start + d, end: w.end + d })), stillAt: t.end + d + 0.45 }; });
       previewing = previewing.catch(() => { }).then(() => renderer.stills({ job, timing: held, pack: p, folder: jobs.folder(jobId) }));
@@ -448,8 +516,25 @@ function createStylesHost({ dir, devDir = null, feed, pins, liftBin: appLift, Br
     },
     cancel(jobId) { if (busy && (!jobId || busy.jobId === jobId)) { busy.controller.abort(); return true; } return false; },
     busy: () => busy && { jobId: busy.jobId, stage: busy.stage },
+    /* 0.19.1: tidy the film list: rename, and a copy that shares nothing with the first film (its files are copied,
+       every path inside is rewritten to the new folder, and the link to the editor project is not carried over) */
+    /* 0.20: draws an animated reel's scene again, with what the person wants different */
+    async redrawScene(jobId, note = '') { const job = await jobs.read(jobId), p = await pack(job.style); if (!p.style.scene) throw Error('This style has no scene to draw again.'); if (!job.plan) throw Error('There is no plan yet.'); if (busy?.jobId === jobId) throw Error('Wait for the film to finish.'); try { await ensureScene(job, p, api.estimate(job).timing, { force: true, note: String(note || '').slice(0, 500) }); } catch (e) { send(jobId, { stage: 'scene failed', error: e.message }); throw e; } send(jobId, { stage: 'scene ready' }); return jobs.read(jobId); },
+    async rename(jobId, name) { const job = await jobs.read(jobId); const n = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (!n) throw Error('Give the film a name.'); job.name = n; await jobs.write(job); send(jobId, { stage: 'note' }); return true; },
+    async duplicate(jobId) {
+      if (busy?.jobId === jobId || writingW.has(jobId)) throw Error('Wait until this film is finished, then copy it.');
+      const job = await jobs.read(jobId), id = 'job-' + crypto.randomBytes(5).toString('hex'), from = jobs.folder(jobId), to = jobs.folder(id);
+      await fsp.cp(from, to, { recursive: true, errorOnExist: true, force: false, mode: fs.constants.COPYFILE_FICLONE });
+      try { const copy = JSON.parse(JSON.stringify(job).split(jobId).join(id)); copy.id = id; copy.name = (String(job.name || 'Film').slice(0, 74) + ' copy'); copy.projectId = null; copy.editor = null; copy.created = new Date().toISOString(); await fsp.rm(path.join(to, 'job.json'), { force: true }); await jobs.write(copy); }
+      catch (e) { await fsp.rm(to, { recursive: true, force: true }); throw e; }
+      send(id, { stage: 'created' }); return id;
+    },
     async remove(jobId) { if (busy?.jobId === jobId) throw Error('Stop it first.'); const f = jobs.folder(jobId); await fsp.rm(f, { recursive: true, force: true }); return true; },
     async get(jobId) { return dressOld(await jobs.read(jobId)); },
+    writerState: jobId => ({ writer: writingW.get(jobId) || null, writer_step: stepW.get(jobId) || null, writer_error: writeErr.get(jobId) || null }),
+    writers: async () => (writer && await writer.available().catch(() => [])) || [],
+    write: async (jobId, who) => { const j = await jobs.read(jobId); if (j.plan) throw Error('The plan is already written.'); autoWrite(jobId, typeof who === 'string' ? who : null, true).catch(() => { }); await new Promise(r => setTimeout(r, 60)); return { ...await api.get(jobId), ...api.writerState(jobId) }; },
+    stopWriting: jobId => !!writer?.stop(jobId),
     voices
   };
 
@@ -471,7 +556,7 @@ function createStylesHost({ dir, devDir = null, feed, pins, liftBin: appLift, Br
       case 'start_style_job': { const job = await api.start({ style: args.style_id, name: args.name, answers: { topic: args.topic, script: args.script, length: args.length, shape: args.shape, look: args.look, narration: args.narration || 'mac', voice: args.voice, captions: args.captions, ai: 'assistant' } }); return { data: view(job) }; }
       case 'save_plan': { const job = await api.savePlan(args.job_id, args.plan); return { data: { ...view(job), next: 'The person now reviews the plan in Video Catter. Call get_style_job to see when it is approved.' } }; }
       case 'add_generated_image': {
-        let file = null; if (args.file) file = await allowed(args.file, context.folders || [], 'picture');
+        let file = null; if (args.file) file = await inboxFile(args.job_id, args.file) || await allowed(args.file, context.folders || [], 'picture');
         return { data: await api.addImage(args.job_id, { file, data: args.data_base64, mime: args.mime_type, name: args.name, credit: args.credit, cutout: args.cutout }) };
       }
       case 'set_shot': return { data: await api.setShot(args.job_id, args.shot_id, args.changes || {}) };
@@ -483,6 +568,35 @@ function createStylesHost({ dir, devDir = null, feed, pins, liftBin: appLift, Br
     }
     throw Error('Unknown style tool.');
   }
-  return { ...api, execute, view };
+  // ---- 0.19.1: each film has a private drop folder in this app's own data, where an assistant may leave its pictures.
+  // A file is taken from there only after its real path (links resolved) is checked to be inside that one folder.
+  const inboxOf = jobId => path.join(dir, 'inbox', String(jobId).replace(/[^\w-]/g, '').slice(0, 60));
+  async function inboxFile(jobId, file) {
+    if (typeof file !== 'string' || !/^[\w-]{4,60}$/.test(String(jobId || ''))) return null;
+    const box = inboxOf(jobId); let realBox, real;
+    try { realBox = await fsp.realpath(box); real = await fsp.realpath(path.resolve(box, file)); } catch { return null; }
+    if (!real.startsWith(realBox + path.sep) || !/\.(png|jpe?g|webp|heic|tiff?)$/i.test(real)) return null;
+    const st = await fsp.stat(real); return st.isFile() && st.size < 40e6 ? real : null;
+  }
+  // ---- 0.19.1: a background assistant (src/ai/assistants.cjs) writes the plan by itself; its steps arrive through the connector
+  const writingW = new Map(), writeErr = new Map(), stepW = new Map();
+  const STEP = { get_style_job: 'Reading your answers', get_style: 'Reading the style', add_generated_image: 'Adding a picture', generate_media: 'Making a picture', save_plan: 'Saving the plan' };
+  function step(name, a) { const id = a?.job_id && writingW.has(a.job_id) ? a.job_id : writingW.size === 1 ? [...writingW.keys()][0] : null; if (!id) return; const w = stepW.get(id) || { calls: 0 }; stepW.set(id, { ...w, label: STEP[name] || w.label || 'Working', calls: w.calls + 1, since: w.since || Date.now() }); send(id, { stage: 'writer' }); }
+  async function autoWrite(jobId, pick = null, manual = false) {
+    if (!writer || writingW.has(jobId)) return false;
+    const job = await jobs.read(jobId).catch(() => null); if (!job || job.plan || job.answers.ai !== 'assistant') { if (manual) throw Error('This film does not need a plan from an assistant now.'); return false; }
+    const list = await writer.available().catch(() => []), who = (list.find(x => x.name === pick) || list[0])?.name;
+    if (!who) { if (manual) throw Error('Set up an assistant in Settings > AI and tools first.'); return false; }
+    writingW.set(jobId, who); writeErr.delete(jobId); stepW.set(jobId, { label: 'Starting ' + who, calls: 0, since: Date.now() }); send(jobId, { stage: 'writer' });
+    const box = inboxOf(jobId); await fsp.mkdir(box, { recursive: true, mode: 0o700 });
+    const prompt = 'Make the Video Catter style film ' + jobId + ' (' + String(job.name || '').replace(/[^\p{L}\p{N} ._()-]/gu, '').slice(0, 80) + '). Read get_style_job and get_style ' + job.style + ' first and follow the style exactly. Pictures: make them with the Video Catter tool generate_media (the person\'s own picture service), or save picture files you made yourself in this folder: ' + box + ' and pass that file path to add_generated_image. Make only pictures the plan uses, and add each one to this film. Then call save_plan once. Do not create or change projects, run shell commands, download files or change anything else on this computer. Stop after save_plan: the person checks the plan in Video Catter before anything is rendered.';
+    try { await writer.write(jobId, job.name, who, prompt, async () => !!(await jobs.read(jobId).catch(() => null))?.plan); } catch (e) { writeErr.set(jobId, e?.stopped ? 'Stopped.' : String(e?.message || e).slice(0, 300)); }
+    writingW.delete(jobId); stepW.delete(jobId);
+    const after = await jobs.read(jobId).catch(() => null); if (after && !after.plan && !writeErr.has(jobId)) writeErr.set(jobId, who + ' stopped without saving a plan. Try again.');
+    if (after?.plan) await stepLog(after, 'Plan written by ' + who + '.').then(() => jobs.write(after)).catch(() => { });
+    send(jobId, { stage: after?.plan ? 'plan ready' : 'writer' });
+    return true;
+  }
+  return { ...api, execute: (name, a, context) => { step(name, a); return execute(name, a, context); }, view };
 }
 module.exports = { createStylesHost };
