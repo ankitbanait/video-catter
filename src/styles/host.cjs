@@ -218,6 +218,22 @@ function createStylesHost({ seeingBin = null, director = null, reels = null, ele
     report.fixed = fixed; report.canRedraw = !!p.style.scene && report.checks.some(c => c.fixable === 'scene' && c.status === 'fail');
     return report;
   }
+  /* 0.20 (phase 5): the song under a scene film: its tempo, beats and downbeats (kept beside the film), for the scene
+     (VideoScene.data.music) and for cutting shots on downbeats when there is no narration to time them */
+  async function musicOf(job) {
+    const f = job.answers.music_file; if (!f || !fs.existsSync(f)) { job.music = null; return null; }
+    const st = await fsp.stat(f), key = hashOf([f, st.size, st.mtimeMs]), cache = path.join(jobs.folder(job.id), 'music-beats.json');
+    try { const c = JSON.parse(await fsp.readFile(cache, 'utf8')); if (c.key === key) return (job.music = c); } catch { }
+    let b = null; try { b = await require('../engines/beats.cjs').detect(ffmpeg, f); } catch (e) { log('styles music beats: ' + e.message); }
+    const m = { key, bpm: b?.bpm || null, beats: (b?.beats || []).slice(0, 2000), downbeats: (b?.downbeats || []).slice(0, 600) };
+    await fsp.writeFile(cache, JSON.stringify(m)).catch(() => { }); return (job.music = m);
+  }
+  function onDownbeats(job, timing) {
+    const d = job.music?.downbeats; if (!d?.length || job.answers.narration !== 'none') return timing;
+    const shots = shotsOf(job), out = { ...timing }; let prev = 0;
+    shots.forEach((s, i) => { const t = timing[s.id]; if (!t) return; let end = t.end; if (i < shots.length - 1) { const near = d.filter(x => x > prev + 0.8 && Math.abs(x - t.end) <= 0.7).sort((a, b) => Math.abs(a - t.end) - Math.abs(b - t.end))[0]; if (near != null) end = near; } const shift = s => +(s - t.start + prev).toFixed(3); out[s.id] = { ...t, start: +prev.toFixed(3), end: +end.toFixed(3), wordAt: Math.min(end, shift(t.wordAt)), words: (t.words || []).map(w => ({ ...w, start: shift(w.start), end: shift(w.end) })), stillAt: t.stillAt != null ? Math.min(end - 0.05, shift(t.stillAt)) : undefined }; prev = end; });
+    return out;
+  }
   async function ensureScene(job, p, timing, { signal, force = false, note = '' } = {}) {
     if (!p.style.scene) return job;
     const key = sceneKey(job), folder = jobs.folder(job.id);
@@ -323,7 +339,8 @@ function createStylesHost({ seeingBin = null, director = null, reels = null, ele
         try {
           send(jobId, { stage: 'voice' });
           const fps = p.style.engine?.fps || 30, voice = await makeVoice(job, folder, fps), length = await voiceLength(voice.wav);
-          const timing = voice.segments ? jobs.timeSegments(job, voice.segments) : jobs.frameTimes(jobs.timeShots(job, voice.words, length), job, fps);
+          if (p.style.scene) await musicOf(job);
+          const timing = onDownbeats(job, voice.segments ? jobs.timeSegments(job, voice.segments) : jobs.frameTimes(jobs.timeShots(job, voice.words, length), job, fps));
           if (p.style.scene) { await ensureScene(job, p, timing, { signal }); job.progress = { stage: 'render' }; }
           const r = await renderer.render({ job, timing, pack: p, voiceFile: voice.wav, musicFile: job.answers.music_file && fs.existsSync(job.answers.music_file) ? job.answers.music_file : null, folder, fps, only, force, reuse: job.lastRender, cancelled, progress: x => { job.progress = x; send(jobId, x); } });
           job.timing = timing; job.lastRender = { keys: r.keys, file: r.file || null, duration: r.duration || null, voice: voice.wav, voiceKey: voice.key, segments: voice.segments ? voice.segments.map(x => ({ id: x.id, wav: x.wav, start: x.start, end: x.end })) : null, mixKey: r.mixKey || null, cues: r.cueList || job.lastRender?.cues || [], at: new Date().toISOString(), warnings: r.warnings || [] };
@@ -404,7 +421,7 @@ function createStylesHost({ seeingBin = null, director = null, reels = null, ele
     },
     async preview(jobId) {
       const job = await dressOld(await jobs.read(jobId)); if (!job.plan) return { frames: {}, seconds: 0 };
-      const p = await pack(job.style), est = api.estimate(job);
+      const p = await pack(job.style); if (p.style.scene) await musicOf(job); const est = api.estimate(job); est.timing = onDownbeats(job, est.timing);
       /* 0.20: an animated reel has no frames to show until its scene is drawn */
       if (p.style.scene) { try { await ensureScene(job, p, est.timing); } catch (e) { send(jobId, { stage: 'scene failed', error: e.message }); throw e; } send(jobId, { stage: 'scene ready' }); }
       // for the stills every frame is held a second longer, so the next sheet has not started sliding over it

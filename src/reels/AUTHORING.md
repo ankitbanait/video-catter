@@ -21,7 +21,10 @@ VideoScene.define({
 No `<html>`, `<head>` or `<body>`. No markdown fences around it. No explanation.
 
 ## The data
-`VideoScene.data` is `{ title, language, width, height, duration, fps, captions, beats }`.
+`VideoScene.data` is `{ title, language, width, height, duration, fps, captions, beats, music }`.
+`music` is `null`, or the song under the film: `{ bpm, beats: [seconds], downbeats: [seconds] }`. When it is there, land
+the peak of each move on a beat (start it a little before), change something on every downbeat, and cut or switch
+looks only on downbeats. Find the beat at `t` with a search over `music.beats`; never use a clock.
 `beats` is the storyboard, in order: `{ id, start, end, line, word, headline, visual, words: [{ text, start, end }] }`.
 - `line` is what the narrator says during the beat. Do NOT print the whole line on screen.
 - `word` is the one or two key words to show big. `headline` is a short on-screen title when given.

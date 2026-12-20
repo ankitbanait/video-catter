@@ -4,28 +4,30 @@
 // assistant writes one scene for the film from that description, and engine/reel.html plays it for the Styles renderer
 // in its locked window. To the rest of the app each style looks like an installed pack that ships with the app.
 const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path');
-const ID = /^(reel-\d{3}|motion-\d{2})$/, VERSION = '1.0.0';
+const ID = /^(reel-\d{3}|motion-\d{2}|explainer-\d{2}|art-\d{2}|music-\d{2})$/, VERSION = '1.0.0';
 const LANGS = { en: 'English', hinglish: 'Hinglish (Hindi written in Latin letters, with the usual English words mixed in)', hi: 'Hindi, written in Devanagari' };
 
 function createReelsLibrary({ dir = __dirname } = {}) {
   let cat = null;
   /* animated reels (LumReels) and motion graphics (adapted from Bang Motion, MIT, see LICENSE-bang-motion.txt) */
   const readList = f => { try { return JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { return []; } };
-  const catalog = () => cat ??= [...readList('catalog.json'), ...readList('motion.json')];
-  const kindOf = c => c.motion ? 'Motion graphics' : 'Animated reels';
-  const sizes = c => c.motion ? { lengths: [10, 20, 30, 45], shapes: ['16:9', '9:16', '1:1'], shape: '16:9', length: 20 } : { lengths: [15, 30, 45, 60], shapes: ['9:16', '16:9', '1:1'], shape: '9:16', length: 30 };
+  /* 0.20 (phase 5): the sections Explainers, Art and drawing, and Music videos (sections.json, guides in sections/) */
+  const catalog = () => cat ??= [...readList('catalog.json'), ...readList('motion.json'), ...readList('sections.json')];
+  const kindOf = c => c.section || (c.motion ? 'Motion graphics' : 'Animated reels');
+  const SECTION_SIZES = { 'Explainers': { lengths: [30, 60, 90, 120, 180], shapes: ['16:9', '9:16', '1:1'], shape: '16:9', length: 60 }, 'Art and drawing': { lengths: [15, 30, 45, 60, 90], shapes: ['9:16', '16:9', '1:1'], shape: '9:16', length: 30 }, 'Music videos': { lengths: [15, 30, 45, 60, 90, 120], shapes: ['9:16', '16:9', '1:1'], shape: '9:16', length: 30 } };
+  const sizes = c => c.section && SECTION_SIZES[c.section] ? SECTION_SIZES[c.section] : c.motion ? { lengths: [10, 20, 30, 45], shapes: ['16:9', '9:16', '1:1'], shape: '16:9', length: 20 } : { lengths: [15, 30, 45, 60], shapes: ['9:16', '16:9', '1:1'], shape: '9:16', length: 30 };
   const entry = id => catalog().find(c => c.id === id) || null;
   function style(c) {
     return {
       format: 1, id: c.id, name: c.name, version: VERSION, category: kindOf(c), group: c.group, topics: c.topics, genre: c.genre,
       summary: c.blurb, short: c.blurb, goodFor: c.topics, notFor: [], lengths: sizes(c).lengths, shapes: sizes(c).shapes, looks: [],
-      questions: { topic: '', script: '', length: sizes(c).length, shape: sizes(c).shape, narration: 'mac', voice: '', captions: true, language: 'en', ai: 'assistant' },
+      questions: { topic: '', script: '', length: sizes(c).length, shape: sizes(c).shape, narration: c.section === 'Music videos' ? 'none' : 'mac', voice: '', captions: c.section !== 'Music videos', language: 'en', ai: 'assistant' }, needsMusic: c.section === 'Music videos',
       limits: { shots: [2, 16], word: 22, headline: 48, line: 220, imagesPerShot: 0 }, layouts: [], icons: [],
       engine: { page: 'reel.html', fps: 30 }, scene: true, technique: c.technique, difficulty: c.difficulty, builtin: true,
-      credits: [c.skill ? { what: 'Style guide', who: c.skill, licence: 'MIT', url: 'https://github.com/' + c.skill } : c.motion ? { what: 'Style direction and motion rules', who: 'Bang Motion (Bang Tutorial)', licence: 'MIT', url: 'https://github.com/bangtutorial/bang-motion' } : { what: 'Style description', who: 'LumReels (Lumtek)', licence: 'MIT', url: 'https://github.com/lumtekvn/lumreels' }]
+      credits: [c.skill ? { what: 'Style guide', who: c.skill, licence: 'MIT', url: 'https://github.com/' + c.skill } : c.section ? { what: 'Style guide', who: 'Written for Video Catter', licence: '', url: '' } : c.motion ? { what: 'Style direction and motion rules', who: 'Bang Motion (Bang Tutorial)', licence: 'MIT', url: 'https://github.com/bangtutorial/bang-motion' } : { what: 'Style description', who: 'LumReels (Lumtek)', licence: 'MIT', url: 'https://github.com/lumtekvn/lumreels' }]
     };
   }
-  const guidance = async id => { const c = entry(id); if (!c) throw Error('Unknown style.'); return c.motion ? (await fsp.readFile(path.join(dir, 'MOTION-LAWS.md'), 'utf8')) + '\n\n' + (await fsp.readFile(path.join(dir, 'motion', c.n + '.md'), 'utf8')) : fsp.readFile(path.join(dir, 'guidance', c.n + '.md'), 'utf8'); };
+  const guidance = async id => { const c = entry(id); if (!c) throw Error('Unknown style.'); if (c.section) return (c.section === 'Explainers' ? (await fsp.readFile(path.join(dir, 'MOTION-LAWS.md'), 'utf8')) + '\n\n' : '') + (await fsp.readFile(path.join(dir, 'sections', c.id + '.md'), 'utf8')); return c.motion ? (await fsp.readFile(path.join(dir, 'MOTION-LAWS.md'), 'utf8')) + '\n\n' + (await fsp.readFile(path.join(dir, 'motion', c.n + '.md'), 'utf8')) : fsp.readFile(path.join(dir, 'guidance', c.n + '.md'), 'utf8'); };
   // What the planner (assistant or API model) reads: how to write the storyboard for this style.
   async function instructions(id) {
     const c = entry(id); if (!c) throw Error('Unknown style.');
@@ -83,7 +85,7 @@ ${await guidance(id)}
   }
   return {
     is: id => ID.test(String(id)) && !!entry(id),
-    list: () => catalog().map(c => ({ id: c.id, name: c.name, summary: c.blurb, short: c.blurb, category: kindOf(c), group: c.group, topics: c.topics, genre: c.genre, technique: c.technique, difficulty: c.difficulty, colours: c.colours || [], preview: fs.existsSync(path.join(dir, 'previews', c.id + '.mp4')) ? 'reels/previews/' + c.id + '.mp4' : null, thumb: fs.existsSync(path.join(dir, 'previews', c.id + '.jpg')) ? 'reels/previews/' + c.id + '.jpg' : null, lengths: sizes(c).lengths, shapes: sizes(c).shapes, looks: [], goodFor: c.topics, version: VERSION, scene: true, builtin: true, questions: style(c).questions })),
+    list: () => catalog().map(c => ({ id: c.id, name: c.name, summary: c.blurb, short: c.blurb, category: kindOf(c), group: c.group, topics: c.topics, genre: c.genre, technique: c.technique, difficulty: c.difficulty, colours: c.colours || [], preview: fs.existsSync(path.join(dir, 'previews', c.id + '.mp4')) ? 'reels/previews/' + c.id + '.mp4' : null, thumb: fs.existsSync(path.join(dir, 'previews', c.id + '.jpg')) ? 'reels/previews/' + c.id + '.jpg' : null, lengths: sizes(c).lengths, shapes: sizes(c).shapes, looks: [], goodFor: c.topics, version: VERSION, scene: true, builtin: true, questions: style(c).questions , needsMusic: c.section === 'Music videos'})),
     get: id => { const c = entry(id); return c ? { version: VERSION, dir: path.join(dir, 'engine'), style: style(c), builtin: true } : null; },
     instructions, scenePrompt, LANGS
   };

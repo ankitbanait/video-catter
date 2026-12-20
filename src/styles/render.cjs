@@ -44,7 +44,7 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
   function sceneFilm(job, timing, scene) {
     const { W, H } = require('./frame.cjs').frame(job.answers.shape), shots = job.plan.shots;
     const duration = Math.max(1, ...shots.map(s => timing[s.id]?.end || 0));
-    return { title: job.plan.title || job.name, language: job.answers.language || 'en', width: W, height: H, duration: +duration.toFixed(3), fps: 30, scene, fontCss: sceneFontCss,
+    return { title: job.plan.title || job.name, language: job.answers.language || 'en', width: W, height: H, duration: +duration.toFixed(3), fps: 30, scene, fontCss: sceneFontCss, music: job.music || null,
       beats: shots.map(s => { const t = timing[s.id] || {}; return { id: s.id, start: +(+t.start || 0).toFixed(3), end: +(+t.end || 0).toFixed(3), line: s.line, word: s.word, headline: s.headline || '', visual: s.visual || '', words: (t.words || []).map(w => ({ text: w.text, start: w.start, end: w.end })) }; }) };
   }
   const fontCss = FONTS.map(([name, file]) => fs.existsSync(path.join(fontsDir, file)) ? `@font-face { font-family: "${name}"; src: url("${pathToFileURL(path.join(fontsDir, file)).href}"); font-weight: 100 900; }` : '').join('\n');
@@ -66,7 +66,7 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
   }
   // A shot's file depends on the shot, its neighbours (sheets slide over each other) and the film settings.
   function shotKeys(job, timing, pack) {
-    const shots = job.plan.shots, g = { v: pack.version, shape: job.answers.shape, look: job.plan.look, captions: job.answers.captions, seed: job.seed, ...(job.scene ? { scene: job.scene.hash, at: shots.map(s => [timing[s.id]?.start, timing[s.id]?.end]), lang: job.answers.language } : {}) };
+    const shots = job.plan.shots, g = { v: pack.version, shape: job.answers.shape, look: job.plan.look, captions: job.answers.captions, seed: job.seed, ...(job.scene ? { scene: job.scene.hash, at: shots.map(s => [timing[s.id]?.start, timing[s.id]?.end]), lang: job.answers.language, music: job.music?.key || null } : {}) };
     const picture = s => s && s.images.map(im => [im, job.images[im.image_id]?.hash]);
     /* 0.19: a shot's file depends on its own content and its own timing measured from its start (not on where it sits in
        the film), and on the next sheet's paper only, which slides over its last 0.45 s (pack 1.2.0 and later). So a

@@ -6,6 +6,12 @@ const { createReelsLibrary, cleanScene } = require('../src/reels/library.cjs');
   const L = createReelsLibrary(), list = L.list(); let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(list.filter(x => x.category === 'Animated reels').length === 163, '163 animated reels');
   ok(list.filter(x => x.category === 'Motion graphics').length === 36, '36 motion graphics styles');
+  // 0.20 (phase 5): the new sections, with a guide for every style and the right sizes
+  ok(list.filter(x => x.category === 'Explainers').length === 23 && list.filter(x => x.category === 'Art and drawing').length === 21 && list.filter(x => x.category === 'Music videos').length === 13, 'Explainers 23, Art and drawing 21, Music videos 13');
+  for (const x of list.filter(y => /^(explainer|art|music)-/.test(y.id))) ok(/## 5\. Signature motion/.test(await L.instructions(x.id)), x.id + ' has its guide');
+  ok(L.get('explainer-01').style.questions.shape === '16:9' && L.get('explainer-01').style.lengths.includes(180), 'explainers are wide and run up to 3 minutes');
+  ok(L.get('music-01').style.needsMusic && L.get('music-01').style.questions.narration === 'none' && !L.get('art-01').style.needsMusic, 'a music video needs a song and has no narration by default');
+  ok(/data\.music|`music` is/.test(fs.readFileSync(path.join(__dirname, '..', 'src', 'reels', 'AUTHORING.md'), 'utf8')), 'scenes are told how to use the song\'s beats');
   ok(L.is('motion-19') && /Line-art/.test(L.get('motion-19').style.name) && /MIT/.test(await L.instructions('motion-19')), 'skill styles are in the library with their source');
   ok(/Three pillars/.test(await L.scenePrompt('motion-19', { title: 'T', language: 'en', width: 1920, height: 1080, duration: 8, fps: 30, captions: false, beats: [] })), 'every scene gets the motion craft rules');
   for (const f of ['vendor/d3.min.js', 'vendor/matter.min.js', 'vendor/lottie.min.js', 'vendor/lucide.min.js']) ok(fs.readFileSync(path.join(__dirname, '..', 'src', 'reels', 'engine', 'reel.html'), 'utf8').includes(f), f + ' is on the scene page');

@@ -109,14 +109,14 @@ function judge(m, { kind, text = null, beats = null, words = null, hasSpeech = t
   // text on screen
   if (!text) add('text', 'Text on screen', 'skip', 'Text positions are measured only in films drawn by a style scene.');
   else {
-    const W = m.width || 1080, H = m.height || 1920, k = W / 1080, vertical = H > W;
+    const W = m.width || 1080, H = m.height || 1920, k = Math.min(W, H) / 1080, vertical = H > W; /* sizes scale with the short side: 1080 on both a reel and a wide film */
     const zone = vertical ? { x0: 0.035 * W, x1: 0.965 * W, y0: 0.06 * H, y1: 0.92 * H } : { x0: 0.05 * W, x1: 0.95 * W, y0: 0.067 * H, y1: 0.915 * H };
     const out1 = [], overlap = [], small = [], band = [], dim = [];
     for (const s of text) {
       const boxes = s.boxes.filter(b => b.w > 2 && b.h > 2);
       for (const b of boxes) {
         if (b.x < 14 || b.y < 14 || b.x + b.w > W - 14 || b.y + b.h > H - 14 || (!b.caption && (b.x < zone.x0 - 2 || b.x + b.w > zone.x1 + 2 || b.y < zone.y0 - 2 || b.y + b.h > zone.y1 + 2))) out1.push([s.t, b.text]);
-        if (b.size && b.size < (b.caption ? 48 : 28) * k * (vertical ? 1 : 0.8)) small.push([s.t, b.text, Math.round(b.size / k)]);
+        if (b.size && b.size < (b.caption ? 48 : 28) * k) small.push([s.t, b.text, Math.round(b.size / k)]);
         if (captions && !b.caption && vertical && b.y + b.h > 0.76 * H && b.y < 0.9 * H) band.push([s.t, b.text]);
         if (b.contrast != null && b.contrast < 3) dim.push([s.t, b.text, r2(b.contrast)]);
       }

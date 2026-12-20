@@ -34,7 +34,7 @@
     document.getElementById('vc-fonts').textContent = String(film.fontCss || '');
     stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.transform = 'scale(' + (window.innerWidth / W) + ')';
     var VS = window.VideoScene, define = VS.define;
-    VS.data = { title: film.title || '', language: film.language || 'en', width: W, height: H, duration: +film.duration || 8, fps: +film.fps || 30, captions: !!film.captions, beats: film.beats || [] };
+    VS.data = { title: film.title || '', language: film.language || 'en', width: W, height: H, duration: +film.duration || 8, fps: +film.fps || 30, captions: !!film.captions, beats: film.beats || [], music: film.music || null };
     VS.define = function (o) { o = o || {}; o.duration = VS.data.duration; o.fps = VS.data.fps; o.width = W; o.height = H; scene = define(o); return scene; };
     try { inject(film.scene); } catch (e) { note(e); }
     for (var i = 0; i < 100 && !scene; i++) await wait(50);

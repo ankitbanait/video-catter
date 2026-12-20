@@ -17,7 +17,8 @@
   const clock = s => { s = Math.max(0, +s || 0); return Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0'); };
   const mb = b => b < 1e6 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1e6).toFixed(1) + ' MB';
   const media = (job, file) => 'visor://media/styles/' + encodeURIComponent(job.id) + '/' + String(file).split(/[\\/]/).slice(-2).map(encodeURIComponent).join('/');
-  const TABS = ['Animated reels', 'Motion graphics', 'Talking head'];
+  const TABS = ['Animated reels', 'Motion graphics', 'Explainers', 'Art and drawing', 'Music videos', 'Talking head']; /* 0.20 (phase 5): three more sections */
+  const WIDE = c => c === 'Motion graphics' || c === 'Explainers';
   /* 0.20: a style by id: a downloaded pack, or one of the animated reels that ship with the app */
   const styleById = id => (cat?.styles || []).find(x => x.id === id) || (cat?.reels || []).find(x => x.id === id) || null;
   // What the gallery shows before anything is downloaded. The preview loops ship with the app.
@@ -63,7 +64,7 @@
   async function loadLessons() { await Promise.all(CATALOG.map(async c => { try { lessonsCache[c.id] = await call('lessons', c.id); } catch { lessonsCache[c.id] = []; } })); }
   /* 0.20: Animated reels: 163 styles, found by group, topic or search. A card plays its preview on hover; until a
      preview is rendered the card is drawn in the style's own colours. */
-  const GROUPS = { 'Animated reels': ['Ads and promos', 'Faceless explainers', 'Mixed media', 'Culture and craft'], 'Motion graphics': ['Opener', 'Promo', 'Explainer', 'Kinetic typography', 'Product demo'] };
+  const GROUPS = { 'Animated reels': ['Ads and promos', 'Faceless explainers', 'Mixed media', 'Culture and craft'], 'Motion graphics': ['Opener', 'Promo', 'Explainer', 'Kinetic typography', 'Product demo'], 'Explainers': ['Tech explainer', 'Data story', 'Product story', 'Kinetic type'], 'Art and drawing': ['Stickman and whiteboard', 'Art movements'], 'Music videos': ['Music video', 'Lyric video'] };
   const reelsHere = () => (cat?.reels || []).filter(r => r.category === view.tab);
   function reelsShown() {
     const f = view.rf, words = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -73,8 +74,8 @@
     const c = r.colours || [], bg = c[0] || '#20222B', a = c[2] || c[1] || '#F3EFE4', b2 = c[1] || '#3A3D4A', d = c[3] || a, id = esc(r.id), n = esc(r.name);
     const thumb = r.preview ? '<video src="' + esc(r.preview) + '" muted loop playsinline preload="none"' + (r.thumb ? ' poster="' + esc(r.thumb) + '"' : '') + '></video>'
       : r.thumb ? '<img src="' + esc(r.thumb) + '" alt="" loading="lazy" draggable="false">'
-      : '<span class="r20-poster' + (r.category === 'Motion graphics' ? ' wide' : '') + '" style="--a:' + bg + ';--b:' + b2 + ';--c:' + a + ';--d:' + d + '"><i></i><i></i><i></i><b>' + n + '</b></span>';
-    return '<article class="r20-card' + (r.category === 'Motion graphics' ? ' wide' : '') + '" data-style="' + id + '"><button type="button" class="r20-thumb" data-j="make" data-id="' + id + '" aria-label="Make a film in ' + n + '">' + thumb + '<span class="r20-go">' + ic('wand-sparkles') + ' Make a film</span></button>'
+      : '<span class="r20-poster' + (WIDE(r.category) ? ' wide' : '') + '" style="--a:' + bg + ';--b:' + b2 + ';--c:' + a + ';--d:' + d + '"><i></i><i></i><i></i><b>' + n + '</b></span>';
+    return '<article class="r20-card' + (WIDE(r.category) ? ' wide' : '') + '" data-style="' + id + '"><button type="button" class="r20-thumb" data-j="make" data-id="' + id + '" aria-label="Make a film in ' + n + '">' + thumb + '<span class="r20-go">' + ic('wand-sparkles') + ' Make a film</span></button>'
       + '<div class="r20-body"><h3 title="' + n + '">' + n + '</h3><p title="' + esc(r.summary) + '">' + esc(r.summary) + '</p><div class="r20-tags"><span class="j-chip">' + esc(r.group) + '</span>' + (r.topics || []).slice(0, 1).map(t => '<span class="j-chip">' + esc(t) + '</span>').join('') + '</div></div></article>';
   }
   function reelsFill() {
@@ -91,7 +92,7 @@
     return '<div class="r20-bar"><label class="r20-find">' + ic('search') + '<input id="r20-q" type="search" placeholder="Search styles" aria-label="Search styles" autocomplete="off" value="' + esc(f.q) + '"></label><span class="v-muted" id="r20-count"></span></div>'
       + '<div class="r20-chips" role="group" aria-label="Kind of video">' + chip('group', '', 'All', all.length) + (GROUPS[view.tab] || []).map(g => chip('group', g, g, all.filter(r => r.group === g).length)).join('') + '</div>'
       + '<div class="r20-chips sub" role="group" aria-label="Topic">' + chip('topic', '', 'Any topic') + topics.map(t => chip('topic', t, t)).join('') + '</div>'
-      + '<div class="r20-grid' + (view.tab === 'Motion graphics' ? ' wide' : '') + '" id="r20-grid"></div>';
+      + '<div class="r20-grid' + (WIDE(view.tab) ? ' wide' : '') + '" id="r20-grid"></div>';
   }
   function gallery() {
     const box = q('#v-content'); if (!box) return;
@@ -199,6 +200,7 @@
       if (!ai) return fail('Styles need an AI. Connect your AI or your assistant.');
       if (!topic && !script) return fail('Give a topic or paste a script.', '#j-topic');
       if (val('j-narration') === 'file' && !askFiles.voice) return fail('Choose your recording, or pick another narration.');
+      if (st.needsMusic && !askFiles.music) return fail('Add the song this film is cut to (Music).'); /* 0.20: music videos */
       const engine = val('j-narration') === 'mac' ? val('j-engine') || 'computer' : 'computer', elv = q('#j-elvoice');
       if (engine === 'elevenlabs' && !cat?.eleven) return fail('Connect ElevenLabs, or choose the voice on this computer.');
       if (engine === 'elevenlabs' && !elv.value) return fail('Choose an ElevenLabs voice.', '#j-elvoice');
