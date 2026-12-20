@@ -274,5 +274,30 @@ module.exports = deps => {
     const done = await editor('_picture_reframe', { project_id: args.project_id, clip_id: c.id, scale, keys });
     return { ...done, followed: args.subject, samples: pts.length, room_percent: { x: r2(roomX), y: r2(roomY) }, note: 'x' + (keys.y.length ? ' and y' : '') + ' keyframes follow the ' + (args.subject === 'person' ? 'person' : 'movement') + '; the picture always covers the frame. Check with get_frames.' };
   }
-  return { handlers, ipc: {} };
+  /* 0.20 (phase 5): 2.5D picture motion (src/engines/parallax.cjs). The picture clip's subject is cut out (macOS Vision),
+     the gap behind it painted over, and a camera moves through the two layers; the clip becomes that video, same length. */
+  async function animatePicture(args, editor) {
+    const { state } = await editor('_state', { project_id: args.project_id, time: 0 }), c = (state.clips || []).find(x => x.id === args.clip_id);
+    if (!c) throw plain('There is no clip ' + args.clip_id + '.'); const A = deps.asset(c.asset); if (A?.kind !== 'image' || !A.path) throw plain('animate_picture works on picture clips.');
+    const sp = Number(state.speed) || 1, seconds = Math.min(30, Math.max(1, (c.end - c.start) / sp + 0.2)), [rw, rh] = String(state.ratio || '16/9').split('/').map(Number), ratio = rw / rh || 16 / 9;
+    const W = ratio >= 1 ? 1920 : 1080, H = Math.round(W / ratio / 2) * 2, S = sharp(), meta = await S(A.path).rotate().metadata();
+    const sw = (meta.orientation || 1) >= 5 ? meta.height : meta.width, sh = (meta.orientation || 1) >= 5 ? meta.width : meta.height;
+    let background = A.path, parts = [], cutNote = 'The whole picture moves (no subject was separated).';
+    const bin = await helper('separate');
+    if (bin && args.depth !== false) {
+      const Z = require('../simthings/separate.cjs').createSeparate({ dir: deps.root, sharp: S, bin, log: deps.log });
+      try { const look = await Z.look({ id: c.asset, path: A.path }), big = look.parts.slice().sort((x, y) => y.box[2] * y.box[3] - x.box[2] * x.box[3])[0];
+        if (big && big.box[2] * big.box[3] > 0.02 && big.box[2] * big.box[3] < 0.92) { const cut = await Z.cut(c.asset, [big.id]); background = cut.background; parts = cut.parts; cutNote = 'The subject was cut out and moves in front of the background.'; } }
+      catch (e) { deps.log('animate_picture: ' + e.message); } finally { await Z.close().catch(() => { }); }
+    }
+    const out = tmp('.mp4');
+    await require('../engines/parallax.cjs').render({ sharp: S, ffmpeg: deps.ffmpeg, background, parts, out, width: W, height: H, seconds, preset: args.camera || 'auto', amount: args.amount || 'medium', sourceWidth: sw, sourceHeight: sh });
+    await gone([background === A.path ? null : background, ...parts.map(p => p.file)].filter(Boolean));
+    const item = await deps.register(out); item.name = String(A.name || 'Picture').replace(/\.[^.]+$/, '') + ' (moving)';
+    await editor('import_media', { project_id: args.project_id, assets: [item], add_to_timeline: false });
+    const data = await editor('replace_clip', { project_id: args.project_id, clip_id: args.clip_id, asset_id: item.id });
+    return { ...(data && typeof data === 'object' ? data : {}), asset_id: item.id, seconds: r2(seconds), note: cutNote + ' The picture clip now plays that video, same place and length; undo_last_edit takes it back.' };
+  }
+  handlers.animate_picture = (args, context, editor) => one(() => animatePicture(args, editor));
+  return { handlers, ipc: { animate: (projectId, clipId, camera, amount) => one(() => animatePicture({ project_id: String(projectId), clip_id: String(clipId), camera: typeof camera === 'string' ? camera : 'auto', amount: typeof amount === 'string' ? amount : 'medium' }, deps.editor)) } };
 };

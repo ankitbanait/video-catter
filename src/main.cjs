@@ -363,6 +363,7 @@ event('storageClean',async(used,opts={})=>{
  event('wish',async(area,method,...args)=>{const fn=wishAreasV20[area]?.ipc?.[method];if(typeof fn!=='function')throw Error('Unknown request');return fn(...args);});
 
  let stylesHostJ=null;const commandHost=connectorHost.createHost({window:()=>win,root,register,job,exportProject:runExport,styles:()=>stylesHostJ,memory:memoryToolsV20,extras:()=>wishHandlersV20,log:connectorLog,importDone:()=>{if(win&&!win.isDestroyed())win.webContents.send('progress',{percent:100,label:'',close:'prepare'});}});
+ /* 0.20 (phase 5): the editor's own buttons reach the assistant tools (presenter effects) */wishDeps.execute=async(n,a)=>{const r=await commandHost.execute(n,a,{folders:[]});return r?.data??r;};
  connector=require('./connector/server.cjs').createConnector({file:path.join(app.getPath('userData'),'connector-settings.json'),connectionFile,version:require('../package.json').version,execute:(...args)=>commandHost.execute(...args),log:connectorLog});
  await connector.load().catch(e=>connectorLog(e.message));
  const bridgeFile=path.join(__dirname,'connector','bridge.cjs').replace('app.asar'+path.sep,'app.asar.unpacked'+path.sep);
