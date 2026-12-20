@@ -6,7 +6,7 @@
 //   beats - the planned lines with their times, for reading time
 //   words - the words planned and the words heard in the film, for clipped or missing words
 // Each check is passed, failed (with times and the fix), warned or skipped (with why). A skipped check is never a pass.
-const { spawn } = require('node:child_process');
+const { spawn, execFile } = require('node:child_process'), fs = require('node:fs');
 
 const r2 = x => Math.round(x * 100) / 100;
 // presets by shape of film: hook time, longest still stretch, longest silence inside speech
@@ -56,10 +56,20 @@ async function measure({ ffmpeg, file, cancelled }) {
   return { ...info, freezes: freeze.list, blacks, whites, silences: sil.list, loudness: info.audio && I ? +I[1] : null, truePeak: info.audio && TP && TP[1] !== '-inf' ? +TP[1] : null };
 }
 
+// Faces and text in the same frames (macOS Vision, native-bin/seeing overlap): 2 a second for short films, fewer for long ones.
+function facesAndText({ seeingBin, file, duration }) {
+  if (!seeingBin || !fs.existsSync(seeingBin)) return Promise.resolve(null);
+  const rate = duration <= 90 ? 2 : duration <= 300 ? 1 : 0.5;
+  return new Promise(resolve => execFile(seeingBin, ['overlap', file, String(rate), String(Math.min(600, Math.ceil(duration) + 1))], { timeout: 300000, maxBuffer: 6e7 }, (e, out) => { if (e) return resolve(null); try { resolve(JSON.parse(out)); } catch { resolve(null); } }));
+}
+// What the sounds, music and pictures in a film are, and whether their rights are known.
+// items: [{ name, kind: 'sound'|'music'|'voice'|'picture'|'footage', source: 'app'|'public-domain'|'generated'|'own'|'unknown' }]
 // words planned against words heard: share of planned words that were not heard (order kept)
 function missingWords(planned, heard) {
   const norm = w => String(w).toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '');
-  const a = planned.map(norm).filter(Boolean), b = heard.map(norm).filter(Boolean); if (!a.length) return null;
+  // numbers are written one way and heard another ("100" or "one hundred"), so they are left out of the comparison
+  const NUM = /^(\d[\d.,]*|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakh|lakhs|crore|crores|million|billion|percent|rs|rupees?)$/;
+  const a = planned.map(norm).filter(w => w && !NUM.test(w)), b = heard.map(norm).filter(w => w && !NUM.test(w)); if (!a.length) return null;
   const dp = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
   for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
   return 1 - dp[a.length][b.length] / a.length;
@@ -67,7 +77,7 @@ function missingWords(planned, heard) {
 
 // The report. kind: 'reel' (short vertical) or 'other'. text: [{ t, boxes:[{ x, y, w, h, size, caption, contrast, text }] }]
 // in film pixels; beats: [{ start, end, text }]; words: { planned:[], heard:[] }; hasSpeech: the film has a voice.
-function judge(m, { kind, text = null, beats = null, words = null, hasSpeech = true, captions = false } = {}) {
+function judge(m, { kind, text = null, beats = null, words = null, hasSpeech = true, captions = false, faces = null, looks = null, rights = null } = {}) {
   const L = LIMITS[kind] || (m.height > m.width ? LIMITS.reel : LIMITS.other), out = [], D = m.duration;
   const add = (id, name, status, detail, extra = {}) => out.push({ id, name, status, detail, ...extra });
   // hook: something moves within the first second, and the first frame is not blank
@@ -125,6 +135,20 @@ function judge(m, { kind, text = null, beats = null, words = null, hasSpeech = t
     const measured = text.some(s => s.boxes.some(b => b.contrast != null));
     add('text-contrast', 'Text contrast', !measured ? 'skip' : dim.length ? 'warn' : 'pass', !measured ? 'Contrast could not be measured.' : dim.length ? 'Text may be hard to read against what is behind it: ' + show(dim) + '.' : 'Text stands out from what is behind it.', dim.length ? { at: times(dim), fix: 'Give the text a darker or lighter background, or a stronger colour.' } : {});
   }
+  // captions and titles over a face (measured on the finished picture)
+  if (!faces) add('face', 'Faces clear', 'skip', 'Faces are found only on a Mac (Vision).');
+  else { const fr = faces.frames || [], withFace = fr.filter(f => f.faces?.length), hit = [];
+    for (const f of withFace) for (const fc of f.faces) { const area = fc[2] * fc[3]; let cover = 0; for (const t of f.texts || []) { const w = Math.min(fc[0] + fc[2], t[0] + t[2]) - Math.max(fc[0], t[0]), h = Math.min(fc[1] + fc[3], t[1] + t[3]) - Math.max(fc[1], t[1]); if (w > 0 && h > 0) cover += w * h; } if (area > 0 && cover / area > 0.03) { hit.push(f.t); break; } }
+    if (!withFace.length) add('face', 'Faces clear', 'pass', 'No faces in the film.');
+    else add('face', 'Faces clear', hit.length ? 'fail' : 'pass', hit.length ? 'Text covers a face in ' + hit.length + ' of ' + withFace.length + ' measured frames with a face.' : 'No text covers a face (' + withFace.length + ' frames with a face measured).', hit.length ? { at: [...new Set(hit.map(r2))].slice(0, 8), fix: 'Move the captions or titles off the face (lower, or to the side).' } : {}); }
+  // variety: the shots do not look alike three times running (from one small picture per shot)
+  if (!looks?.length || looks.length < 3) add('variety', 'Variety', 'skip', 'Variety is judged from the shots of a style film.');
+  else { const same = []; for (let i = 2; i < looks.length; i++) if (looks[i].same && looks[i - 1].same) same.push(looks[i - 2].t);
+    add('variety', 'Variety', same.length ? 'warn' : 'pass', same.length ? 'Three shots in a row look almost the same.' : 'The shots look different from one another.', same.length ? { at: same.map(r2), fix: 'Change the picture, the framing or the colour of one of them.' } : {}); }
+  // rights: every sound, music and picture has a known source
+  if (!rights) add('rights', 'Sources of sounds and pictures', 'skip', 'Not known for this film.');
+  else { const unknown = rights.filter(x => x.source === 'unknown'), own = rights.filter(x => x.source === 'own');
+    add('rights', 'Sources of sounds and pictures', unknown.length ? 'fail' : 'pass', unknown.length ? 'The licence of ' + unknown.map(x => '"' + x.name + '"').slice(0, 4).join(', ') + ' is not known.' : rights.length ? rights.length - own.length + ' from Video Catter, public domain or made with your account' + (own.length ? '; ' + own.length + ' of your own files (their rights are yours to check)' : '') + '.' : 'No outside sounds or pictures.', unknown.length ? { fix: 'Replace it with a sound from the library, or one whose licence you know.' } : {}); }
   // reading time per planned line
   if (!beats?.length) add('reading', 'Reading time', 'skip', 'No planned lines to time.');
   else { const short = beats.filter(b => b.text && (b.end - b.start) < 0.4 + 0.2 * String(b.text).trim().split(/\s+/).length);
@@ -132,9 +156,9 @@ function judge(m, { kind, text = null, beats = null, words = null, hasSpeech = t
   // words
   if (!words?.planned?.length) add('words', 'Words', 'skip', 'No planned words to compare.');
   else if (!words.heard) add('words', 'Words', 'skip', 'The film could not be transcribed.');
-  else { const miss = missingWords(words.planned, words.heard), count = Math.round(miss * words.planned.length), bad = miss > 0.08 && count >= 2;
+  else { const miss = missingWords(words.planned, words.heard) ?? 0, compared = words.planned.filter(w => /\p{L}/u.test(w)).length, count = Math.round(miss * compared), bad = miss > 0.08 && count >= 2;
     // a transcriber mishears a word now and then, so one word alone, or a few percent, is something to look at, not a failure
-    add('words', 'Words', bad ? 'fail' : miss > 0 ? 'warn' : 'pass', miss > 0 ? count + ' of ' + words.planned.length + ' planned words were not heard as written (' + Math.round(miss * 100) + ' percent).' : 'Every planned word is heard.', bad ? { fix: 'Check the voice for clipped or missing words.' } : {}); }
+    add('words', 'Words', bad ? 'fail' : miss > 0 ? 'warn' : 'pass', miss > 0 ? count + ' of ' + compared + ' planned words were not heard as written (' + Math.round(miss * 100) + ' percent).' : 'Every planned word is heard.', bad ? { fix: 'Check the voice for clipped or missing words.' } : {}); }
   const failed = out.filter(c => c.status === 'fail').length, warned = out.filter(c => c.status === 'warn').length, skipped = out.filter(c => c.status === 'skip').length;
   return { at: new Date().toISOString(), duration: r2(D), size: m.width + 'x' + m.height, summary: failed ? failed + ' to fix' + (warned ? ', ' + warned + ' to look at' : '') : warned ? 'Passed, ' + warned + ' to look at' : 'All measured checks passed', passed: !failed, counts: { pass: out.filter(c => c.status === 'pass').length, fail: failed, warn: warned, skip: skipped }, checks: out, fixed: [] };
 }
@@ -148,5 +172,5 @@ async function levelLoudness({ ffmpeg, file, out, cancelled }) {
   return out;
 }
 
-async function checkFilm({ ffmpeg, file, cancelled, ...opts }) { return judge(await measure({ ffmpeg, file, cancelled }), opts); }
-module.exports = { checkFilm, measure, judge, levelLoudness, missingWords, LIMITS };
+async function checkFilm({ ffmpeg, file, cancelled, seeingBin = null, ...opts }) { const m = await measure({ ffmpeg, file, cancelled }); const faces = opts.faces || await facesAndText({ seeingBin, file, duration: m.duration }), report = judge(m, { ...opts, faces }); Object.defineProperty(report, 'facesMeasured', { value: faces, enumerable: false }); return report; }
+module.exports = { checkFilm, measure, judge, levelLoudness, missingWords, facesAndText, LIMITS };

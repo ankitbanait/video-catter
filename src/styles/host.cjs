@@ -9,7 +9,7 @@
 const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path'), crypto = require('node:crypto'), { execFile } = require('node:child_process');
 const { createPacks } = require('./packs.cjs'), { createJobs } = require('./jobs.cjs'), { createRenderer } = require('./render.cjs'), { preparePicture } = require('./cutout.cjs');
 
-function createStylesHost({ director = null, reels = null, eleven = null, writer = null, dir, devDir = null, feed, pins, liftBin: appLift, BrowserWindow, ffmpeg, fontsDir, sharp, speechWords, tts = () => null, aiAdapter, register, editor, allowed, notify = () => { }, log = () => { }, fetch }) {
+function createStylesHost({ seeingBin = null, director = null, reels = null, eleven = null, writer = null, dir, devDir = null, feed, pins, liftBin: appLift, BrowserWindow, ffmpeg, fontsDir, sharp, speechWords, tts = () => null, aiAdapter, register, editor, allowed, notify = () => { }, log = () => { }, fetch }) {
   const packs = createPacks({ dir, devDir, feed, pins, fetch, log }), jobs = createJobs({ dir }), renderer = createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir: dir, log });
   let previewing = Promise.resolve();
   let busy = null; // one render or plan at a time: { jobId, stage, controller }
@@ -199,13 +199,17 @@ function createStylesHost({ director = null, reels = null, eleven = null, writer
     let text = null; if (p.style.scene) text = await renderer.measureText({ job, timing, pack: p, cancelled }).catch(e => { log('styles checks text: ' + e.message); return null; });
     const beats = job.plan.shots.map(s => ({ start: timing[s.id]?.start || 0, end: timing[s.id]?.end || 0, text: s.headline || s.word || '' })).filter(b => b.text);
     const words = speech && voice?.words?.length ? { planned: job.plan.shots.flatMap(s => String(s.line || '').split(/\s+/)), heard: voice.words.map(w => w.text) } : null;
-    const opts = { kind: vertical ? 'reel' : 'other', text, beats, words, hasSpeech: speech, captions: !!(a.captions && speech) };
-    let report = await FC.checkFilm({ ffmpeg, file, cancelled, ...opts }), fixed = [];
+    // variety: one small grey picture per shot; a shot that differs little from the one before counts as "the same"
+    let looks = null; try { if (sharp) { const tiny = async f => { const { data } = await sharp(f).resize(16, 16, { fit: 'fill' }).greyscale().raw().toBuffer({ resolveWithObject: true }); return data; }; const list = []; for (const s of job.plan.shots) { const f = path.join(jobs.folder(job.id), 'shots', s.id + '-' + job.lastRender?.keys?.[s.id] + '.jpg'); if (!fs.existsSync(f)) { list.length = 0; break; } list.push({ t: timing[s.id]?.start || 0, px: await tiny(f) }); } if (list.length >= 3) looks = list.map((x, i) => ({ t: x.t, same: i > 0 && x.px.reduce((n, v, k) => n + Math.abs(v - list[i - 1].px[k]), 0) / x.px.length < 8 })); } } catch (e) { log('styles checks variety: ' + e.message); }
+    // rights: the app's own sounds, the person's music file, the voice, and the pictures (made with their account or their own)
+    const rights = [...(job.lastRender?.cues || []).slice(0, 1).map(() => ({ name: 'Video Catter sounds', kind: 'sound', source: 'app' })), ...(a.music_file ? [{ name: path.basename(a.music_file), kind: 'music', source: 'own' }] : []), ...(speech ? [{ name: 'Narration', kind: 'voice', source: a.voice_file ? 'own' : a.voice_engine === 'elevenlabs' ? 'generated' : 'app' }] : []), ...Object.values(job.images || {}).map(im => ({ name: String(im.name || 'Picture').slice(0, 80), kind: 'picture', source: im.credit ? 'generated' : 'own' }))]; /* a picture made with the person's picture service carries its credit */
+    const opts = { kind: vertical ? 'reel' : 'other', text, beats, words, hasSpeech: speech, captions: !!(a.captions && speech), looks, rights };
+    let report = await FC.checkFilm({ ffmpeg, file, cancelled, seeingBin, ...opts }), fixed = [];
     if (report.checks.some(c => c.id === 'loudness' && c.status === 'fail')) {
       const tmp = file.replace(/\.mp4$/, '.level.mp4');
       try {
         // the levelled copy replaces the film only when it passes; otherwise the film stays as it was and the check says so
-        await FC.levelLoudness({ ffmpeg, file, out: tmp, cancelled }); const before = report.checks.find(c => c.id === 'loudness').detail, after = await FC.checkFilm({ ffmpeg, file: tmp, cancelled, ...opts });
+        await FC.levelLoudness({ ffmpeg, file, out: tmp, cancelled }); const before = report.checks.find(c => c.id === 'loudness').detail, after = await FC.checkFilm({ ffmpeg, file: tmp, cancelled, seeingBin, ...opts, faces: report.facesMeasured || undefined });
         if (after.checks.find(c => c.id === 'loudness')?.status === 'pass') { await fsp.rename(tmp, file); report = after; fixed.push('Sound levelled to -14 LUFS (it was ' + before.replace(/^Measured /, '').replace(/;.*$/, '') + ').'); }
         else { await fsp.unlink(tmp).catch(() => { }); const c = report.checks.find(x => x.id === 'loudness'); c.detail += ' Levelling did not reach the target either.'; }
       }

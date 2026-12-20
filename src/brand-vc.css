@@ -886,3 +886,9 @@ html.export-view #visor-app#visor-app #vv-editor .ed-canvas, html.export-view #v
 /* 0.20: checks under an export */
 .x20-checks{margin:10px 0;font-size:13px}.x20-checks summary{cursor:pointer;font-weight:600}.x20-checks ul{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px}
 .x20-checks li.fail b{color:#F72F8E}.x20-checks li.warn b{color:#f5b942}.x20-checks li.pass b{color:#3ecf8e}.x20-checks .v-button{margin-top:6px}
+/* 0.20 (phase 3): Home's prompt box */
+.h20-ask{margin:8px 0 24px;padding:20px;border:1px solid var(--vc-line,#2E2E33);border-radius:16px;background:var(--vc-panel,#16161a)}
+.h20-ask h2{margin:0 0 12px;font-size:22px}.h20-ask textarea{width:100%;resize:vertical;font-size:15px;min-height:84px}
+.h20-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.h20-go{margin-left:auto}
+.h20-or{margin:12px 0 0}.h20-or .c19-link{font-size:inherit}
+.c20-style{display:flex;gap:12px;align-items:center;margin:6px 0}.c20-style img{width:64px;height:auto;border-radius:8px}.c20-style div{display:grid;gap:2px}

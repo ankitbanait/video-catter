@@ -23,7 +23,7 @@ function cleanEnv() {
   for (const k of Object.keys(env)) if (k === 'ELECTRON_RUN_AS_NODE' || /^(CLAUDE|ANTHROPIC)/.test(k)) delete env[k];
   return env;
 }
-function createLocalClaude({ findCli, workDir, log = () => {} }) {
+function createLocalClaude({ findCli, workDir, log = () => {}, extra = () => '' }) {
   let child = null;
   const runJson = (cli, args, timeout) => new Promise(resolve => execFile(cli, args, { timeout, env: cleanEnv(), cwd: workDir, maxBuffer: 1 << 20 }, (e, out) => { try { resolve(JSON.parse(String(out || ''))); } catch { resolve(null); } }));
   async function status() {
@@ -41,7 +41,7 @@ function createLocalClaude({ findCli, workDir, log = () => {} }) {
     const locked = (Array.isArray(req.locked) ? req.locked : []).map(String).filter(x => /^[a-z_]{1,20}$/.test(x)).slice(0, 12);
     const plan = JSON.stringify(req.plan && typeof req.plan === 'object' ? req.plan : {}).slice(0, 30000);
     const input = 'The chat so far:\n\n' + all.map(m => m.role + ': ' + m.text).join('\n\n') + '\n\nThe plan so far (JSON):\n' + plan + '\n\nAnswer the last message from the person.';
-    const args = ['-p', '--output-format', 'json', '--json-schema', JSON.stringify(SCHEMA), '--tools', '', '--strict-mcp-config', '--no-session-persistence', '--disable-slash-commands', '--system-prompt', system(locked) + '\n' + HOW];
+    const args = ['-p', '--output-format', 'json', '--json-schema', JSON.stringify(SCHEMA), '--tools', '', '--strict-mcp-config', '--no-session-persistence', '--disable-slash-commands', '--system-prompt', system(locked) + '\n' + HOW + (() => { try { const x = extra(); return x ? '\n\n' + x : ''; } catch { return ''; } })()];
     child?.kill();
     const out = await new Promise((resolve, reject) => {
       const c = spawn(cli, args, { cwd: workDir, env: cleanEnv(), stdio: ['pipe', 'pipe', 'pipe'] }); child = c;

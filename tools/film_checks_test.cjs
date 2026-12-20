@@ -20,6 +20,13 @@ const ffmpeg = process.env.FFMPEG || [path.join(os.homedir(), '.local', 'bin', '
   const st = id => r.checks.find(c => c.id === id).status;
   ok(st('text-inside') === 'fail' && st('text-overlap') === 'fail' && st('text-size') === 'fail' && st('caption-band') === 'fail' && st('text-contrast') === 'warn', 'text outside, overlapping, too small, in the caption band and dim are all found');
   ok(r.checks.find(c => c.id === 'text-inside').at[0] === 2, 'failures say when');
+  { const fr = { frames: [{ t: 1, faces: [[0.3, 0.2, 0.3, 0.2]], texts: [[0.2, 0.35, 0.6, 0.06]] }, { t: 2, faces: [[0.3, 0.2, 0.3, 0.2]], texts: [[0.2, 0.8, 0.6, 0.05]] }] };
+    const f = C.judge(base, { faces: fr }).checks.find(c => c.id === 'face'); ok(f.status === 'fail' && f.at[0] === 1, 'a caption over a face fails, with its time');
+    ok(C.judge(base, { faces: { frames: [{ t: 1, faces: [], texts: [[0, 0, 1, 1]] }] } }).checks.find(c => c.id === 'face').detail === 'No faces in the film.', 'no faces: passes and says so');
+    ok(C.judge(base, {}).checks.find(c => c.id === 'face').status === 'skip', 'without Vision the face check is skipped'); }
+  ok(C.judge(base, { looks: [{ t: 0 }, { t: 1, same: true }, { t: 2, same: true }, { t: 3 }] }).checks.find(c => c.id === 'variety').status === 'warn', 'three shots alike in a row are flagged');
+  { const rr = C.judge(base, { rights: [{ name: 'a', source: 'app' }, { name: 'b', source: 'own' }, { name: 'c', source: 'unknown' }] }).checks.find(c => c.id === 'rights'); ok(rr.status === 'fail' && /"c"/.test(rr.detail), 'a sound with an unknown licence fails'); }
+  ok(C.judge(base, { rights: [{ name: 'a', source: 'app' }, { name: 'b', source: 'own' }] }).checks.find(c => c.id === 'rights').status === 'pass', 'the app\'s sounds and the person\'s own files pass');
   ok(C.missingWords(['a', 'b', 'c', 'd'], ['a', 'b', 'd']) === 0.25 && C.missingWords(['Hello,', 'World'], ['hello', 'world']) === 0, 'words are compared without case and punctuation');
   // measure on a real file: motion, a black second, a white half second, a still stretch, quiet sound
   if (!ffmpeg) { console.log('film checks: ' + n + ' checks passed (no ffmpeg: file part skipped)'); return; }

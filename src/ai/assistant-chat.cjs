@@ -11,12 +11,12 @@ function firstJson(s) {
     for (let k = i; k < s.length; k++) { const c = s[k]; if (str) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') str = false; continue; } if (c === '"') str = true; else if (c === '{') d++; else if (c === '}' && !--d) { try { const v = JSON.parse(s.slice(i, k + 1)); if (v && typeof v === 'object' && !Array.isArray(v)) return v; } catch { } break; } } }
   return null;
 }
-function prompt(req = {}) {
+function prompt(req = {}, extra = '') {
   const all = (Array.isArray(req.history) ? req.history : []).slice(-60).map(m => ({ role: m?.role === 'ai' ? 'Video Catter AI' : 'Person', text: String(m?.text || '').slice(0, 6000) })).filter(m => m.text.trim());
   if (!all.length || all[all.length - 1].role !== 'Person') throw Error('Write something first.');
   const locked = (Array.isArray(req.locked) ? req.locked : []).map(String).filter(x => /^[a-z_]{1,20}$/.test(x)).slice(0, 12);
   const plan = JSON.stringify(req.plan && typeof req.plan === 'object' ? req.plan : {}).slice(0, 30000);
-  return { locked, text: system(locked) + '\n' + HOW + '\n\nThe chat so far:\n\n' + all.map(m => m.role + ': ' + m.text).join('\n\n') + '\n\nThe plan so far (JSON):\n' + plan + '\n\nAnswer the last message from the person.' };
+  return { locked, text: system(locked) + '\n' + HOW + (extra ? '\n\n' + extra : '') + '\n\nThe chat so far:\n\n' + all.map(m => m.role + ': ' + m.text).join('\n\n') + '\n\nThe plan so far (JSON):\n' + plan + '\n\nAnswer the last message from the person.' };
 }
 function answer(raw, locked = []) {
   const a = firstJson(raw) || { text: String(raw || '') };
@@ -26,5 +26,6 @@ function answer(raw, locked = []) {
   if (!text && !Object.keys(patch).length && !choices.length) throw Error('The assistant sent an empty answer. Try again.');
   return { text, patch: JSON.parse(JSON.stringify(patch)), choices };
 }
-async function reply(assistants, req) { const p = prompt(req), r = await assistants.ask({ key: 'chat', prompt: p.text }); return { ...answer(r.text, p.locked), service: r.service, model: r.model }; }
+/* 0.20: extra: the Director's brief and the list of styles (this route has no find_styles tool) */
+async function reply(assistants, req, extra = '') { const p = prompt(req, extra), r = await assistants.ask({ key: 'chat', prompt: p.text }); return { ...answer(r.text, p.locked), service: r.service, model: r.model }; }
 module.exports = { reply, prompt, answer, firstJson };

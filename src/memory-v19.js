@@ -31,7 +31,7 @@
       const ls = d.lessons.slice().reverse();
       return ls.length ? '<ul class="m19-list">' + ls.map(l => row(l.id, l.rule, esc([l.date, l.project, l.what, l.cause ? 'Cause: ' + l.cause : '', vibeName(l.scope)].filter(Boolean).join(' · ')) + ' <span class="m19-tag ' + l.status + '">' + (l.status === 'promoted' ? 'Now a rule' : l.status === 'retired' ? 'Not used' : l.count > 1 ? 'Seen ' + l.count + ' times' : 'New') + '</span>',
         l.status === 'retired' ? B('restore', 'Use again') : (l.status === 'promoted' ? '' : B('promote', 'Make it a rule')) + B('edit', 'Edit') + B('retire', 'Stop using', 'trash-2'))).join('') + '</ul>'
-        : '<p class="v-muted">No lessons yet. When you correct an AI edit, or leave comments in Review with AI, what should hold for later videos is saved here.</p>';
+        : '<p class="v-muted">No lessons yet. When you correct an AI edit, or leave notes in Ask AI, what should hold for later videos is saved here.</p>';
     }
     if (tab === 'edits') {
       const es = d.log.slice().reverse();

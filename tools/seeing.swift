@@ -21,7 +21,7 @@ func fail(_ s: String) -> Never { FileHandle.standardError.write((s + "\n").data
 func emit(_ o: Any) { guard let d = try? JSONSerialization.data(withJSONObject: o) else { fail("json") }; FileHandle.standardOutput.write(d) }
 func r4(_ x: Double) -> Double { (x * 10000).rounded() / 10000 }
 let a = CommandLine.arguments
-guard a.count >= 3 else { fail("usage: seeing faces|people|sounds ...") }
+guard a.count >= 3 else { fail("usage: seeing faces|people|overlap|scenes|sounds ...") }
 
 // Reads frames of a video at a steady rate, with the rotation flag applied.
 func frames(_ file: String, _ rate: Double, _ maxSeconds: Double, _ each: (Double, CIImage) -> Void) -> CGSize {
@@ -76,6 +76,19 @@ if mode == "faces" {
       return row
     }
     list.append(["t": r4(time), "people": (people.results ?? []).filter { $0.confidence > 0.4 }.count, "faces": fs])
+  }
+  emit(["width": Double(size.width), "height": Double(size.height), "frames": list])
+} else if mode == "overlap" {
+  // 0.20 (phase 2 checks): faces and on-screen text in the same frames, to find captions or titles over a face.
+  //   seeing overlap <video> <samples per second> <max seconds>
+  //   stdout {"width","height","frames":[{"t","faces":[[x,y,w,h]],"texts":[[x,y,w,h]]}]}
+  guard a.count == 5, let rate = Double(a[3]), let most = Double(a[4]), rate > 0, rate <= 10, most > 0 else { fail("usage: seeing overlap video rate max") }
+  var list: [[String: Any]] = []
+  let size = frames(a[2], rate, most) { time, img in
+    let faces = VNDetectFaceRectanglesRequest()
+    let text = VNRecognizeTextRequest(); text.recognitionLevel = .accurate; text.usesLanguageCorrection = false; text.minimumTextHeight = 0.015
+    do { try VNImageRequestHandler(ciImage: img, options: [:]).perform([faces, text]) } catch { return }
+    list.append(["t": r4(time), "faces": (faces.results ?? []).filter { $0.confidence > 0.5 }.map { box($0.boundingBox) }, "texts": (text.results ?? []).filter { $0.confidence > 0.3 }.map { box($0.boundingBox) }])
   }
   emit(["width": Double(size.width), "height": Double(size.height), "frames": list])
 } else if mode == "people" {

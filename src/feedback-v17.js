@@ -45,7 +45,7 @@
   function paintButton() {
     const row = q('#vv-editor #v8-timeline-view') || q('#vv-editor .ed-header .ed-row'); if (!row) return;
     let b = q('#v17-fb-btn');
-    if (!b) { b = document.createElement('button'); b.id = 'v17-fb-btn'; b.type = 'button'; b.className = 'v17-fb-btn'; b.innerHTML = ic('message-square-text') + '<span>Review with AI</span>'; row.prepend(b); icons(); b.onclick = () => open(); }
+    if (!b) { b = document.createElement('button'); b.id = 'v17-fb-btn'; b.type = 'button'; b.className = 'v17-fb-btn'; b.innerHTML = ic('message-square-text') + '<span>Ask AI</span>'; row.prepend(b); icons(); b.onclick = () => open(); }
     b.title = connected() ? 'Watch the video, leave comments on any moment and let the AI re-edit' : 'Watch the video and leave comments. Connect an AI in Settings to have it re-edit.';
   }
   function needAi() {
@@ -65,11 +65,11 @@
   function open() {
     if (box) return; E().pause();
     box = document.createElement('div'); box.id = 'v17-fb'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Feedback');
-    box.innerHTML = '<header class="v17-fb-head"><h2>' + ic('message-square-text') + ' Review with AI</h2><span class="v-muted" id="v17-fb-name"></span><span class="v-grow"></span><button type="button" class="v-button quiet" data-fb="memory">' + ic('brain') + ' Editing memory</button><button type="button" class="v-button quiet" data-fb="close" aria-label="Close feedback">' + ic('x') + ' Close</button></header>'
+    box.innerHTML = '<header class="v17-fb-head"><h2>' + ic('message-square-text') + ' Ask AI</h2><span class="v-muted" id="v17-fb-name"></span><span class="v-grow"></span><button type="button" class="v-button quiet" data-fb="memory">' + ic('brain') + ' Editing memory</button><button type="button" class="v-button quiet" data-fb="close" aria-label="Close feedback">' + ic('x') + ' Close</button></header>'
       + '<div class="v17-fb-body"><section class="v17-fb-stage"><div class="v17-fb-player" id="v17-fb-player"></div><div class="v17-fb-strip" id="v17-fb-strip" aria-label="Comments on the timeline"><div class="v17-fb-track"></div><i class="v17-fb-head-line"></i></div></section>'
       + '<aside class="v17-fb-side"><div class="v17-fb-new"><div class="v-row"><span class="v17-fb-time" id="v17-fb-time">0:00.0</span><button type="button" class="v-button quiet" data-fb="range" aria-pressed="false" title="Mark where the comment ends">' + ic('arrow-right-to-line') + ' To here</button><button type="button" class="v-button quiet" data-fb="draw" aria-pressed="false">' + ic('pen-line') + ' Draw</button></div>'
       + '<div class="v17-fb-tools" hidden><button type="button" class="v-button quiet" data-tool="box">Box</button><button type="button" class="v-button quiet" data-tool="arrow">Arrow</button><button type="button" class="v-button quiet" data-tool="pen">Pen</button><button type="button" class="v-button quiet" data-fb="clear">Clear</button></div>'
-      + '<textarea class="v-input" id="v17-fb-text" rows="3" maxlength="1000" placeholder="Pause, then write what should change here"></textarea><div class="v-row"><button type="button" class="v-button" data-fb="add">' + ic('plus') + ' Add comment</button><button type="button" class="v-button quiet" data-fb="cancel-edit" hidden>Cancel</button></div></div>'
+      + '<textarea class="v-input" id="v17-fb-text" rows="3" maxlength="1000" placeholder="Pause where it should change, then say what to do"></textarea><div class="v-row"><button type="button" class="v-button" data-fb="add">' + ic('plus') + ' Add comment</button><button type="button" class="v-button quiet" data-fb="cancel-edit" hidden>Cancel</button></div></div>'
       + '<ol class="v17-fb-list" id="v17-fb-list"></ol><div class="v17-fb-foot"><div id="v17-fb-send"></div><p class="v-small v-muted" id="v17-fb-status" role="status"></p><div id="v21-fb-way"></div><div class="v21-fb-go"><button type="button" class="v-button primary" data-fb="reedit">' + ic('wand-sparkles') + ' Re-edit</button><button type="button" class="v-button quiet" data-fb="stop" hidden>Stop</button></div></div></aside></div>';
     // the editor's own player stays where it is; the editor switches to a review layout around it
     const ed = q('#vv-editor'); ed.append(box); ed.classList.add('v17-review');

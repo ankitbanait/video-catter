@@ -14,7 +14,7 @@
   const native = window.native, C = () => window.cmdV17;
   const STAGES = [['idea', 'Idea', 'lightbulb'], ['script', 'Script', 'pen-line'], ['look', 'Look', 'palette'], ['storyboard', 'Storyboard', 'layout-panel-top'], ['video', 'Video', 'clapperboard']];
   const FIELDS = { idea: ['title', 'idea', 'platform', 'length_seconds', 'shape', 'language'], script: ['script'], look: ['path'], storyboard: ['shots'] };
-  const PATHS = { footage: ['film', 'Use my footage', 'Talking head or any clips you already have'], animated: ['swatch-book', 'Animated explainer', 'Paper collage style, no footage needed'], generate: ['sparkles', 'Generate every shot', 'Made by your connected video or picture tool'], record: ['screen-share', 'I still need to record', 'Record yourself or your screen first'] };
+  const PATHS = { footage: ['film', 'Use my footage', 'Talking head or any clips you already have'], style: ['wand-sparkles', 'A style film', 'Animated or motion graphics, no footage needed'], generate: ['sparkles', 'Generate every shot', 'Made by your connected video or picture tool'], record: ['screen-share', 'I still need to record', 'Record yourself or your screen first'] };
   const STARTERS = ['I have no idea yet. Help me find one.', 'Explain a topic in 60 seconds', 'Turn my talking-head footage into a reel', 'Promote my product or service'];
 
   // ---------- storage ----------
@@ -27,20 +27,23 @@
 
   // ---------- checking what the AI sends ----------
   const str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : undefined;
+  /* 0.20 (phase 3): the chosen style's name and picture, from the Edit styles list */
+  let styleList = null; const styleInfo = id => { if (!styleList) { styleList = []; native.styles('catalog').then(c => { styleList = [...(c.reels || []), { id: 'podcast-edit', name: 'Podcast style edit' }, { id: 'sim-things', name: 'Sim Things' }, ...(c.styles || [])]; render(); }).catch(() => { }); } return styleList.find(x => x.id === id) || null; };
   function clean(patch) {
     const out = {}, p = patch && typeof patch === 'object' ? patch : {};
     for (const [k, n] of [['title', 80], ['idea', 1200], ['platform', 60], ['script', 12000]]) { const v = str(p[k], n); if (v) out[k] = v; }
     if (+p.length_seconds > 0) out.length_seconds = Math.round(Math.min(600, Math.max(5, +p.length_seconds)));
     if (['9:16', '16:9', '1:1'].includes(p.shape)) out.shape = p.shape;
-    if (['en', 'hi'].includes(p.language)) out.language = p.language;
-    if (PATHS[p.path]) out.path = p.path;
+    if (['en', 'hinglish', 'hi'].includes(p.language)) out.language = p.language;
+    if (PATHS[p.path]) out.path = p.path; else if (p.path === 'animated') out.path = 'style'; /* 0.20: old chats */
+    if (typeof p.style_id === 'string' && /^(reel-\d{3}|motion-\d{2}|podcast-edit|sim-things|paper-collage)$/.test(p.style_id)) out.style_id = p.style_id;
     if (Array.isArray(p.shots)) out.shots = p.shots.slice(0, 40).map(s => ({ text: str(s?.text, 400) || '', visual: str(s?.visual, 800) || '', seconds: Math.min(15, Math.max(1, +s?.seconds || 4)) })).filter(s => s.text || s.visual);
     return out;
   }
   const lockedFields = () => Object.entries(FIELDS).filter(([st]) => chat.locked[st]).flatMap(([, f]) => f);
   /* 0.19.1: a stage is done once it is filled in (or locked); locking only keeps the AI from changing it */
   function stageNow() { const p = chat.plan, has = { idea: !!(p.idea || p.title), script: !!p.script, look: !!p.path, storyboard: (p.shots || []).length > 0 };
-    for (const st of ['idea', 'script', 'look', 'storyboard']) { if (st === 'storyboard' && p.path === 'record') continue; if (!chat.locked[st] && !has[st]) return st; } return 'video'; }
+    for (const st of ['idea', 'script', 'look', 'storyboard']) { if (st === 'storyboard' && (p.path === 'record' || (p.path === 'style' && p.style_id))) continue; /* 0.20: a style film makes its own storyboard from the script, checked in Edit styles */ if (!chat.locked[st] && !has[st]) return st; } return 'video'; }
   const fmtLen = s => !s ? '' : s < 60 ? s + ' s' : Math.floor(s / 60) + ' min' + (s % 60 ? ' ' + s % 60 + ' s' : '');
   const words = t => String(t || '').trim().split(/\s+/).filter(Boolean).length;
 
@@ -135,8 +138,11 @@
   function shotMedia(i) { const m = chat.shotsMedia?.[i]; if (!m) return making?.i === i ? '<small class="c18-making">' + ic('loader') + ' Making…</small>' : ''; return m.kind === 'video' ? '<video class="c18-thumb" src="' + esc(m.url) + '#t=0.1" muted playsinline preload="metadata"></video>' : '<img class="c18-thumb" src="' + esc(m.url) + '" alt="">'; }
   function videoCard() {
     const p = chat.plan;
-    if (p.path === 'footage') return '<p class="v-muted">Add your clips, then choose how to cut them.</p><div class="c18-acts"><button class="v-button primary" data-c="go-podcast">' + ic('mic') + ' Podcast style edit</button><button class="v-button" data-c="go-edit">' + ic('film') + ' Edit my footage</button></div>';
-    if (p.path === 'animated') return '<p class="v-muted">Paper collage builds the film from the script; you check its storyboard before it renders.</p><div class="c18-acts"><button class="v-button primary" data-c="go-animated">' + ic('swatch-book') + ' Make it in Paper collage</button></div>';
+    const files = chat.attachments?.footage || [], has = files.length ? '<p class="v-muted">' + files.length + ' clip' + (files.length > 1 ? 's' : '') + ' added: ' + files.slice(0, 3).map(f => esc(f.name)).join(', ') + '</p>' : '';
+    if (p.path === 'footage') return (has || '<p class="v-muted">Add your clips, then choose how to cut them.</p>') + '<div class="c18-acts"><button class="v-button' + (p.style_id === 'sim-things' ? '' : ' primary') + '" data-c="go-podcast">' + ic('mic') + ' Podcast style edit</button><button class="v-button' + (p.style_id === 'sim-things' ? ' primary' : '') + '" data-c="go-sim">' + ic('scissors') + ' Sim Things</button><button class="v-button" data-c="go-edit">' + ic('film') + ' Edit my footage</button></div>';
+    if (p.path === 'style' || p.path === 'animated') { const id = p.style_id || (p.path === 'animated' ? 'paper-collage' : ''), st = id ? styleInfo(id) : null;
+      if (!id) return '<p class="v-muted">Your AI picks a style once the look is decided, or choose one yourself.</p><div class="c18-acts"><button class="v-button" data-c="go-browse">' + ic('layout-grid') + ' Browse styles</button></div>';
+      return '<div class="c20-style">' + (st?.thumb ? '<img src="' + esc(st.thumb) + '" alt="">' : '') + '<div><b>' + esc(st?.name || id) + '</b><span class="v-muted">' + esc(st?.short || st?.summary || '') + '</span></div></div><p class="v-muted">It opens with your script filled in; you check its storyboard before it renders.</p><div class="c18-acts"><button class="v-button primary" data-c="go-style">' + ic('wand-sparkles') + ' Make it</button><button class="v-button" data-c="go-browse">' + ic('layout-grid') + ' Another style</button></div>'; }
     if (p.path === 'record') return '<p class="v-muted">Record with the script beside you, or keep the plan for later.</p><div class="c18-acts"><button class="v-button primary" data-c="go-record">' + ic('screen-share') + ' Open screen recorder</button><button class="v-button" data-c="save">' + ic('save') + ' Save plan</button></div>';
     if (p.path === 'generate') { const n = (p.shots || []).length, done = (chat.shotsMedia || []).filter(Boolean).length;
       return '<div class="j-field"><span>Each shot as</span>' + seg('shotkind', [['video', 'Video clip'], ['image', 'Picture']], chat.shotKind || 'video', !!making) + '</div><p class="v-muted">' + (n ? done + ' of ' + n + ' shots made. Each one is made by your connected tool and billed to your account.' : 'The storyboard needs shots first.') + '</p><div class="c18-acts">'
@@ -156,7 +162,7 @@
     } catch (e) { err = plain(e); if (err === 'Stopped.') err = ''; }
     busy = false; persist(); render();
   }
-  const planForAi = () => { const { shots, ...rest } = chat.plan; return { ...rest, shots: (shots || []).map(({ text, visual, seconds }) => ({ text, visual, seconds })) }; };
+  const planForAi = () => { const { shots, ...rest } = chat.plan, at = chat.attachments || {}; return { ...rest, shots: (shots || []).map(({ text, visual, seconds }) => ({ text, visual, seconds })), ...(at.footage?.length ? { footage_added: at.footage.map(f => ({ name: f.name, kind: f.kind, seconds: Math.round(f.duration || 0), speech: !!f.hasAudio })) } : {}), ...(at.reference ? { reference_video: { name: at.reference.name, seconds: Math.round(at.reference.duration || 0), note: 'The person wants a film like this one. You cannot watch it; ask what they like about it (pace, look, text, sound) and follow that.' } } : {}) }; };
   const NAMES = { title: 'title', idea: 'idea', platform: 'platform', length_seconds: 'length', shape: 'shape', language: 'language', script: 'script', path: 'look', shots: 'storyboard' };
   function applyPatch(patch) {
     const locked = lockedFields(), changed = [];
@@ -171,7 +177,7 @@
   const projectName = () => (chat.plan.title || firstWords(chat) || 'AI video').slice(0, 80);
   async function openProject(id) { await window.nativeShell.workspace.open(id); q('.v-nav [data-route=editor]')?.click(); }
   async function goEdit() {
-    let got; try { got = await native.pick(['video', 'image', 'audio']); } catch (e) { err = plain(e); return render(); }
+    let got = chat.attachments?.footage?.length ? chat.attachments.footage : null; if (!got) try { got = await native.pick(['video', 'image', 'audio']); } catch (e) { err = plain(e); return render(); }
     const list = (got || []).filter(a => ['video', 'image', 'audio'].includes(a.kind)); if (!list.length) return;
     try { const d = C().commands.create_draft({ name: projectName(), assets: list, canvas: chat.plan.shape || '9:16', style: 'Chat with AI' }); chat.plan.done = true; chat.projectId = d.project_id; persist(); await openProject(d.project_id); }
     catch (e) { err = plain(e); render(); }
@@ -224,7 +230,9 @@
     if (a === 'delshot') { chat.plan.shots.splice(+b.dataset.i, 1); chat.shotsMedia?.splice(+b.dataset.i, 1); persist(); return render(); }
     if (a === 'go-podcast') return toStyles(() => globalThis.podcastV17?.start({ script: chat.plan.script, shape: chat.plan.shape === '16:9' ? '16:9' : '9:16', language: chat.plan.language, name: projectName() }));
     if (a === 'go-edit') return goEdit();
-    if (a === 'go-animated') return toStyles(async () => { const ok = await globalThis.stylesJ.openWith('paper-collage', { topic: chat.plan.title || chat.plan.idea, script: chat.plan.script, shape: chat.plan.shape, length: chat.plan.length_seconds }); if (!ok) status('Download Paper collage here first, then come back to your chat.'); });
+    if (a === 'go-style' || a === 'go-animated') { const id = chat.plan.style_id || 'paper-collage'; return toStyles(async () => { const ok = await globalThis.stylesJ.openWith(id, { topic: chat.plan.title || chat.plan.idea, script: chat.plan.script, shape: chat.plan.shape, length: chat.plan.length_seconds, language: chat.plan.language }); if (!ok) status('That style is not available. Pick another one.'); }); }
+    if (a === 'go-browse') return toStyles(() => globalThis.stylesJ.page());
+    if (a === 'go-sim') return toStyles(() => globalThis.simThingsV25?.start({ script: chat.plan.script, name: projectName(), files: chat.attachments?.footage || [] }));
     if (a === 'go-record') { q('.v-nav [data-route=record]')?.click(); setTimeout(prompter, 60); return; }
     if (a === 'go-generate') return generate();
     if (a === 'stopmake') { making = null; native.toolsCancel?.(); return render(); }
@@ -243,5 +251,10 @@
     persist(); render();
   });
 
-  globalThis.chatV18 = { page, state: () => ({ chat, busy, err, making, ai }), _clean: clean };
+  /* 0.20 (phase 3): Home's prompt box starts a conversation here, with the clips or the reference the person added */
+  async function startWith({ text = '', footage = [], reference = null } = {}) {
+    await page(); chat = fresh(); chat.attachments = { footage: (footage || []).slice(0, 60), reference }; if (chat.attachments.footage.length) chat.plan.path = 'footage'; err = ''; render();
+    if (!ai) return; const t = String(text || '').trim() || (footage?.length ? 'Help me make a video from these clips.' : reference ? 'I want a video like this reference.' : ''); if (t) await send(t);
+  }
+  globalThis.chatV18 = { page, startWith, state: () => ({ chat, busy, err, making, ai }), _clean: clean };
 })();
