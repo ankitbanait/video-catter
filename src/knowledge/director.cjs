@@ -25,7 +25,7 @@ const KIND_PRESET = {
 };
 const FILES = ['DIRECTOR.md', 'checks.md', ...new Set(Object.values(STEPS).flat())];
 
-function createDirector({ dir = __dirname, memory = null } = {}) {
+function createDirector({ dir = __dirname, memory = null, brand = null } = {}) {
   const cache = new Map();
   const read = rel => { if (!cache.has(rel)) cache.set(rel, fs.readFileSync(path.join(dir, rel), 'utf8')); return cache.get(rel); };
   // the credit lines stay in the files; the brief leaves them out to stay short
@@ -52,6 +52,8 @@ function createDirector({ dir = __dirname, memory = null } = {}) {
     parts.push(lean ? '<house_rules>\n' + section(body('DIRECTOR.md'), 'Hard rules') + '\n</house_rules>' : '<way_of_working>\n' + body('DIRECTOR.md') + '\n</way_of_working>');
     let taste = ''; try { taste = memory?.digest ? memory.digest(memoryMax, project_id) : ''; } catch { }
     if (taste) parts.push('<person_memory>\nWhat this person likes, their rules and lessons from earlier videos. They win over every default in the craft and preset.\n' + taste + '\n</person_memory>');
+    /* 0.20: the person's Brand Kit, for every step (engines/brand-kit.cjs) */
+    let kit = ''; try { kit = brand?.text ? brand.text() : ''; } catch { } if (kit) parts.push(kit);
     if (files.length) parts.push('<craft>\n' + files.map(f => body(f)).join('\n\n') + '\n</craft>');
     const p = lean ? null : presetFor(preset || kind); if (p) parts.push('<preset>\n' + presetText(p) + '\n</preset>');
     let text = parts.join('\n\n'); if (text.length > max) text = text.slice(0, max) + '\n...';

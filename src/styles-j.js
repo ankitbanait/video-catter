@@ -138,6 +138,7 @@
     const st = styleById(styleId); if (!st) { view.screen = 'gallery'; return gallery(); }
     let aiName = null; try { const a = await window.native.aiState(); const sv = (a.services || []).find(x => x.id === a.provider); aiName = sv && sv.saved && sv.model ? (sv.company || sv.name || 'your AI') : null; } catch { }
     askFiles = { voice: '', music: '', pics: [] };
+    const bk = await brandNow(); /* 0.20: the Brand Kit switch */
     // Chat with AI fills the form from its plan
     const d = { ...(st.questions || {}) };
     if (pre && typeof pre === 'object') { if (pre.topic) d.topic = String(pre.topic).slice(0, 200); if (pre.script) d.script = String(pre.script).slice(0, 6000); if (st.shapes?.includes(pre.shape)) d.shape = pre.shape; if (+pre.length >= 10) d.length = Math.min(180, Math.round(+pre.length)); if (pre.ai) d.ai = pre.ai; }
@@ -161,7 +162,7 @@
       + ((st.looks || []).length > 1 ? '<div class="j-field"><span>Look</span>' + seg('j-look', st.looks.map(l => [l.id, l.name]), d.look) + '</div>' : st.scene ? '<div class="j-field"><span>Language</span>' + seg('j-language', [['en', 'English'], ['hinglish', 'Hinglish'], ['hi', 'Hindi']], d.language || 'en') + '</div>' : '') + '</div>'
       + '<div class="j-field"><span>Length</span><div class="p19-len">' + seg('j-length', [...st.lengths.map(l => [l, l < 60 ? l + ' s' : l / 60 + ' min']), ['custom', 'Custom']], customLen ? 'custom' : d.length)
       + '<label class="p19-lencustom" id="j-lenbox"' + (customLen ? '' : ' hidden') + '><input class="v-input" type="number" id="j-lencustom" min="10" max="180" step="1" value="' + (customLen ? +d.length : 30) + '" aria-label="Length in seconds"><span>seconds</span></label></div></div>'
-      + '<div class="p19-sws"><label class="p19-sw"><span class="p19-sw-ic">' + ic('captions') + '</span><span class="p19-sw-l">Captions on the film</span><input type="checkbox" role="switch" id="j-captions"' + (d.captions !== false ? ' checked' : '') + '></label></div></section>'
+      + '<div class="p19-sws"><label class="p19-sw"><span class="p19-sw-ic">' + ic('captions') + '</span><span class="p19-sw-l">Captions on the film</span><input type="checkbox" role="switch" id="j-captions"' + (d.captions !== false ? ' checked' : '') + '></label>' + (bk?.set && st.scene ? '<label class="p19-sw"><span class="p19-sw-ic">' + ic('palette') + '</span><span class="p19-sw-l">Use my brand' + (bk.name ? ' (' + esc(bk.name) + ')' : '') + '</span><input type="checkbox" role="switch" id="j-brand"' + (bk.by_default ? ' checked' : '') + '></label>' : '') + '</div></section>'
       + '<section class="j17-group"><h3><b>3</b> Sound and pictures</h3>'
       + '<div class="j-field"><span>Narration</span>' + seg('j-narration', [['mac', 'Generated voice'], ['file', 'My recording'], ['none', 'No narration']], window.native.platform === 'darwin' ? d.narration : 'none')
       /* 0.19.1: the same two voice makers as Generate voiceover: this computer (offline) or ElevenLabs with the person's key */
@@ -204,7 +205,7 @@
       const engine = val('j-narration') === 'mac' ? val('j-engine') || 'computer' : 'computer', elv = q('#j-elvoice');
       if (engine === 'elevenlabs' && !cat?.eleven) return fail('Connect ElevenLabs, or choose the voice on this computer.');
       if (engine === 'elevenlabs' && !elv.value) return fail('Choose an ElevenLabs voice.', '#j-elvoice');
-      const answers = { topic, script, length: lengthOf(), shape: val('j-shape'), look: val('j-look'), language: val('j-language') || 'en', narration: val('j-narration'), voice: q('#j-voice')?.value || '', voice_engine: engine, voice_id: engine === 'elevenlabs' ? elv.value : '', voice_name: engine === 'elevenlabs' ? elv.selectedOptions[0]?.textContent || '' : '', voice_file: askFiles.voice, music_file: askFiles.music, pictures: askFiles.pics, captions: q('#j-captions').checked, ai };
+      const answers = { topic, script, length: lengthOf(), shape: val('j-shape'), look: val('j-look'), language: val('j-language') || 'en', narration: val('j-narration'), voice: q('#j-voice')?.value || '', voice_engine: engine, voice_id: engine === 'elevenlabs' ? elv.value : '', voice_name: engine === 'elevenlabs' ? elv.selectedOptions[0]?.textContent || '' : '', voice_file: askFiles.voice, music_file: askFiles.music, pictures: askFiles.pics, captions: q('#j-captions').checked, brand: !!q('#j-brand')?.checked, ai };
       const b = form.querySelector('[type=submit]'); b.disabled = true;
       try { const j = await call('start', { style: st.id, answers }); view = { ...view, screen: 'job', jobId: j.id, editPlan: false }; job = j; jobPage(); await call('plan', j.id).then(async x => { job = answers.ai === 'assistant' ? await call('job', j.id) : x; jobPage(); }, async e2 => { await refresh(); showError(plain(e2)); }); }
       catch (e2) { if (q('#j-askerr')) { fail(plain(e2)); b.disabled = false; } else showError(plain(e2)); }
@@ -540,6 +541,35 @@
       + '<p class="v-muted">Credits: Paper collage is ported from collage-skill by Prakhar Mehta (MIT licence).</p>';
     icons();
   }
+  /* 0.20: Settings > Edit styles > Brand kit: the person's brand, used by the AI and by style films that switch it on */
+  const BRAND_FONTS = ['Anton', 'Archivo Black', 'Bebas Neue', 'DM Sans', 'DM Serif Display', 'Fraunces', 'Inter', 'Lexend', 'Manrope', 'Montserrat', 'Outfit', 'Oswald', 'Playfair Display', 'Plus Jakarta Sans', 'Poppins', 'Raleway', 'Sora', 'Space Grotesk', 'Syne', 'Unbounded', 'Urbanist', 'Work Sans', 'Baloo 2', 'Hind', 'Mukta'];
+  async function brandBox(msg) {
+    const box = q('#v20-brand'); if (!box || !native.brandKitV20) return;
+    let k; try { k = await native.brandKitV20('get'); } catch (e) { box.innerHTML = '<h2>Brand kit</h2><p class="v-muted">' + esc(plain(e)) + '</p>'; return; }
+    const col = r => (k.colours || []).find(c => c.role === r)?.hex || '', font = (id, v) => '<select class="v-select" id="' + id + '"><option value="">Choose</option>' + BRAND_FONTS.map(f => '<option' + (f === v ? ' selected' : '') + '>' + f + '</option>').join('') + '</select>';
+    box.innerHTML = '<h2>Brand kit</h2><p class="v-muted">Your brand for every film the AI makes: colours, fonts, logo, tone and the facts it may say. Style films use it when you switch on Use my brand.</p>'
+      + '<div class="v20-bk"><label>Name<input class="v-input" id="bk-name" maxlength="60" value="' + esc(k.name || '') + '"></label><label>Tagline<input class="v-input" id="bk-tag" maxlength="120" value="' + esc(k.tagline || '') + '"></label>'
+      + '<div class="v20-bk-cols">' + ['primary', 'accent', 'background', 'text'].map(r => '<label>' + r[0].toUpperCase() + r.slice(1) + '<input type="color" id="bk-c-' + r + '" value="' + (col(r) || { primary: '#2B4BD3', accent: '#F72F8E', background: '#F1E9D2', text: '#0B0B0C' }[r]) + '"' + (col(r) ? '' : ' data-unset="1"') + '></label>').join('') + '</div>'
+      + '<div class="v20-bk-cols"><label>Heading font' + font('bk-fh', k.fonts?.heading) + '</label><label>Text font' + font('bk-fb', k.fonts?.body) + '</label></div>'
+      + '<div class="v20-bk-logo">' + (k.logo ? '<span class="v-small">Logo saved</span><button type="button" class="v-button quiet" data-bk="logo-x">Remove logo</button>' : '') + '<button type="button" class="v-button" data-bk="logo">' + ic('image') + (k.logo ? ' Change logo' : ' Add logo') + '</button></div>'
+      + '<label>Voice and tone<input class="v-input" id="bk-voice" maxlength="300" placeholder="For example: warm, plain words, a little playful" value="' + esc(k.voice || '') + '"></label>'
+      + '<label>Facts the AI may say (one per line)<textarea class="v-input" id="bk-facts" rows="4" maxlength="4000">' + esc((k.facts || []).join('\n')) + '</textarea></label>'
+      + '<label>Never say or show (one per line)<textarea class="v-input" id="bk-avoid" rows="2" maxlength="2400">' + esc((k.avoid || []).join('\n')) + '</textarea></label>'
+      + '<label class="v-check"><input type="checkbox" id="bk-def"' + (k.by_default ? ' checked' : '') + '> Use my brand in new style films</label>'
+      + '<div class="v-row"><button type="button" class="v-button primary" data-bk="save">Save brand kit</button>' + (k.set ? '<button type="button" class="v-button quiet" data-bk="clear">Clear</button>' : '') + '<span class="v-small v-muted" role="status">' + esc(msg || '') + '</span></div></div>';
+    box.querySelectorAll('input[type=color]').forEach(i => i.oninput = () => delete i.dataset.unset);
+    box.onclick = async e => { const b = e.target.closest('[data-bk]'); if (!b) return; const a = b.dataset.bk;
+      try {
+        if (a === 'logo') { await native.brandKitV20('pickLogo'); return brandBox('Logo saved.'); }
+        if (a === 'logo-x') { await native.brandKitV20('removeLogo'); return brandBox('Logo removed.'); }
+        if (a === 'clear') { if (!confirm('Clear your brand kit?')) return; await native.brandKitV20('clear'); return brandBox('Cleared.'); }
+        if (a === 'save') { const lines = id => q(id).value.split('\n').map(x => x.trim()).filter(Boolean);
+          await native.brandKitV20('set', { name: q('#bk-name').value, tagline: q('#bk-tag').value, colours: ['primary', 'accent', 'background', 'text'].filter(r => !q('#bk-c-' + r).dataset.unset).map(r => ({ hex: q('#bk-c-' + r).value, role: r })), fonts: { heading: q('#bk-fh').value, body: q('#bk-fb').value }, voice: q('#bk-voice').value, facts: lines('#bk-facts'), avoid: lines('#bk-avoid'), by_default: q('#bk-def').checked });
+          brandCache = null; return brandBox('Saved. New films and the AI use it from now on.'); }
+      } catch (err) { brandBox(plain(err)); } };
+  }
+  let brandCache = null; const brandNow = async () => brandCache || (brandCache = native.brandKitV20 ? await native.brandKitV20('get').catch(() => null) : null);
+  new MutationObserver(() => { const b = q('#v20-brand'); if (b && !b.dataset.filled) { b.dataset.filled = '1'; brandBox(); } }).observe(document.body, { childList: true, subtree: true });
   new MutationObserver(() => { const b = q('#j-settings'); if (b && !b.dataset.filled) { b.dataset.filled = '1'; settingsBox(); } }).observe(document.body, { childList: true, subtree: true });
 
   /* 0.19: a film made from a style has "Storyboard" in the editor's header, which goes back to its frames */

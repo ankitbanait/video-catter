@@ -900,3 +900,6 @@ html.export-view #visor-app#visor-app #vv-editor .ed-canvas, html.export-view #v
 .v20-steps{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px;max-height:50vh;overflow:auto}
 .v20-step{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--vc-line,#2E2E33);border-radius:10px}
 .v20-step div{flex:1;min-width:0;font-size:13px}.v20-step-t{font:12px/1 ui-monospace,monospace;background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer}
+/* 0.20: Brand kit in Settings */
+.v20-bk{display:grid;gap:10px}.v20-bk label{display:grid;gap:4px;font-size:13px}.v20-bk-cols{display:flex;gap:12px;flex-wrap:wrap}.v20-bk-cols label{min-width:120px}
+.v20-bk input[type=color]{width:56px;height:32px;padding:0;border:1px solid var(--vc-line,#2E2E33);border-radius:8px;background:none}.v20-bk input[data-unset]{opacity:.45}.v20-bk-logo{display:flex;gap:8px;align-items:center}

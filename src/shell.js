@@ -254,6 +254,7 @@ function settings(){queueMicrotask(settingsTabsV20);
   +'<section class="v19-apps-page" id="v13-apps" data-group="assistant"><p class="v-muted">Loading…</p></section>'
   +'<section class="v-card v10-setting v19-card" id="v17-sound" data-group="sounds"><h2>My sound library</h2><p class="v-muted">Loading…</p></section>'
   +'<section class="v-card v10-setting v19-card" id="j-settings" data-group="styles"><h2>Edit styles</h2><p class="v-muted">Loading…</p></section>'
+  +'<section class="v-card v10-setting v19-card" id="v20-brand" data-group="styles"><h2>Brand kit</h2><p class="v-muted">Loading…</p></section>'
   +v19Card('about','About','<p><strong>Video Catter '+esc(v10Version())+'</strong></p><p class="v-muted">Files stay on this '+(win?'computer':'Mac')+'. Speech recognition runs on this device.</p>')
   +v19Card('about','Support',v19Row('Something not working?','<button class="v-button v19-s" data-r5-report="settings">Report a problem</button>'))
   +'</div></div></div>';

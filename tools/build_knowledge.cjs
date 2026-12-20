@@ -12,7 +12,7 @@ const USED = ['Viprasol-Tech_claude-video-editing-skills', 'kangarooking_directo
   'doorlessai_stickman-video-director', 'jtydhr88_screenwriting-skills', 'alchaincyf_huashu-art-motion', 'eternityspring_reelbench-skills',
   'Neelshah1810_Claude-Video-Skills', 'iart-ai_motion-skills', 'actionow-ai_vvv', 'wish-motion_skills', 'leodavincs_kalem',
   'maobao-ai_banana3-25d-parallax', 'doorlessai_explainer-video', 'kyleherbel_Longplay', 'kurbaitaev_ghost-editor', 'heygen-com_skills',
-  'zhenbai123_GPT-code-video-skills'];
+  'zhenbai123_GPT-code-video-skills', 'nexu-io_openmotion'];
 // 1. presets
 const G = JSON.parse(fs.readFileSync(path.join(src, 'Viprasol-Tech_claude-video-editing-skills', 'plugins', 'video-studio', 'skills', 'video-studio-core', 'scripts', 'genres.json'), 'utf8'));
 const presets = {};
@@ -28,5 +28,5 @@ fs.writeFileSync(path.join(out, 'playbooks', 'presets.json'), JSON.stringify(doc
 // 2. licences
 fs.mkdirSync(path.join(out, 'licences'), { recursive: true });
 let n = 0;
-for (const r of USED) { const f = ['LICENSE', 'LICENSE.md', 'LICENSE.txt'].map(x => path.join(src, r, x)).concat(path.join(__dirname, '..', 'src', 'reels', 'licences', r + '.txt')).find(x => fs.existsSync(x)); if (!f) { console.error('no licence file for ' + r); continue; } fs.copyFileSync(f, path.join(out, 'licences', r + '.txt')); n++; }
+for (const r of USED) { const f = ['LICENSE', 'LICENSE.md', 'LICENSE.txt'].map(x => path.join(src, r, x)).concat(path.join(__dirname, '..', 'src', 'reels', 'licences', r + '.txt')).concat(path.join(out, 'licences', r + '.txt')).find(x => fs.existsSync(x)); if (!f) { console.error('no licence file for ' + r); continue; } if (path.resolve(f) !== path.resolve(path.join(out, 'licences', r + '.txt'))) fs.copyFileSync(f, path.join(out, 'licences', r + '.txt')); n++; }
 console.log(Object.keys(presets).length + ' presets, ' + n + ' licences');

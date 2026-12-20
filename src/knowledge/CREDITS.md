@@ -24,6 +24,7 @@ conventions; Video Catter's own checks decide what passes.
 | heygen-com/skills | MIT | text (motion verbs) |
 | eternityspring/reelbench-skills | Apache-2.0 | storyboard, review, reference |
 | zhenbai123/GPT-code-video-skills | MIT (its reference method adapts JuneYaooo/rea-video, Apache-2.0) | reference |
+| nexu-io/openmotion | Apache-2.0 | reference (Motion.md recipe sections, recreate rules), the Brand Kit idea |
 | jtydhr88/screenwriting-skills | MIT for its own text; quoted book passages excluded | script (ideas restated, nothing quoted) |
 
 Ideas only, nothing copied: 0xsline/OpenChatCut (AGPL-3.0), Vibha-Ramprakash/claude-video-effects (non-commercial).

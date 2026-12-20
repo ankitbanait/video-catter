@@ -44,7 +44,7 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
   function sceneFilm(job, timing, scene) {
     const { W, H } = require('./frame.cjs').frame(job.answers.shape), shots = job.plan.shots;
     const duration = Math.max(1, ...shots.map(s => timing[s.id]?.end || 0));
-    return { title: job.plan.title || job.name, language: job.answers.language || 'en', width: W, height: H, duration: +duration.toFixed(3), fps: 30, scene, fontCss: sceneFontCss, music: job.music || null,
+    return { title: job.plan.title || job.name, language: job.answers.language || 'en', width: W, height: H, duration: +duration.toFixed(3), fps: 30, scene, fontCss: sceneFontCss, music: job.music || null, brand: job.answers?.brand && job.brandKit ? job.brandKit : null,
       beats: shots.map(s => { const t = timing[s.id] || {}; return { id: s.id, start: +(+t.start || 0).toFixed(3), end: +(+t.end || 0).toFixed(3), line: s.line, word: s.word, headline: s.headline || '', visual: s.visual || '', words: (t.words || []).map(w => ({ text: w.text, start: w.start, end: w.end })) }; }) };
   }
   const fontCss = FONTS.map(([name, file]) => fs.existsSync(path.join(fontsDir, file)) ? `@font-face { font-family: "${name}"; src: url("${pathToFileURL(path.join(fontsDir, file)).href}"); font-weight: 100 900; }` : '').join('\n');
@@ -66,7 +66,7 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
   }
   // A shot's file depends on the shot, its neighbours (sheets slide over each other) and the film settings.
   function shotKeys(job, timing, pack) {
-    const shots = job.plan.shots, g = { v: pack.version, shape: job.answers.shape, look: job.plan.look, captions: job.answers.captions, seed: job.seed, ...(job.scene ? { scene: job.scene.hash, at: shots.map(s => [timing[s.id]?.start, timing[s.id]?.end]), lang: job.answers.language, music: job.music?.key || null } : {}) };
+    const shots = job.plan.shots, g = { v: pack.version, shape: job.answers.shape, look: job.plan.look, captions: job.answers.captions, seed: job.seed, ...(job.scene ? { scene: job.scene.hash, at: shots.map(s => [timing[s.id]?.start, timing[s.id]?.end]), lang: job.answers.language, music: job.music?.key || null, brand: job.answers.brand && job.brandKit ? job.brandKit.key : null } : {}) };
     const picture = s => s && s.images.map(im => [im, job.images[im.image_id]?.hash]);
     /* 0.19: a shot's file depends on its own content and its own timing measured from its start (not on where it sits in
        the film), and on the next sheet's paper only, which slides over its last 0.45 s (pack 1.2.0 and later). So a
@@ -97,7 +97,7 @@ function createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir, log = () =
     // fonts and this film's pictures: no internet, no other files on the computer, no camera, microphone or screen.
     const RS = require('../engines/render-scale.cjs'), k = RS.renderScale(W, H), { vw, vh } = RS.windowSize(W, H, k);
     const win = new BrowserWindow({ width: vw, height: vh, useContentSize: true, enableLargerThanScreen: true, show: false, backgroundColor: '#000000', webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, backgroundThrottling: false, offscreen: RS.offscreen(k), javascript: true, partition: 'vc-style-render' } });
-    containPage(win.webContents.session, [pack.dir, fontsDir], filmData.shots.flatMap(s => s.images.map(im => im.src)));
+    containPage(win.webContents.session, [pack.dir, fontsDir], [...filmData.shots.flatMap(s => s.images.map(im => im.src)), ...(filmData.brand?.logo ? [filmData.brand.logo] : [])]); /* 0.20: the Brand Kit logo, when the film uses the brand */
     win.webContents.setAudioMuted(true);
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', e => e.preventDefault());

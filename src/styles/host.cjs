@@ -9,7 +9,7 @@
 const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path'), crypto = require('node:crypto'), { execFile } = require('node:child_process');
 const { createPacks } = require('./packs.cjs'), { createJobs } = require('./jobs.cjs'), { createRenderer } = require('./render.cjs'), { preparePicture } = require('./cutout.cjs');
 
-function createStylesHost({ seeingBin = null, director = null, reels = null, eleven = null, writer = null, dir, devDir = null, feed, pins, liftBin: appLift, BrowserWindow, ffmpeg, fontsDir, sharp, speechWords, tts = () => null, aiAdapter, register, editor, allowed, notify = () => { }, log = () => { }, fetch }) {
+function createStylesHost({ brandKit = null, seeingBin = null, director = null, reels = null, eleven = null, writer = null, dir, devDir = null, feed, pins, liftBin: appLift, BrowserWindow, ffmpeg, fontsDir, sharp, speechWords, tts = () => null, aiAdapter, register, editor, allowed, notify = () => { }, log = () => { }, fetch }) {
   const packs = createPacks({ dir, devDir, feed, pins, fetch, log }), jobs = createJobs({ dir }), renderer = createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir: dir, log });
   let previewing = Promise.resolve();
   let busy = null; // one render or plan at a time: { jobId, stage, controller }
@@ -237,6 +237,7 @@ function createStylesHost({ seeingBin = null, director = null, reels = null, ele
     return out;
   }
   async function ensureScene(job, p, timing, { signal, force = false, note = '' } = {}) {
+    if (job.answers.brand && brandKit) job.brandKit = brandKit.forScene(); /* 0.20: the film uses the person's brand */
     if (!p.style.scene) return job;
     const key = sceneKey(job), folder = jobs.folder(job.id);
     if (!force && job.scene?.key === key && job.scene.file && fs.existsSync(job.scene.file)) return job;
@@ -342,6 +343,7 @@ function createStylesHost({ seeingBin = null, director = null, reels = null, ele
           send(jobId, { stage: 'voice' });
           const fps = p.style.engine?.fps || 30, voice = await makeVoice(job, folder, fps), length = await voiceLength(voice.wav);
           if (p.style.scene) await musicOf(job);
+          if (job.answers.brand && brandKit) job.brandKit = brandKit.forScene();
           const timing = onDownbeats(job, voice.segments ? jobs.timeSegments(job, voice.segments) : jobs.frameTimes(jobs.timeShots(job, voice.words, length), job, fps));
           if (p.style.scene) { await ensureScene(job, p, timing, { signal }); job.progress = { stage: 'render' }; }
           const r = await renderer.render({ job, timing, pack: p, voiceFile: voice.wav, musicFile: job.answers.music_file && fs.existsSync(job.answers.music_file) ? job.answers.music_file : null, folder, fps, only, force, reuse: job.lastRender, cancelled, progress: x => { job.progress = x; send(jobId, x); } });
@@ -423,7 +425,7 @@ function createStylesHost({ seeingBin = null, director = null, reels = null, ele
     },
     async preview(jobId) {
       const job = await dressOld(await jobs.read(jobId)); if (!job.plan) return { frames: {}, seconds: 0 };
-      const p = await pack(job.style); if (p.style.scene) await musicOf(job); const est = api.estimate(job); est.timing = onDownbeats(job, est.timing);
+      const p = await pack(job.style); if (p.style.scene) await musicOf(job); if (job.answers.brand && brandKit) job.brandKit = brandKit.forScene(); const est = api.estimate(job); est.timing = onDownbeats(job, est.timing);
       /* 0.20: an animated reel has no frames to show until its scene is drawn */
       if (p.style.scene) { try { await ensureScene(job, p, est.timing); } catch (e) { send(jobId, { stage: 'scene failed', error: e.message }); throw e; } send(jobId, { stage: 'scene ready' }); }
       // for the stills every frame is held a second longer, so the next sheet has not started sliding over it

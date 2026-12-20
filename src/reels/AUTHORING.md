@@ -45,7 +45,8 @@ three shapes work. `#root` is already that size and clips what leaves it.
 4. Canvas 2D: clear it at the start of every `render`. WebGL: create the context with
    `{ preserveDrawingBuffer: true, antialias: true }` and draw the whole frame in `render`.
 5. Nothing from the internet and no files: no `src`, `href`, `url(http…)`, `fetch` or web fonts. Draw
-   pictures with SVG, canvas, CSS shapes and gradients. Emoji are allowed sparingly. The one import allowed is
+   pictures with SVG, canvas, CSS shapes and gradients. The one file you may show is the brand logo, when `D.brand.logo` is set:
+   create an `<img>` in `setup()` and set its `src` to `D.brand.logo`. Emoji are allowed sparingly. The one import allowed is
    Three.js (see "3D").
 6. Fonts you can use (already loaded): "Anton", "Archivo Black", "Baloo 2", "Bangers", "Bebas Neue", "Caveat",
    "DM Mono", "DM Sans", "DM Serif Display", "Montserrat", "Oswald", "Permanent Marker", "Poppins", "Space Grotesk",
