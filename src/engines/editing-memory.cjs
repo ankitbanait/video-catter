@@ -186,6 +186,8 @@ function createMemory({ dir, log = () => { } }) {
     if (data) return data;
     try { const d = JSON.parse(fs.readFileSync(file, 'utf8')); if (d && typeof d === 'object' && Array.isArray(d.rules)) data = { ...fresh(), ...d }; } catch (e) { if (e.code !== 'ENOENT') { try { fs.copyFileSync(file, file + '.unreadable-' + Date.now()); } catch { } log('editing memory unreadable, started fresh: ' + e.message); } }
     if (!data) data = fresh();
+    /* 0.20: notes per project (its brief, decisions and wishes that are for this project only), outside the rules */
+    if (!data.projects || typeof data.projects !== 'object' || Array.isArray(data.projects)) data.projects = {};
     for (const k of ['vibes', 'rules', 'preferences', 'lessons', 'log', 'feedback']) if (!Array.isArray(data[k])) data[k] = fresh()[k];
     /* 0.21: the seeded safe-area rule follows the app's safe area (only while it still has the text it was seeded with) */
     { const old = 'Text stays in the safe area. For Reels: centre no lower than 74 percent of the height, right edge left of 88 percent, nothing in the top 10 percent.', now = HARD.find(t => t.startsWith('Text stays in the safe area.')); for (const r of data.rules) if (r.text === old && now) r.text = now; }
@@ -227,15 +229,32 @@ function createMemory({ dir, log = () => { } }) {
     };
     if (project_id) { const mine = d.log.filter(e => e.project_id === project_id).slice(-1)[0]; if (mine) out.this_project = { vibe: mine.vibe, ...(mine.secondary ? { secondary_vibe: mine.secondary } : {}), ...(mine.why ? { why: mine.why } : {}), ...(mine.recipe ? { recipe: mine.recipe } : {}), reaction: mine.reaction || 'not recorded yet' }; }
     if (!out.feedback_to_learn_from.length) delete out.feedback_to_learn_from;
+    if (project_id) { const notes = projectNotes(project_id); if (notes.length) out.project_notes = notes.map(n => ({ kind: n.kind, text: n.text, date: n.date })); }
     return out;
   }
   // a short version for the app's own AI routes (Re-edit with a key, Chat), which have no tools for the memory
-  function digest(max = 2400) {
+  function digest(max = 2400, project_id = '') {
     const d = load(), lines = [];
     if (d.preferences.length) lines.push('What this person likes:', ...d.preferences.map(p => '- ' + p.text));
     const rules = d.rules.filter(r => r.status !== 'retired'); if (rules.length) lines.push('Rules:', ...rules.map(r => '- ' + r.text + (r.scope !== 'always' ? ' (' + r.scope + ')' : '')));
-    const ls = d.lessons.filter(l => l.status === 'new' || l.status === 'confirmed').slice(-12).reverse(); if (ls.length) lines.push('Lessons from earlier videos:', ...ls.map(l => '- ' + l.rule));
+    /* 0.20: each lesson says how sure it is: seen once, or seen again (one more time makes it a rule) */
+    const ls = d.lessons.filter(l => l.status === 'new' || l.status === 'confirmed').slice(-12).reverse(); if (ls.length) lines.push('Lessons from earlier videos:', ...ls.map(l => '- ' + l.rule + (l.count >= 2 ? ' (seen ' + l.count + ' times)' : ' (seen once)')));
+    const notes = projectNotes(project_id); if (notes.length) lines.push('This project:', ...notes.map(n => '- ' + (n.kind !== 'note' ? n.kind + ': ' : '') + n.text));
     const text = lines.join('\n'); return text.length > max ? text.slice(0, max) + '\n...' : text;
+  }
+  // 0.20: the project layer. Notes that belong to one project only (its brief, decisions, wishes for this film).
+  const NOTE_KINDS = ['brief', 'decision', 'wish', 'note', 'worked'];
+  function projectNotes(project_id) { const id = clip(project_id, 80); return id && load().projects[id] ? load().projects[id].notes.filter(n => !n.retired) : []; }
+  function noteProject(a = {}) {
+    const d = load(), id = clip(a.project_id, 80), text = clip(a.text, 600), kind = NOTE_KINDS.includes(a.kind) ? a.kind : 'note';
+    if (!id) throw plainError('Give project_id.'); if (!text) throw plainError('Give text: the note, in one or two sentences.');
+    const p = d.projects[id] || (d.projects[id] = { name: clip(a.project, 80), notes: [] }); if (a.project) p.name = clip(a.project, 80);
+    if (kind === 'brief') for (const n of p.notes) if (n.kind === 'brief') n.retired = today();   // one current brief
+    const same = p.notes.find(n => !n.retired && n.kind === kind && alike(n.text, text));
+    if (same) same.text = text; else p.notes.push({ id: uid('n-'), kind, text, date: today() });
+    if (p.notes.length > 60) p.notes = p.notes.slice(-60);
+    const ids = Object.keys(d.projects); if (ids.length > 400) for (const k of ids.slice(0, ids.length - 400)) delete d.projects[k];
+    save(); return { saved: true, kind };
   }
 
   // ---------------------------------------------------------------- writing
@@ -383,6 +402,7 @@ function createMemory({ dir, log = () => { } }) {
       return name === 'add_lesson' ? addLesson({ ...args, project }) : logEdit({ ...args, project });
     }
     if (name === 'update_editing_memory') return update(args);
+    if (name === 'note_project') { let project = ''; try { project = (await editor('get_project', { project_id: args.project_id, detail: 'brief', fields: ['name'] })).name || ''; } catch { } return noteProject({ ...args, project }); }
     throw Error('Unknown memory tool');
   }
   // an assistant that edits without having read the memory gets one reminder
@@ -390,7 +410,7 @@ function createMemory({ dir, log = () => { } }) {
   // everything, for the app's own window
   function all() { const d = load(); return { ...JSON.parse(JSON.stringify(d)), file: mdFile, signals: SIGNALS, order: ORDER, checks: CHECKS, craft: CRAFT, tool_notes: TOOL_NOTES }; }
   function writeCopy() { load(); save(); return mdFile; }
-  return { execute, read, digest, addLesson, logEdit, update, noteFeedback, nudge, all, writeCopy, markdown, TOOLS: MEMORY_TOOLS };
+  return { execute, read, digest, addLesson, logEdit, update, noteFeedback, nudge, all, writeCopy, markdown, noteProject, projectNotes, TOOLS: MEMORY_TOOLS };
 }
-const MEMORY_TOOLS = new Set(['get_editing_memory', 'read_vibe', 'add_lesson', 'log_edit', 'update_editing_memory']);
+const MEMORY_TOOLS = new Set(['get_editing_memory', 'read_vibe', 'add_lesson', 'log_edit', 'update_editing_memory', 'note_project']);
 module.exports = { createMemory, MEMORY_TOOLS, VIBES };

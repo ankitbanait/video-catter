@@ -11,7 +11,6 @@ Nothing leaves the computer unless the person turns it on. These are every outbo
 | The person signs in to Magnific in the browser (Settings > AI and tools) | `auth.magnific.com` (device sign-in), then `api.magnific.com` |
 | The person signs in to Higgsfield in the browser | `mcp.higgsfield.ai` and the sign-in server it names (`higgsfield.ai/_clerk`); the reply comes to a one-time listener on 127.0.0.1 |
 | The person presses Generate or Draft in the editor's Generate tab | the chosen service's API above; inputs they picked from the project are sent with the request or to the upload link the service gives (Magnific keeps them in the person's own Magnific project) |
-| The person downloads a style in Styles | The style's pinned download (hash checked) |
 | The person or their assistant searches sounds online (`search_sounds` with `online`) | `api.openverse.org` gets the search words; a chosen sound is downloaded from the address Openverse returned (Freesound, Wikimedia and similar) |
 | `"updateFeed"` is set in `package.json` | That JSON file |
 

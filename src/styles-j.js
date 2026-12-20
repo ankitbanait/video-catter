@@ -41,10 +41,8 @@
     const size = a ? mb(a.size) : '';
     let action;
     if (c.builtin) action = '<button class="v-button primary" data-j="make-builtin" data-id="' + c.id + '">' + ic('wand-sparkles') + ' Make a video</button>' + lessonsBox(c.id);
-    else if (busy) action = '<div class="j-dl"><div class="j-bar"><i style="width:' + Math.round(100 * dl.done / Math.max(1, dl.total)) + '%"></i></div><span>' + mb(dl.done) + ' of ' + mb(dl.total) + '</span><button class="v-button" data-j="cancel-dl">Stop</button></div>';
-    else if (inst) action = '<button class="v-button primary" data-j="make" data-id="' + c.id + '">' + ic('wand-sparkles') + ' Make a film</button>' + (a?.update ? '<button class="v-button" data-j="install" data-id="' + c.id + '">Update to ' + esc(a.version) + '</button>' : '') + lessonsBox(c.id);
-    else if (a) action = '<p class="j-note">One-time download · ' + size + '</p><button class="v-button primary" data-j="install" data-id="' + c.id + '">' + ic('download') + ' Download</button>';
-    else action = cat ? '<p class="j-note">' + esc(cat.error || 'Not available to download yet.') + '</p>' : '';
+    else if (inst) action = '<button class="v-button primary" data-j="make" data-id="' + c.id + '">' + ic('wand-sparkles') + ' Make a film</button>' + lessonsBox(c.id);
+    else action = '';
     return '<article class="j-card" data-style="' + c.id + '">' + (c.preview ? '<div class="j-loop"><video src="' + c.preview + '" muted loop playsinline preload="metadata" aria-label="' + esc(c.name) + ' preview"></video><span class="j-loophint" aria-hidden="true">' + ic('play') + '</span></div>' : posterFor(c.id))
       + '<div class="j-cardbody"><h3>' + esc(c.name) + (inst ? ' <span class="j-badge ok">Downloaded</span>' : '') + '</h3><p class="v-muted">' + esc(c.short || c.summary) + '</p>'
       + '<div class="j-chips">' + c.goodFor.map(x => '<span class="j-chip">' + esc(x) + '</span>').join('') + '</div>'
@@ -447,8 +445,6 @@
       } catch (e) { err = plain(e); }
       await load(); return gallery(); }
     if (a === 'gallery') { view = { ...view, screen: 'gallery', jobId: null, editPlan: false, compare: null, version: null }; await load(); return gallery(); }
-    if (a === 'install') { dl = { id: b.dataset.id, done: 0, total: 1 }; gallery(); try { await call('install', b.dataset.id); status('Paper collage downloaded.'); err = null; } catch (e) { status(plain(e)); err = plain(e); } dl = null; await load(); return gallery(); }
-    if (a === 'cancel-dl') { await call('cancelDownload'); return; }
     if (a === 'make') { view.screen = 'ask'; return ask(b.dataset.id); }
     if (a === 'open') markOpened(b.dataset.id);
     if (a === 'open' && b.dataset.id.startsWith('talk-')) { view.screen = 'talk'; return void await globalThis.simThingsV25.open(b.dataset.id); }
@@ -526,9 +522,9 @@
     const box = q('#j-settings'); if (!box) return;
     let c; try { c = await call('catalog'); } catch (e) { box.innerHTML = '<h2>Edit styles</h2><p class="v-muted">' + esc(plain(e)) + '</p>'; return; }
     const inst = Object.entries(c.installed || {});
-    box.innerHTML = '<h2>Edit styles</h2><p class="v-muted">Styles are downloaded only when you ask, checked with SHA-256, and kept in Video Catter’s data folder. Everything else in the app works without them.</p>'
+    box.innerHTML = '<h2>Edit styles</h2><p class="v-muted">Every style comes with Video Catter. A style downloaded by an older version is listed here.</p>'
       + (inst.length ? '<ul class="j-packs">' + inst.map(([id, r]) => '<li><strong>' + esc((c.styles.find(s => s.id === id) || {}).name || id) + '</strong><span class="v-muted">version ' + esc(r.version) + ' · ' + mb(r.size || 0) + '</span><button class="v-button" data-j="removepack" data-id="' + esc(id) + '">' + ic('trash-2') + ' Remove</button></li>').join('') + '</ul>' : '<p>No style is downloaded.</p>')
-      + (c.error ? '<p class="v-muted">' + esc(c.error) + '</p>' : '') + '<p class="v-muted">Credits: Paper collage is ported from collage-skill by Prakhar Mehta (MIT licence).</p>';
+      + '<p class="v-muted">Credits: Paper collage is ported from collage-skill by Prakhar Mehta (MIT licence).</p>';
     icons();
   }
   new MutationObserver(() => { const b = q('#j-settings'); if (b && !b.dataset.filled) { b.dataset.filled = '1'; settingsBox(); } }).observe(document.body, { childList: true, subtree: true });

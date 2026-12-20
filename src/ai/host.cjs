@@ -7,7 +7,8 @@
 const fs = require('node:fs/promises'), { randomUUID } = require('node:crypto');
 const providers = require('./providers.cjs'), draft = require('./draft.cjs');
 
-function createAiHost({ keys, settingsFile, editor, execute, register, dialog, window: getWindow, log = () => {} }) {
+function createAiHost({ keys, settingsFile, editor, execute, register, dialog, window: getWindow, log = () => {}, guide = () => '' }) {
+  const guideNow = () => { try { return guide() || ''; } catch { return ''; } };
   let settings = { provider: 'anthropic', models: {}, quality: 'balanced', quick: {} }, active = null;
   const picked = new Map(), prepared = new Map();
   const save = () => fs.writeFile(settingsFile, JSON.stringify(settings, null, 1), { mode: 0o600 });
@@ -72,7 +73,7 @@ function createAiHost({ keys, settingsFile, editor, execute, register, dialog, w
         summary.clips = summary.clips.map(({ asset_id, ...clip }) => clip); // internal ids are of no use to the service
         const session = { prompt: prompt.trim(), summary, transcript, allowFrames: !!allowFrames, provider: settings.provider };
         prepared.clear(); prepared.set(id, session);
-        return { projectId: id, ...draft.preview({ ...session, provider: a.service.company, model: a.model }) };
+        return { projectId: id, ...draft.preview({ ...session, guide: guideNow(), provider: a.service.company, model: a.model }) };
       } catch (e) { await editor('_discard', { project_id: id }).catch(() => {}); throw e; }
     },
     async discard(projectId) { if (!prepared.has(projectId)) return false; prepared.delete(projectId); await editor('_discard', { project_id: projectId }).catch(() => {}); return true; },
@@ -85,7 +86,7 @@ function createAiHost({ keys, settingsFile, editor, execute, register, dialog, w
       const looks = new Set(['get_project', 'get_transcript', 'list_presets', 'get_frame']), steps = [], edited = () => steps.some(x => x.ok && !looks.has(x.tool));
       let result;
       try {
-        result = await draft.run({ adapter: a.client, execute: (name, args) => execute(name, args, { folders: [] }), projectId, ...session, onStep: x => { steps.push(x); send(x); }, signal: controller.signal });
+        result = await draft.run({ adapter: a.client, execute: (name, args) => execute(name, args, { folders: [] }), projectId, ...session, guide: guideNow(), onStep: x => { steps.push(x); send(x); }, signal: controller.signal });
       } catch (e) { if (!edited()) await editor('_discard', { project_id: projectId }).catch(() => {}); throw explain(e, a.service); } finally { active = null; }
       if (!result.edits) { await editor('_discard', { project_id: result.projectId || projectId }).catch(() => {}); result.removed = true; }
       return result;

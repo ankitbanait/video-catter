@@ -9,7 +9,7 @@
 const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path'), crypto = require('node:crypto'), { execFile } = require('node:child_process');
 const { createPacks } = require('./packs.cjs'), { createJobs } = require('./jobs.cjs'), { createRenderer } = require('./render.cjs'), { preparePicture } = require('./cutout.cjs');
 
-function createStylesHost({ reels = null, eleven = null, writer = null, dir, devDir = null, feed, pins, liftBin: appLift, BrowserWindow, ffmpeg, fontsDir, sharp, speechWords, tts = () => null, aiAdapter, register, editor, allowed, notify = () => { }, log = () => { }, fetch }) {
+function createStylesHost({ director = null, reels = null, eleven = null, writer = null, dir, devDir = null, feed, pins, liftBin: appLift, BrowserWindow, ffmpeg, fontsDir, sharp, speechWords, tts = () => null, aiAdapter, register, editor, allowed, notify = () => { }, log = () => { }, fetch }) {
   const packs = createPacks({ dir, devDir, feed, pins, fetch, log }), jobs = createJobs({ dir }), renderer = createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir: dir, log });
   let previewing = Promise.resolve();
   let busy = null; // one render or plan at a time: { jobId, stage, controller }
@@ -30,6 +30,9 @@ function createStylesHost({ reels = null, eleven = null, writer = null, dir, dev
   }
   /* 0.20: Animated reels ship with the app (src/reels); every other style is a downloaded pack */
   const styleText = p => p.builtin && reels ? reels.instructions(p.style.id) : fsp.readFile(path.join(p.dir, 'STYLE.md'), 'utf8');
+  /* 0.20: the Director's brief (src/knowledge) comes first in every plan and scene, with this person's taste and the preset for the kind of film */
+  const kindOf = st => st?.category === 'Motion graphics' ? String(st.group || 'promo').toLowerCase().replace(/\s+/g, '-') : 'reel';
+  const guide = (step, st, projectId = '') => { try { return director ? director.brief({ step, kind: kindOf(st), project_id: projectId, max: 14000 }) + '\n\n---\n\n' : ''; } catch { return ''; } };
   async function pack(id) { if (reels?.is(id)) return reels.get(id); const p = await packs.get(id); if (!p) throw Error('The style "' + id + '" is not downloaded yet. Download it in Edit styles first.'); return p; }
   async function styleOf(job) { return (await pack(job.style)).style; }
   const shotsOf = job => job.plan?.shots || [];
@@ -157,7 +160,7 @@ function createStylesHost({ reels = null, eleven = null, writer = null, dir, dev
     const prompt = part ? `Here are the frames of a "${style.name}" film that the person commented on, and every frame's line in brief for context. Change only what each comment asks. Call save_plan once with only the frames you changed, each one in full with its id. To add a frame, put it right after the frame it follows, without an id. To remove a frame, only when a comment asks for it, send its id with "remove": true. Answer each comment in "replies" with one sentence about what you changed.\nThe film in brief (id, line): ${JSON.stringify(job.plan.shots.map(s => [s.id, s.line]))}\nCommented frames:\n${JSON.stringify(job.plan.shots.filter(s => notes.some(n => n.shot === s.id)))}\nComments:\n${JSON.stringify(notes.map(n => ({ note_id: n.id, shot_id: n.shot, text: n.text, has_drawing: !!n.drawing })))}${ownPics.length ? '\nPictures the person gave: ' + JSON.stringify(ownPics) : ''}` : notes ? `Here is the current plan of a "${style.name}" film and the person's review notes. Change only what the notes ask for, keep every other shot exactly as it is (same id), and answer each note in "replies" with one sentence about what you changed. Call save_plan once.\nPlan:\n${JSON.stringify(job.plan)}\nShot times (seconds): ${JSON.stringify(Object.fromEntries(Object.entries(job.timing || {}).map(([k, t]) => [k, [t.start, t.end]])))}\nNotes:\n${JSON.stringify(notes.map(n => ({ note_id: n.id, time: n.time, shot_id: n.shot, about: n.target === 'film' ? 'whole film' : 'this shot', text: n.text, has_drawing: !!n.drawing })))}` : `Plan a ${ans.length}-second "${style.name}" film (${ans.look} look, ${ans.shape}).\nTopic: ${ans.topic || '(see script)'}\n${ans.script ? 'Script (use it word for word, split into shots):\n' + ans.script : `Write the narration yourself: about ${Math.round(ans.length * 2.5)} words in ${shots} shots, plain words, one idea per shot, a last line that lands. Only state facts you are sure of; no statistics, quotes or dates you cannot stand behind.`}\nPapers: ${style.palette.papers.join(', ')}. Accents: ${style.palette.accents.join(', ')}.${(style.layouts || []).length ? '\nGive every shot a "layout" (' + style.layouts.join(', ') + ') and, unless it has a picture, an "icon" from the list in the style guide. Vary the layouts; use stat, list, chart and versus wherever the line has a number, a list, a trend or two sides.' : ''}\n${ownPics.length ? 'The person gave these pictures. Use each one as the hero image of the shot it fits best ("images": [{"image_id": "...", "role": "hero"}]), and leave "images" out of the other shots: ' + JSON.stringify(ownPics) : 'There are no pictures yet, so leave "images" out.'} Call save_plan once with the whole plan.`;
     const tools = [{ name: 'save_plan', description: part ? 'Saves the frames you changed.' : 'Saves the plan of the film.', inputSchema: part ? PART_SCHEMA : PLAN_SCHEMA }];
     const removable = new Set((notes || []).filter(n => /\b(remove|delete|drop|cut|get rid of)\b/i.test(n.text)).map(n => n.shot));
-    const convo = a.client.start({ system: md + (await lessonText(job.style)) + '\n\nYou are planning inside the Video Catter app. Answer only by calling save_plan.', tools, prompt, signal });
+    const convo = a.client.start({ system: guide('plan', style, job.id) + md + (await lessonText(job.style)) + '\n\nYou are planning inside the Video Catter app. Answer only by calling save_plan.', tools, prompt, signal });
     let results = null;
     for (let turn = 0; turn < 4; turn++) {
       const r = await convo.next(results);
@@ -195,7 +198,7 @@ function createStylesHost({ reels = null, eleven = null, writer = null, dir, dev
     const run = (async () => {
       const { cleanScene } = require('../reels/library.cjs'), film = renderer.sceneFilm(job, timing, '');
       job.progress = { stage: 'scene' }; send(job.id, { stage: 'scene' });
-      let prompt = await reels.scenePrompt(job.style, { ...film, captions: job.answers.captions && job.answers.narration !== 'none' }) + (note ? '\n\nThe person asked for this change to the last scene: ' + String(note).slice(0, 500) : ''), last = null;
+      let prompt = guide('scene', p.style, job.id) + await reels.scenePrompt(job.style, { ...film, captions: job.answers.captions && job.answers.narration !== 'none' }) + (note ? '\n\nThe person asked for this change to the last scene: ' + String(note).slice(0, 500) : ''), last = null;
       for (let turn = 0; turn < 2; turn++) {
         const r = await askScene(job, prompt, signal); let code, problem = null;
         try { code = cleanScene(r.text); } catch (e) { problem = e.message; }
@@ -239,7 +242,7 @@ function createStylesHost({ reels = null, eleven = null, writer = null, dir, dev
   const api = {
     packs, jobs,
     async catalog() { const st = await packs.status(); const inst = st.installed; const local = []; for (const id of Object.keys(inst)) { try { local.push({ id, ...(await pack(id)).style }); } catch { } } return { ...st, styles: local, reels: reels ? reels.list() : [], voices: await voices(), eleven: !!(eleven && await eleven.ready().catch(() => false)), busy: busy && { jobId: busy.jobId, stage: busy.stage } }; },
-    async style(id) { const p = await pack(id); return { ...p.style, instructions: await styleText(p), credits: p.style.credits }; },
+    async style(id) { const p = await pack(id); return { ...p.style, instructions: guide('plan', p.style) + await styleText(p), credits: p.style.credits }; },
     /* 0.19.1: the person's ElevenLabs voices, for the generated narration */
     async elevenVoices() { if (!eleven || !(await eleven.ready())) return []; return (await eleven.voices()).map(v => ({ id: v.id, name: v.name, category: v.category || '' })); },
     async start({ style, answers, name }) {

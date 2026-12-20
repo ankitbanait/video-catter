@@ -13,7 +13,7 @@ import glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
-TARGETS = ['shell.js', 'editor.js', 'runtime.js', 'runtime-v5.js', 'runtime-v6.js', 'runtime-v7.js', 'runtime-v8.js', 'runtime-v13.js', 'runtime-v14.js']
+TARGETS = ['shell.js', 'editor.js', 'runtime.js', 'runtime-v5.js', 'runtime-v6.js', 'runtime-v8.js', 'runtime-v13.js', 'runtime-v14.js']
 
 
 def corpus():

@@ -60,7 +60,7 @@ function createReEdit({ aiAdapter, execute, catalog, memory = () => '', log = ()
     let project = ''; try { const p = await execute('get_project', { project_id: projectId }, { folders: [] }); project = typeof p.text === 'string' ? p.text : JSON.stringify(p.data ?? {}); } catch { }
     let remembered = ''; try { remembered = memory() || ''; } catch { }
     try {
-      const convo = a.client.start({ system: SYSTEM, tools, prompt: `Project id: ${projectId}. Length: ${Math.round((+duration || 0) * 100) / 100} s.\nOpen comments:\n${JSON.stringify(list, null, 1)}` + (remembered ? `\n\nFrom this person's editing memory (follow it while making these changes):\n${remembered}` : '') + (project ? `\n\nThe project now (get_project):\n${project.slice(0, 40000)}` : ''), images: picture ? [picture] : [], signal: controller.signal });
+      const convo = a.client.start({ system: SYSTEM, tools, prompt: `Project id: ${projectId}. Length: ${Math.round((+duration || 0) * 100) / 100} s.\nOpen comments:\n${JSON.stringify(list, null, 1)}` + (remembered ? `\n\nHow to work in Video Catter, and this person's editing memory (follow both while making these changes):\n${remembered}` : '') + (project ? `\n\nThe project now (get_project):\n${project.slice(0, 40000)}` : ''), images: picture ? [picture] : [], signal: controller.signal });
       let results = null;
       for (let turn = 0; turn < MAX_TURNS; turn++) {
         if (usage.input + usage.output >= MAX_TOKENS) { stopped = 'budget'; break; }

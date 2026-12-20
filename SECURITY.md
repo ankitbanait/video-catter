@@ -8,7 +8,7 @@ Do not open a public issue for them.
 ## How Video Catter is protected
 
 Video Catter is a local desktop app. It has no accounts and no server. It sends nothing anywhere unless the person asks
-(AI features with their own key, Styles downloads, a problem report they save and send themselves).
+(AI features with their own key, a problem report they save and send themselves).
 
 - **Windows:** every window runs with `contextIsolation`, `sandbox` and no Node. The page policy is `script-src 'self'`.
   Navigation and pop-up windows are blocked.
@@ -18,12 +18,12 @@ Video Catter is a local desktop app. It has no accounts and no server. It sends 
   refuses requests from web pages (Origin and Host checks) and only reaches folders the person picked.
 - **AI keys:** they are encrypted with the system keychain (Electron `safeStorage`) in a 0600 file, and only the last four
   characters ever reach the window.
-- **Styles packs:**
-  - The download list must match a SHA-256 pinned in `package.json` (`stylesFeedSha256`).
-  - Every file is checked against the list.
-  - Packs contain no programs, and the app runs none from them.
-  - A pack's page renders in its own sandboxed session that can reach no network and no files outside its pack, the app
-    fonts and the film's own pictures.
+- **Edit styles:**
+  - Every style ships inside the app; nothing is downloaded (0.20). A pack an older version downloaded is still read
+    from its folder.
+  - A style's scene is written by the person's AI and checked before use (no network, no other files, no clocks).
+  - A style's page renders in its own sandboxed session that can reach no network and no files outside its own folder,
+    the app fonts and the film's own pictures.
 - **ffmpeg and other tools:** they always run with an argument list (never a shell).
 - **Mac build fuses:** NODE_OPTIONS and `--inspect` are off, and the asar integrity check is on. The Windows build turns
   off the same two switches (`tools/win_fuses.cjs`).
@@ -74,10 +74,8 @@ These rules apply to people and AI assistants working on this code.
 - **App release:**
   - Run `python3 -I tools/build.py --release --dmg`.
   - Upload the `.dmg`, `dist/SHA256SUMS` **and** `install.sh` to the release. The README's install command needs all three.
-- **Styles update:**
-  - Run `node tools/build_styles.cjs`. It prints the new list's SHA-256.
-  - Add that SHA-256 to `stylesFeedSha256` in `package.json`, and ship an app update before (or with) the new list.
-    Older apps keep using the list they trust.
+- **Styles:** they ship with the app (`src/reels`, built by `tools/build_*_library.cjs`), so a new style needs an app
+  release.
 
 ## Known open items
 

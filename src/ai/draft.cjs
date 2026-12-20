@@ -33,16 +33,17 @@ function opening({ prompt, summary, transcript }) {
   return `Instruction from the person:\n${prompt.trim()}\n\nThe draft project as it is now:\n${JSON.stringify(summary, null, 1)}\n\nTranscript (seconds on the timeline):\n${lines}`;
 }
 // What is about to leave the Mac, for the review screen.
-function preview({ provider, model, prompt, summary, transcript, allowFrames }) {
-  const text = opening({ prompt, summary, transcript }), tools = toolsFor(allowFrames);
-  return { provider, model, text, characters: SYSTEM.length + text.length + JSON.stringify(tools).length, approximateTokens: Math.ceil((SYSTEM.length + text.length + JSON.stringify(tools).length) / 4), transcriptLines: transcript.lines.length, clips: summary.clips.length, frames: !!allowFrames };
+function preview({ provider, model, prompt, summary, transcript, allowFrames, guide = '' }) {
+  const text = opening({ prompt, summary, transcript }), tools = toolsFor(allowFrames), sys = SYSTEM.length + (guide ? guide.length + 2 : 0);
+  return { provider, model, text, characters: sys + text.length + JSON.stringify(tools).length, approximateTokens: Math.ceil((sys + text.length + JSON.stringify(tools).length) / 4), transcriptLines: transcript.lines.length, clips: summary.clips.length, frames: !!allowFrames };
 }
 
 // Runs one drafting session. `adapter` speaks to the AI service (see providers.cjs); `execute` runs a
 // command on the project. Returns what happened; throws only for problems with the service itself.
-async function run({ adapter, execute, projectId, prompt, summary, transcript, allowFrames = false, onStep = () => {}, signal }) {
+async function run({ adapter, execute, projectId, prompt, summary, transcript, allowFrames = false, onStep = () => {}, signal, guide = '' }) {
   const tools = toolsFor(allowFrames), allowed = new Set(tools.map(t => t.name)), steps = [], usage = { input: 0, output: 0 };
-  const conversation = adapter.start({ system: SYSTEM, tools, prompt: opening({ prompt, summary, transcript }), signal });
+  /* 0.20: the Director's brief (src/knowledge, with this person's taste) follows the fixed instructions */
+  const conversation = adapter.start({ system: SYSTEM + (guide ? '\n\n' + guide : ''), tools, prompt: opening({ prompt, summary, transcript }), signal });
   let results = null, id = projectId, final = '', stopped = 'done';
   const step = s => { steps.push(s); onStep(s); };
   for (let turn = 0; ; turn++) {

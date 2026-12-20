@@ -35,8 +35,9 @@ import asar  # noqa: E402
 
 
 # Round 4, Phase K: what the app never loads stays out of app.asar. The page uses its own icon file (src/vendor),
-# pdf-lib and pako are loaded from their CommonJS builds, and source maps and type files are for editors only.
-DROP_DIRS = {"lucide", "pdf-lib/dist", "pdf-lib/es", "pdf-lib/src", "pako/dist", "@types", "json-schema-to-ts", "ts-algebra"}
+# source maps and type files are for editors only. 0.20: the PDF tools were removed with All tools, so pdf-lib and its
+# packages (@pdf-lib, pako) are left out even if the vendor folder still has them.
+DROP_DIRS = {"lucide", "pdf-lib", "@pdf-lib", "pako", "@types", "json-schema-to-ts", "ts-algebra"}
 DROP_ENDS = (".map", ".d.ts", ".d.mts", ".d.cts")
 
 
