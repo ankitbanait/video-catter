@@ -47,6 +47,7 @@ assistant, or an assistant app connected to Video Catter). Follow it unless the 
 | Sound, music, voice | craft/sound.md |
 | Reviewing before showing | craft/review.md, checks.md |
 | Making it like a reference video | craft/reference.md |
+| A specific footage job (multicam, captions in two languages, shorts from a long talk, recut to a script, B-roll reel, live-stream clips) | its playbook in playbooks/footage/ (get_director lists them) |
 
 ## 4. Hard rules
 - Never make a style that copies a real channel, brand, show, game or living artist by name or look. Describe the

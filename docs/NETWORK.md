@@ -13,6 +13,7 @@ Nothing leaves the computer unless the person turns it on. These are every outbo
 | The person signs in to Higgsfield in the browser | `mcp.higgsfield.ai` and the sign-in server it names (`higgsfield.ai/_clerk`); the reply comes to a one-time listener on 127.0.0.1 |
 | The person presses Generate or Draft in the editor's Generate tab | the chosen service's API above; inputs they picked from the project are sent with the request or to the upload link the service gives (Magnific keeps them in the person's own Magnific project) |
 | The person or their assistant searches sounds online (`search_sounds` with `online`) | `api.openverse.org` gets the search words; a chosen sound is downloaded from the address Openverse returned (Freesound, Wikimedia and similar) |
+| The person or their assistant reads a brand from a website (Settings > Edit styles > Brand kit > Read website, or `read_brand_website`) | That website, opened once in a hidden window with its own empty in-memory session (no cookies, no sign-ins, no downloads, no permissions, https only, never this computer or the local network), plus the logo picture it shows (https, at most 5 MB, an image) |
 | `"updateFeed"` is set in `package.json` | That JSON file |
 
 Results from ElevenLabs, Higgsfield, Magnific and HeyGen are new files made for the person, so they cannot be hash-pinned like

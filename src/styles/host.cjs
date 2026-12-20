@@ -9,7 +9,7 @@
 const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path'), crypto = require('node:crypto'), { execFile } = require('node:child_process');
 const { createPacks } = require('./packs.cjs'), { createJobs } = require('./jobs.cjs'), { createRenderer } = require('./render.cjs'), { preparePicture } = require('./cutout.cjs');
 
-function createStylesHost({ brandKit = null, seeingBin = null, director = null, reels = null, eleven = null, writer = null, dir, devDir = null, feed, pins, liftBin: appLift, BrowserWindow, ffmpeg, fontsDir, sharp, speechWords, tts = () => null, aiAdapter, register, editor, allowed, notify = () => { }, log = () => { }, fetch }) {
+function createStylesHost({ brandLook = null, brandKit = null, seeingBin = null, director = null, reels = null, eleven = null, writer = null, dir, devDir = null, feed, pins, liftBin: appLift, BrowserWindow, ffmpeg, fontsDir, sharp, speechWords, tts = () => null, aiAdapter, register, editor, allowed, notify = () => { }, log = () => { }, fetch }) {
   const packs = createPacks({ dir, devDir, feed, pins, fetch, log }), jobs = createJobs({ dir }), renderer = createRenderer({ BrowserWindow, ffmpeg, fontsDir, stylesDir: dir, log });
   let previewing = Promise.resolve();
   let busy = null; // one render or plan at a time: { jobId, stage, controller }
@@ -237,7 +237,7 @@ function createStylesHost({ brandKit = null, seeingBin = null, director = null, 
     return out;
   }
   async function ensureScene(job, p, timing, { signal, force = false, note = '' } = {}) {
-    if (job.answers.brand && brandKit) job.brandKit = brandKit.forScene(); /* 0.20: the film uses the person's brand */
+    if (job.answers.brand && brandKit) job.brandKit = brandKit.forScene(); else if (job.answers.brand_look && brandLook) job.brandKit = brandLook(job.answers.brand_look); /* 0.20: the person's brand, or a brand look */
     if (!p.style.scene) return job;
     const key = sceneKey(job), folder = jobs.folder(job.id);
     if (!force && job.scene?.key === key && job.scene.file && fs.existsSync(job.scene.file)) return job;
@@ -343,7 +343,7 @@ function createStylesHost({ brandKit = null, seeingBin = null, director = null, 
           send(jobId, { stage: 'voice' });
           const fps = p.style.engine?.fps || 30, voice = await makeVoice(job, folder, fps), length = await voiceLength(voice.wav);
           if (p.style.scene) await musicOf(job);
-          if (job.answers.brand && brandKit) job.brandKit = brandKit.forScene();
+          if (job.answers.brand && brandKit) job.brandKit = brandKit.forScene(); else if (job.answers.brand_look && brandLook) job.brandKit = brandLook(job.answers.brand_look);
           const timing = onDownbeats(job, voice.segments ? jobs.timeSegments(job, voice.segments) : jobs.frameTimes(jobs.timeShots(job, voice.words, length), job, fps));
           if (p.style.scene) { await ensureScene(job, p, timing, { signal }); job.progress = { stage: 'render' }; }
           const r = await renderer.render({ job, timing, pack: p, voiceFile: voice.wav, musicFile: job.answers.music_file && fs.existsSync(job.answers.music_file) ? job.answers.music_file : null, folder, fps, only, force, reuse: job.lastRender, cancelled, progress: x => { job.progress = x; send(jobId, x); } });
@@ -425,7 +425,7 @@ function createStylesHost({ brandKit = null, seeingBin = null, director = null, 
     },
     async preview(jobId) {
       const job = await dressOld(await jobs.read(jobId)); if (!job.plan) return { frames: {}, seconds: 0 };
-      const p = await pack(job.style); if (p.style.scene) await musicOf(job); if (job.answers.brand && brandKit) job.brandKit = brandKit.forScene(); const est = api.estimate(job); est.timing = onDownbeats(job, est.timing);
+      const p = await pack(job.style); if (p.style.scene) await musicOf(job); if (job.answers.brand && brandKit) job.brandKit = brandKit.forScene(); else if (job.answers.brand_look && brandLook) job.brandKit = brandLook(job.answers.brand_look); const est = api.estimate(job); est.timing = onDownbeats(job, est.timing);
       /* 0.20: an animated reel has no frames to show until its scene is drawn */
       if (p.style.scene) { try { await ensureScene(job, p, est.timing); } catch (e) { send(jobId, { stage: 'scene failed', error: e.message }); throw e; } send(jobId, { stage: 'scene ready' }); }
       // for the stills every frame is held a second longer, so the next sheet has not started sliding over it
@@ -612,7 +612,7 @@ function createStylesHost({ brandKit = null, seeingBin = null, director = null, 
       case 'list_styles': { const c = await api.catalog(); return { data: { installed: c.styles.map(s => ({ style_id: s.id, name: s.name, version: s.version, summary: s.summary, looks: s.looks, shapes: s.shapes, lengths: s.lengths })), not_downloaded: (c.available || []).filter(a => !a.installed).map(a => ({ style_id: a.id, name: a.name, note: 'The person downloads it in Video Catter → Styles.' })), jobs: (await jobs.list()).slice(0, 20) } }; }
       case 'get_style': return { data: await api.style(args.style_id) };
       case 'get_style_job': return { data: view(await jobs.read(args.job_id)) };
-      case 'start_style_job': { const job = await api.start({ style: args.style_id, name: args.name, answers: { topic: args.topic, script: args.script, length: args.length, shape: args.shape, look: args.look, narration: args.narration || 'mac', voice: args.voice, captions: args.captions, ai: 'assistant' } }); return { data: view(job) }; }
+      case 'start_style_job': { const job = await api.start({ style: args.style_id, name: args.name, answers: { topic: args.topic, script: args.script, length: args.length, shape: args.shape, look: args.look, narration: args.narration || 'mac', voice: args.voice, captions: args.captions, brand: args.brand === true, brand_look: args.brand_look, ai: 'assistant' } }); return { data: view(job) }; }
       case 'save_plan': { const job = await api.savePlan(args.job_id, args.plan); return { data: { ...view(job), next: 'The person now reviews the plan in Video Catter. Call get_style_job to see when it is approved.' } }; }
       case 'add_generated_image': {
         let file = null; if (args.file) file = await inboxFile(args.job_id, args.file) || await allowed(args.file, context.folders || [], 'picture');

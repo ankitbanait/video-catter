@@ -4,7 +4,7 @@
 // assistant writes one scene for the film from that description, and engine/reel.html plays it for the Styles renderer
 // in its locked window. To the rest of the app each style looks like an installed pack that ships with the app.
 const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path');
-const ID = /^(reel-\d{3}|motion-\d{2}|explainer-\d{2}|art-\d{2}|music-\d{2})$/, VERSION = '1.0.0';
+const ID = /^(reel-\d{3}|motion-\d{2}|explainer-\d{2}|art-\d{2}|music-\d{2}|look-\d{3})$/, VERSION = '1.0.0';
 const LANGS = { en: 'English', hinglish: 'Hinglish (Hindi written in Latin letters, with the usual English words mixed in)', hi: 'Hindi, written in Devanagari' };
 
 function createReelsLibrary({ dir = __dirname } = {}) {
@@ -14,7 +14,7 @@ function createReelsLibrary({ dir = __dirname } = {}) {
   /* 0.20 (phase 5): the sections Explainers, Art and drawing, and Music videos (sections.json, guides in sections/) */
   const catalog = () => cat ??= [...readList('catalog.json'), ...readList('motion.json'), ...readList('sections.json')];
   const kindOf = c => c.section || (c.motion ? 'Motion graphics' : 'Animated reels');
-  const SECTION_SIZES = { 'Explainers': { lengths: [30, 60, 90, 120, 180], shapes: ['16:9', '9:16', '1:1'], shape: '16:9', length: 60 }, 'Art and drawing': { lengths: [15, 30, 45, 60, 90], shapes: ['9:16', '16:9', '1:1'], shape: '9:16', length: 30 }, 'Music videos': { lengths: [15, 30, 45, 60, 90, 120], shapes: ['9:16', '16:9', '1:1'], shape: '9:16', length: 30 } };
+  const SECTION_SIZES = { 'Motion graphics': { lengths: [10, 20, 30, 45], shapes: ['16:9', '9:16', '1:1'], shape: '16:9', length: 20 }, 'Explainers': { lengths: [30, 60, 90, 120, 180], shapes: ['16:9', '9:16', '1:1'], shape: '16:9', length: 60 }, 'Art and drawing': { lengths: [15, 30, 45, 60, 90], shapes: ['9:16', '16:9', '1:1'], shape: '9:16', length: 30 }, 'Music videos': { lengths: [15, 30, 45, 60, 90, 120], shapes: ['9:16', '16:9', '1:1'], shape: '9:16', length: 30 } };
   const sizes = c => c.section && SECTION_SIZES[c.section] ? SECTION_SIZES[c.section] : c.motion ? { lengths: [10, 20, 30, 45], shapes: ['16:9', '9:16', '1:1'], shape: '16:9', length: 20 } : { lengths: [15, 30, 45, 60], shapes: ['9:16', '16:9', '1:1'], shape: '9:16', length: 30 };
   const entry = id => catalog().find(c => c.id === id) || null;
   function style(c) {
@@ -24,10 +24,10 @@ function createReelsLibrary({ dir = __dirname } = {}) {
       questions: { topic: '', script: '', length: sizes(c).length, shape: sizes(c).shape, narration: c.section === 'Music videos' ? 'none' : 'mac', voice: '', captions: c.section !== 'Music videos', language: 'en', ai: 'assistant' }, needsMusic: c.section === 'Music videos',
       limits: { shots: [2, 16], word: 22, headline: 48, line: 220, imagesPerShot: 0 }, layouts: [], icons: [],
       engine: { page: 'reel.html', fps: 30 }, scene: true, technique: c.technique, difficulty: c.difficulty, builtin: true,
-      credits: [c.skill ? { what: 'Style guide', who: c.skill, licence: 'MIT', url: 'https://github.com/' + c.skill } : c.section ? { what: 'Style guide', who: 'Written for Video Catter', licence: '', url: '' } : c.motion ? { what: 'Style direction and motion rules', who: 'Bang Motion (Bang Tutorial)', licence: 'MIT', url: 'https://github.com/bangtutorial/bang-motion' } : { what: 'Style description', who: 'LumReels (Lumtek)', licence: 'MIT', url: 'https://github.com/lumtekvn/lumreels' }]
+      credits: [c.skill ? { what: 'Style guide', who: c.skill, licence: c.licence || 'MIT', url: 'https://github.com/' + c.skill } : c.section ? { what: 'Style guide', who: 'Written for Video Catter', licence: '', url: '' } : c.motion ? { what: 'Style direction and motion rules', who: 'Bang Motion (Bang Tutorial)', licence: 'MIT', url: 'https://github.com/bangtutorial/bang-motion' } : { what: 'Style description', who: 'LumReels (Lumtek)', licence: 'MIT', url: 'https://github.com/lumtekvn/lumreels' }]
     };
   }
-  const guidance = async id => { const c = entry(id); if (!c) throw Error('Unknown style.'); if (c.section) return (c.section === 'Explainers' ? (await fsp.readFile(path.join(dir, 'MOTION-LAWS.md'), 'utf8')) + '\n\n' : '') + (await fsp.readFile(path.join(dir, 'sections', c.id + '.md'), 'utf8')); return c.motion ? (await fsp.readFile(path.join(dir, 'MOTION-LAWS.md'), 'utf8')) + '\n\n' + (await fsp.readFile(path.join(dir, 'motion', c.n + '.md'), 'utf8')) : fsp.readFile(path.join(dir, 'guidance', c.n + '.md'), 'utf8'); };
+  const guidance = async id => { const c = entry(id); if (!c) throw Error('Unknown style.'); if (c.section) return (c.section === 'Explainers' || c.section === 'Motion graphics' ? (await fsp.readFile(path.join(dir, 'MOTION-LAWS.md'), 'utf8')) + '\n\n' : '') + (await fsp.readFile(path.join(dir, 'sections', c.id + '.md'), 'utf8')); return c.motion ? (await fsp.readFile(path.join(dir, 'MOTION-LAWS.md'), 'utf8')) + '\n\n' + (await fsp.readFile(path.join(dir, 'motion', c.n + '.md'), 'utf8')) : fsp.readFile(path.join(dir, 'guidance', c.n + '.md'), 'utf8'); };
   // What the planner (assistant or API model) reads: how to write the storyboard for this style.
   async function instructions(id) {
     const c = entry(id); if (!c) throw Error('Unknown style.');
@@ -110,14 +110,14 @@ Language: ${LANGS[film.language] || LANGS.en} (D.language = "${film.language}")
 Technique: ${(c.technique || []).join(', ')}${three ? ' (3D: use Three.js as described under "3D" in the contract)' : ''}
 Frame: ${film.width} x ${film.height}, ${(+film.duration).toFixed(2)} seconds, ${film.fps || 30} fps
 Captions drawn for you: ${film.captions ? 'yes, in the band from 76% to 90% of the height' : 'no'}
-${film.music ? 'Music: a song is under the film (D.music has its beats and downbeats).\n' : ''}${film.brand ? 'Brand: this film uses the person\'s brand (D.brand: ' + JSON.stringify({ name: film.brand.name, colours: film.brand.colours, fonts: film.brand.fonts, logo: film.brand.logo ? 'a PNG at D.brand.logo' : null }) + ')\n' : ''}Beats (also in VideoScene.data.beats, each with "words" timed to the speech):
+${film.music ? 'Music: a song is under the film (D.music has its beats and downbeats).\n' : ''}${film.brand ? (film.brand.look ? 'Brand look: dress this film in the design system below (D.brand: ' : 'Brand: this film uses the person\'s brand (D.brand: ') + JSON.stringify({ name: film.brand.name, colours: film.brand.colours, fonts: film.brand.fonts, logo: film.brand.logo ? 'a PNG at D.brand.logo' : null }) + ')\n' : ''}Beats (also in VideoScene.data.beats, each with "words" timed to the speech):
 ${JSON.stringify(beats, null, 1)}
 </film>
-
+${film.brand?.design ? '\n<design_system name="' + film.brand.look + '">\n' + film.brand.design.trim() + '\n</design_system>\n' : ''}
 <task>
 Write the scene for this film in the style above.
 1. Read the style guide and pick its signature move, palette and fonts. Keep its look exactly.
-${film.brand ? '   Use the brand: its colours replace the style\'s palette (by role), its fonts replace the style\'s fonts when they are in the font list, and its logo (an <img> with src D.brand.logo) closes the film. Keep the style\'s motion, layout and materials, so the film is this style in the brand\'s clothes.\n' : ''}2. Give every beat its own visual moment between its start and end, built from the beat's word, headline and visual. The strongest picture of the style appears in the first second.
+${film.brand ? '   Use the brand: its colours replace the style\'s palette (by role), its fonts replace the style\'s fonts when they are in the font list, and its logo (an <img> with src D.brand.logo) closes the film.' + (film.brand.design ? ' Follow the design system\'s visual rules (surfaces, corner radius, shadows, type scale, density) for every card, label and chart.' : '') + ' Keep the style\'s motion, layout and materials, so the film is this style in the brand\'s clothes.\n' : ''}2. Give every beat its own visual moment between its start and end, built from the beat's word, headline and visual. The strongest picture of the style appears in the first second.
 3. Before you answer, check your scene against what the app will measure on the rendered film, because a scene that fails is sent back to be drawn again:
    - text boxes stay inside the frame with at least 14 px to spare and inside the safe area (${vertical ? 'side margins 3.5%, top 6%, bottom 8% of the frame' : 'side margins 5%, top and bottom 7%'})${film.captions && vertical ? ', and none of your text sits in the caption band (76% to 90% of the height)' : ''};
    - two text blocks never cover more than a third of each other;

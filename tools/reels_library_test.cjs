@@ -5,7 +5,8 @@ const { createReelsLibrary, cleanScene } = require('../src/reels/library.cjs');
 (async () => {
   const L = createReelsLibrary(), list = L.list(); let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(list.filter(x => x.category === 'Animated reels').length === 163, '163 animated reels');
-  ok(list.filter(x => x.category === 'Motion graphics').length === 36, '36 motion graphics styles');
+  ok(list.filter(x => x.category === 'Motion graphics').length === 109 && list.filter(x => /^look-/.test(x.id)).length === 73, '109 motion graphics styles, 73 of them from OpenMotion');
+  for (const x of list.filter(y => /^look-/.test(y.id))) ok(/## 5\. Signature motion/.test(await L.instructions(x.id)) && /Apache-2\.0/.test(await L.instructions(x.id)), x.id + ' has its guide and credit');
   // 0.20 (phase 5): the new sections, with a guide for every style and the right sizes
   ok(list.filter(x => x.category === 'Explainers').length === 23 && list.filter(x => x.category === 'Art and drawing').length === 21 && list.filter(x => x.category === 'Music videos').length === 13, 'Explainers 23, Art and drawing 21, Music videos 13');
   for (const x of list.filter(y => /^(explainer|art|music)-/.test(y.id))) ok(/## 5\. Signature motion/.test(await L.instructions(x.id)), x.id + ' has its guide');

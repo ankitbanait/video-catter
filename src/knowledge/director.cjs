@@ -24,6 +24,8 @@ const KIND_PRESET = {
   'music-video': 'music-video', 'story': 'micro-drama', 'news': 'news-explainer', 'tutorial': 'tutorial-screen', 'product-launch': 'product-launch'
 };
 const FILES = ['DIRECTOR.md', 'checks.md', ...new Set(Object.values(STEPS).flat())];
+/* 0.20: footage and presenter playbooks (adapted from nexu-io/openmotion, Apache-2.0), read whole when a step needs one */
+const FOOTAGE = (() => { try { return require('node:fs').readdirSync(require('node:path').join(__dirname, 'playbooks', 'footage')).filter(f => /^[a-z0-9-]+\.md$/.test(f)).map(f => 'playbooks/footage/' + f); } catch { return []; } })();
 
 function createDirector({ dir = __dirname, memory = null, brand = null } = {}) {
   const cache = new Map();
@@ -62,7 +64,7 @@ function createDirector({ dir = __dirname, memory = null, brand = null } = {}) {
   // one file by name, for assistants that load what they need (the connector's get_director with file)
   function file(name) {
     const rel = String(name || '').replace(/^\/+/, '');
-    if (rel === 'playbooks/presets.json') return read(rel);
+    if (rel === 'playbooks/presets.json' || FOOTAGE.includes(rel)) return read(rel);
     if (!FILES.includes(rel)) throw Object.assign(Error('There is no knowledge file "' + rel + '". Files: ' + FILES.join(', ') + ', playbooks/presets.json.'), { plain: true });
     return read(rel);
   }
@@ -70,7 +72,7 @@ function createDirector({ dir = __dirname, memory = null, brand = null } = {}) {
   function execute(args = {}) {
     if (args.file) return { file: String(args.file), text: file(args.file) };
     const step = STEPS[args.step] ? args.step : 'edit';
-    return { step, brief: brief({ step, kind: args.kind, project_id: args.project_id, max: 30000 }), steps: Object.keys(STEPS), files: FILES, presets: Object.keys(presets().presets) };
+    return { step, brief: brief({ step, kind: args.kind, project_id: args.project_id, max: 30000 }), steps: Object.keys(STEPS), files: FILES, footage_playbooks: FOOTAGE.map(f => ({ file: f, title: (read(f).match(/^# (.+)$/m) || [])[1] || f })), presets: Object.keys(presets().presets) };
   }
   return { brief, file, presetFor, execute, STEPS, FILES };
 }

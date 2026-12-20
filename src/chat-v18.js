@@ -248,7 +248,7 @@
     if (a === 'delshot') { chat.plan.shots.splice(+b.dataset.i, 1); chat.shotsMedia?.splice(+b.dataset.i, 1); persist(); return render(); }
     if (a === 'go-podcast') return toStyles(() => globalThis.podcastV17?.start({ script: chat.plan.script, shape: chat.plan.shape === '16:9' ? '16:9' : '9:16', language: chat.plan.language, name: projectName() }));
     if (a === 'go-edit') return goEdit();
-    if (a === 'go-style' || a === 'go-animated') { const id = chat.plan.style_id || 'paper-collage'; return toStyles(async () => { const ok = await globalThis.stylesJ.openWith(id, { topic: chat.plan.title || chat.plan.idea, script: chat.plan.script, shape: chat.plan.shape, length: chat.plan.length_seconds, language: chat.plan.language }); if (!ok) status('That style is not available. Pick another one.'); }); }
+    if (a === 'go-style' || a === 'go-animated') { const id = chat.plan.style_id || 'paper-collage'; return toStyles(async () => { const ok = await globalThis.stylesJ.openWith(id, { topic: chat.plan.title || chat.plan.idea, script: chat.plan.script, shape: chat.plan.shape, length: chat.plan.length_seconds, language: chat.plan.language, reference: chat.attachments?.reference || null }); if (!ok) status('That style is not available. Pick another one.'); }); }
     if (a === 'go-browse') return toStyles(() => globalThis.stylesJ.page());
     if (a === 'go-sim') return toStyles(() => globalThis.simThingsV25?.start({ script: chat.plan.script, name: projectName(), files: chat.attachments?.footage || [] }));
     if (a === 'go-record') { q('.v-nav [data-route=record]')?.click(); setTimeout(prompter, 60); return; }
@@ -271,7 +271,7 @@
 
   /* 0.20 (phase 3): Home's prompt box starts a conversation here, with the clips or the reference the person added */
   async function startWith({ text = '', footage = [], reference = null } = {}) {
-    await page(); chat = fresh(); chat.attachments = { footage: (footage || []).slice(0, 60), reference: reference ? { id: reference.id, name: reference.name, duration: reference.duration } : null }; if (chat.attachments.footage.length) chat.plan.path = 'footage'; err = ''; render();
+    await page(); chat = fresh(); chat.attachments = { footage: (footage || []).slice(0, 60), reference: reference ? { id: reference.id, name: reference.name, duration: reference.duration, url: reference.url || '' } : null }; if (chat.attachments.footage.length) chat.plan.path = 'footage'; err = ''; render();
     if (chat.attachments.reference) await readReference(chat.attachments.reference); /* the AI plans from the measured facts */
     if (!ai) return; const t = String(text || '').trim() || (footage?.length ? 'Help me make a video from these clips.' : reference ? 'I want a video like this reference.' : ''); if (t) await send(t);
   }

@@ -903,3 +903,9 @@ html.export-view #visor-app#visor-app #vv-editor .ed-canvas, html.export-view #v
 /* 0.20: Brand kit in Settings */
 .v20-bk{display:grid;gap:10px}.v20-bk label{display:grid;gap:4px;font-size:13px}.v20-bk-cols{display:flex;gap:12px;flex-wrap:wrap}.v20-bk-cols label{min-width:120px}
 .v20-bk input[type=color]{width:56px;height:32px;padding:0;border:1px solid var(--vc-line,#2E2E33);border-radius:8px;background:none}.v20-bk input[data-unset]{opacity:.45}.v20-bk-logo{display:flex;gap:8px;align-items:center}
+.v20-bk-start{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}.v20-bk-start .v-input{flex:1 1 220px}.v20-bk-start select{flex:1 1 200px}
+/* 0.20: compare with the reference */
+.v-dialog:has(.j20-cmp){max-width:min(1180px,92vw);width:min(1180px,92vw)}.j20-cmp{display:grid;gap:10px;width:100%;min-width:0}.j20-cmp-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.j20-cmp figure{margin:0;display:grid;gap:4px}.j20-cmp figcaption{font-size:12px;color:var(--vc-muted,#a1a1aa);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.j20-cmp figure{min-width:0}.j20-cmp video{width:100%;height:min(56vh,620px);background:#000;border-radius:8px;object-fit:contain}.j20-cmp-bar{display:flex;gap:10px;align-items:center}.j20-cmp-bar input{flex:1}
+.j20-cmp-moments{flex-wrap:wrap;gap:6px}.j20-cmp-moments .j-time{margin-left:0}

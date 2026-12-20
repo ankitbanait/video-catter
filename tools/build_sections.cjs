@@ -25,5 +25,7 @@ for (const f of ['explainers.json', 'art.json', 'music.json']) {
       difficulty: Math.max(1, Math.min(3, +c.difficulty || 2)), narration: c.section !== 'Music videos', english: true, colours: (c.colours || []).filter(x => /^#[0-9a-f]{6}$/i.test(x)).slice(0, 5), section: c.section, ...(c.skill ? { skill: c.skill } : {}) });
   }
 }
-fs.writeFileSync(path.join(out, 'sections.json'), JSON.stringify(all));
+/* the OpenMotion looks (tools/build_openmotion.cjs) stay */
+const kept = (() => { try { return JSON.parse(fs.readFileSync(path.join(out, 'sections.json'), 'utf8')).filter(x => /^look-/.test(x.id)); } catch { return []; } })();
+fs.writeFileSync(path.join(out, 'sections.json'), JSON.stringify([...all, ...kept]));
 console.log(all.length + ' styles in sections.json'); for (const p of problems) console.log('  ' + p);
