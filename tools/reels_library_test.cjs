@@ -5,7 +5,10 @@ const { createReelsLibrary, cleanScene } = require('../src/reels/library.cjs');
 (async () => {
   const L = createReelsLibrary(), list = L.list(); let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(list.filter(x => x.category === 'Animated reels').length === 163, '163 animated reels');
-  ok(list.filter(x => x.category === 'Motion graphics').length === 109 && list.filter(x => /^look-/.test(x.id)).length === 73, '109 motion graphics styles, 73 of them from OpenMotion');
+  ok(list.filter(x => x.category === 'Motion graphics').length === 115 && list.filter(x => /^look-/.test(x.id)).length === 73 && list.filter(x => /^ui-/.test(x.id)).length === 6, '115 motion graphics styles: 73 from OpenMotion, 6 premium interface styles');
+  for (const id of ['ui-01', 'ui-06', 'motion-31', 'look-044']) ok(/Premium interface motion/.test(await L.instructions(id)) && /## 5\. Signature motion|Signature motion|motion/i.test(await L.instructions(id)), id + ' gets the interface craft');
+  ok(!/Premium interface motion/.test(await L.instructions('look-010')), 'type styles without an interface do not');
+  { global.window = {}; delete require.cache[require.resolve('../src/reels/engine/scene.js')]; require('../src/reels/engine/scene.js'); const sp = window.VideoScene.spring; ok(sp(0) === 0 && Math.abs(sp(0.6, 0.05) - 1.05) < 1e-9 && sp(1) === 1 && Math.abs(sp(0.85, 0.05) - sp(0.8500001, 0.05)) < 1e-4, 'VideoScene.spring overshoots once and rests'); delete global.window; }
   for (const x of list.filter(y => /^look-/.test(y.id))) ok(/## 5\. Signature motion/.test(await L.instructions(x.id)) && /Apache-2\.0/.test(await L.instructions(x.id)), x.id + ' has its guide and credit');
   // 0.20 (phase 5): the new sections, with a guide for every style and the right sizes
   ok(list.filter(x => x.category === 'Explainers').length === 23 && list.filter(x => x.category === 'Art and drawing').length === 21 && list.filter(x => x.category === 'Music videos').length === 13, 'Explainers 23, Art and drawing 21, Music videos 13');

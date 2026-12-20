@@ -4,7 +4,7 @@
 // assistant writes one scene for the film from that description, and engine/reel.html plays it for the Styles renderer
 // in its locked window. To the rest of the app each style looks like an installed pack that ships with the app.
 const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path');
-const ID = /^(reel-\d{3}|motion-\d{2}|explainer-\d{2}|art-\d{2}|music-\d{2}|look-\d{3})$/, VERSION = '1.0.0';
+const ID = /^(reel-\d{3}|motion-\d{2}|explainer-\d{2}|art-\d{2}|music-\d{2}|look-\d{3}|ui-\d{2})$/, VERSION = '1.0.0';
 const LANGS = { en: 'English', hinglish: 'Hinglish (Hindi written in Latin letters, with the usual English words mixed in)', hi: 'Hindi, written in Devanagari' };
 
 function createReelsLibrary({ dir = __dirname } = {}) {
@@ -27,7 +27,9 @@ function createReelsLibrary({ dir = __dirname } = {}) {
       credits: [c.skill ? { what: 'Style guide', who: c.skill, licence: c.licence || 'MIT', url: 'https://github.com/' + c.skill } : c.section ? { what: 'Style guide', who: 'Written for Video Catter', licence: '', url: '' } : c.motion ? { what: 'Style direction and motion rules', who: 'Bang Motion (Bang Tutorial)', licence: 'MIT', url: 'https://github.com/bangtutorial/bang-motion' } : { what: 'Style description', who: 'LumReels (Lumtek)', licence: 'MIT', url: 'https://github.com/lumtekvn/lumreels' }]
     };
   }
-  const guidance = async id => { const c = entry(id); if (!c) throw Error('Unknown style.'); if (c.section) return (c.section === 'Explainers' || c.section === 'Motion graphics' ? (await fsp.readFile(path.join(dir, 'MOTION-LAWS.md'), 'utf8')) + '\n\n' : '') + (await fsp.readFile(path.join(dir, 'sections', c.id + '.md'), 'utf8')); return c.motion ? (await fsp.readFile(path.join(dir, 'MOTION-LAWS.md'), 'utf8')) + '\n\n' + (await fsp.readFile(path.join(dir, 'motion', c.n + '.md'), 'utf8')) : fsp.readFile(path.join(dir, 'guidance', c.n + '.md'), 'utf8'); };
+  /* 0.20: product, app and interface styles also get UI-CRAFT.md (premium interface motion) */
+  const uiCraft = async c => c.group === 'Product demo' || /^ui-/.test(c.id) ? '\n\n' + await fsp.readFile(path.join(dir, 'UI-CRAFT.md'), 'utf8') : '';
+  const guidance = async id => { const c = entry(id); if (!c) throw Error('Unknown style.'); if (c.section) return (c.section === 'Explainers' || c.section === 'Motion graphics' ? (await fsp.readFile(path.join(dir, 'MOTION-LAWS.md'), 'utf8')) + '\n\n' : '') + (await fsp.readFile(path.join(dir, 'sections', c.id + '.md'), 'utf8')) + await uiCraft(c); return c.motion ? (await fsp.readFile(path.join(dir, 'MOTION-LAWS.md'), 'utf8')) + '\n\n' + (await fsp.readFile(path.join(dir, 'motion', c.n + '.md'), 'utf8')) + await uiCraft(c) : fsp.readFile(path.join(dir, 'guidance', c.n + '.md'), 'utf8'); };
   // What the planner (assistant or API model) reads: how to write the storyboard for this style.
   async function instructions(id) {
     const c = entry(id); if (!c) throw Error('Unknown style.');

@@ -41,7 +41,8 @@ three shapes work. `#root` is already that size and clips what leaves it.
    animations or CSS transitions. For random values use `const r = VideoScene.rng(42)` in `setup()` and keep the
    numbers in arrays.
 3. Helpers: `VideoScene.prog(t, start, dur)` gives 0..1, `VideoScene.lerp(a, b, k)`, `VideoScene.clamp(x, a, b)`,
-   `VideoScene.ease.outCubic / inOutCubic / outBack / outExpo / inCubic / linear`.
+   `VideoScene.ease.outCubic / inOutCubic / outBack / outExpo / inCubic / linear`, and
+   `VideoScene.spring(k, overshoot)` (0..1 with one overshoot of `overshoot`, default 0.05, and one rebound).
 4. Canvas 2D: clear it at the start of every `render`. WebGL: create the context with
    `{ preserveDrawingBuffer: true, antialias: true }` and draw the whole frame in `render`.
 5. Nothing from the internet and no files: no `src`, `href`, `url(http…)`, `fetch` or web fonts. Draw

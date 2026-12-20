@@ -92,6 +92,13 @@
     outBack: function (k) { var c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); },
     outExpo: function (k) { return k === 1 ? 1 : 1 - Math.pow(2, -10 * k); },
   };
+  /* 0.20: a settle with one controlled overshoot: rises to 1 + o, rebounds once just below 1, rests at 1 */
+  function spring(k, o) {
+    o = o == null ? 0.05 : o; k = clamp(k, 0, 1);
+    if (k < 0.6) return ease.outCubic(k / 0.6) * (1 + o);
+    if (k < 0.85) return 1 + o - ease.inOutCubic((k - 0.6) / 0.25) * o * 1.25;
+    return 1 - o * 0.25 * (1 - ease.inOutCubic((k - 0.85) / 0.15));
+  }
   function fmtNum(n, sep) {
     sep = sep == null ? '.' : sep;
     var s = String(Math.round(Math.abs(n)));
@@ -185,5 +192,5 @@
   }
   window.__fontReport = fontReport;
 
-  window.VideoScene = { define: define, rng: mulberry32, fontsReady: fontsReady, clamp: clamp, prog: prog, lerp: lerp, ease: ease, fmtNum: fmtNum, ready: ready };
+  window.VideoScene = { define: define, rng: mulberry32, fontsReady: fontsReady, clamp: clamp, prog: prog, lerp: lerp, ease: ease, spring: spring, fmtNum: fmtNum, ready: ready };
 })();

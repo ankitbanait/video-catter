@@ -26,6 +26,6 @@ for (const f of ['explainers.json', 'art.json', 'music.json']) {
   }
 }
 /* the OpenMotion looks (tools/build_openmotion.cjs) stay */
-const kept = (() => { try { return JSON.parse(fs.readFileSync(path.join(out, 'sections.json'), 'utf8')).filter(x => /^look-/.test(x.id)); } catch { return []; } })();
+const kept = (() => { try { return JSON.parse(fs.readFileSync(path.join(out, 'sections.json'), 'utf8')).filter(x => /^(look|ui)-/.test(x.id)); } catch { return []; } })();
 fs.writeFileSync(path.join(out, 'sections.json'), JSON.stringify([...all, ...kept]));
 console.log(all.length + ' styles in sections.json'); for (const p of problems) console.log('  ' + p);
