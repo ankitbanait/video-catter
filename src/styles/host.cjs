@@ -32,7 +32,7 @@ function createStylesHost({ seeingBin = null, director = null, reels = null, ele
   const styleText = p => p.builtin && reels ? reels.instructions(p.style.id) : fsp.readFile(path.join(p.dir, 'STYLE.md'), 'utf8');
   /* 0.20: the Director's brief (src/knowledge) comes first in every plan and scene, with this person's taste and the preset for the kind of film */
   const kindOf = st => st?.category === 'Motion graphics' ? String(st.group || 'promo').toLowerCase().replace(/\s+/g, '-') : 'reel';
-  const guide = (step, st, projectId = '') => { try { return director ? director.brief({ step, kind: kindOf(st), project_id: projectId, max: 14000 }) + '\n\n---\n\n' : ''; } catch { return ''; } };
+  const guide = (step, st, projectId = '') => { try { return director ? director.brief({ step, kind: kindOf(st), project_id: projectId, max: 14000 }) + '\n\n' : ''; } catch { return ''; } };
   async function pack(id) { if (reels?.is(id)) return reels.get(id); const p = await packs.get(id); if (!p) throw Error('The style "' + id + '" is not downloaded yet. Download it in Edit styles first.'); return p; }
   async function styleOf(job) { return (await pack(job.style)).style; }
   const shotsOf = job => job.plan?.shots || [];
@@ -160,7 +160,9 @@ function createStylesHost({ seeingBin = null, director = null, reels = null, ele
     const prompt = part ? `Here are the frames of a "${style.name}" film that the person commented on, and every frame's line in brief for context. Change only what each comment asks. Call save_plan once with only the frames you changed, each one in full with its id. To add a frame, put it right after the frame it follows, without an id. To remove a frame, only when a comment asks for it, send its id with "remove": true. Answer each comment in "replies" with one sentence about what you changed.\nThe film in brief (id, line): ${JSON.stringify(job.plan.shots.map(s => [s.id, s.line]))}\nCommented frames:\n${JSON.stringify(job.plan.shots.filter(s => notes.some(n => n.shot === s.id)))}\nComments:\n${JSON.stringify(notes.map(n => ({ note_id: n.id, shot_id: n.shot, text: n.text, has_drawing: !!n.drawing })))}${ownPics.length ? '\nPictures the person gave: ' + JSON.stringify(ownPics) : ''}` : notes ? `Here is the current plan of a "${style.name}" film and the person's review notes. Change only what the notes ask for, keep every other shot exactly as it is (same id), and answer each note in "replies" with one sentence about what you changed. Call save_plan once.\nPlan:\n${JSON.stringify(job.plan)}\nShot times (seconds): ${JSON.stringify(Object.fromEntries(Object.entries(job.timing || {}).map(([k, t]) => [k, [t.start, t.end]])))}\nNotes:\n${JSON.stringify(notes.map(n => ({ note_id: n.id, time: n.time, shot_id: n.shot, about: n.target === 'film' ? 'whole film' : 'this shot', text: n.text, has_drawing: !!n.drawing })))}` : `Plan a ${ans.length}-second "${style.name}" film (${ans.look} look, ${ans.shape}).\nTopic: ${ans.topic || '(see script)'}\n${ans.script ? 'Script (use it word for word, split into shots):\n' + ans.script : `Write the narration yourself: about ${Math.round(ans.length * 2.5)} words in ${shots} shots, plain words, one idea per shot, a last line that lands. Only state facts you are sure of; no statistics, quotes or dates you cannot stand behind.`}\nPapers: ${style.palette.papers.join(', ')}. Accents: ${style.palette.accents.join(', ')}.${(style.layouts || []).length ? '\nGive every shot a "layout" (' + style.layouts.join(', ') + ') and, unless it has a picture, an "icon" from the list in the style guide. Vary the layouts; use stat, list, chart and versus wherever the line has a number, a list, a trend or two sides.' : ''}\n${ownPics.length ? 'The person gave these pictures. Use each one as the hero image of the shot it fits best ("images": [{"image_id": "...", "role": "hero"}]), and leave "images" out of the other shots: ' + JSON.stringify(ownPics) : 'There are no pictures yet, so leave "images" out.'} Call save_plan once with the whole plan.`;
     const tools = [{ name: 'save_plan', description: part ? 'Saves the frames you changed.' : 'Saves the plan of the film.', inputSchema: part ? PART_SCHEMA : PLAN_SCHEMA }];
     const removable = new Set((notes || []).filter(n => /\b(remove|delete|drop|cut|get rid of)\b/i.test(n.text)).map(n => n.shot));
-    const convo = a.client.start({ system: guide('plan', style, job.id) + md + (await lessonText(job.style)) + '\n\nYou are planning inside the Video Catter app. Answer only by calling save_plan.', tools, prompt, signal });
+    /* 0.20 (prompting review): role first, the house brief, the style and its lessons in their own tags, the way to answer last */
+    const lessons = await lessonText(job.style);
+    const convo = a.client.start({ system: 'You plan short films inside the Video Catter app, as their director and scriptwriter.\n\n' + guide('plan', style, job.id) + '<style_instructions>\n' + md.trim() + '\n</style_instructions>' + (lessons.trim() ? '\n\n<style_lessons>\n' + lessons.trim() + '\n</style_lessons>' : '') + '\n\nAnswer only by calling save_plan, once, with the whole plan.', tools, prompt, signal });
     let results = null;
     for (let turn = 0; turn < 4; turn++) {
       const r = await convo.next(results);
@@ -242,7 +244,7 @@ function createStylesHost({ seeingBin = null, director = null, reels = null, ele
     const run = (async () => {
       const { cleanScene } = require('../reels/library.cjs'), film = renderer.sceneFilm(job, timing, '');
       job.progress = { stage: 'scene' }; send(job.id, { stage: 'scene' });
-      let prompt = guide('scene', p.style, job.id) + await reels.scenePrompt(job.style, { ...film, captions: job.answers.captions && job.answers.narration !== 'none' }) + (note ? '\n\nThe person asked for this change to the last scene: ' + String(note).slice(0, 500) : ''), last = null;
+      let prompt = await reels.scenePrompt(job.style, { ...film, captions: job.answers.captions && job.answers.narration !== 'none' }, { brief: director ? (() => { try { return director.brief({ step: 'scene', kind: kindOf(p.style), project_id: job.id, max: 14000 }); } catch { return ''; } })() : '' }) + (note ? '\n\n<change_request>\nThe person asked for this change to the last scene. Keep everything else as it was.\n' + String(note).slice(0, 500) + '\n</change_request>' : ''), last = null;
       for (let turn = 0; turn < 2; turn++) {
         const r = await askScene(job, prompt, signal); let code, problem = null;
         try { code = cleanScene(r.text); } catch (e) { problem = e.message; }
@@ -255,7 +257,7 @@ function createStylesHost({ seeingBin = null, director = null, reels = null, ele
           if (!t.failed && turn === 1) break;
         }
         await stepLog(job, 'Scene sent back to the writer: ' + String(problem).slice(0, 200));
-        prompt += '\n\nYour last answer was not usable: ' + problem + '\nReturn the whole corrected scene.' + (code ? '\nYour last scene:\n' + code.slice(0, 60000) : '');
+        prompt += (code ? '\n\n<previous_scene>\n' + code.slice(0, 60000) + '\n</previous_scene>' : '') + '\n\n<problem>\n' + problem + '\n</problem>\n\nYour last answer could not be used for the reason in <problem>. Fix that, keep what worked, and answer with the whole corrected scene only.';
         if (turn === 1 && !last) throw Error('The scene could not be drawn: ' + problem);
       }
       if (!last) throw Error('The scene could not be drawn. Try again.');
@@ -644,7 +646,15 @@ function createStylesHost({ seeingBin = null, director = null, reels = null, ele
     if (!who) { if (manual) throw Error('Set up an assistant in Settings > AI and tools first.'); return false; }
     writingW.set(jobId, who); writeErr.delete(jobId); stepW.set(jobId, { label: 'Starting ' + who, calls: 0, since: Date.now() }); send(jobId, { stage: 'writer' });
     const box = inboxOf(jobId); await fsp.mkdir(box, { recursive: true, mode: 0o700 });
-    const prompt = 'Make the Video Catter style film ' + jobId + ' (' + String(job.name || '').replace(/[^\p{L}\p{N} ._()-]/gu, '').slice(0, 80) + '). Read get_style_job and get_style ' + job.style + ' first and follow the style exactly. Pictures: make them with the Video Catter tool generate_media (the person\'s own picture service), or save picture files you made yourself in this folder: ' + box + ' and pass that file path to add_generated_image. Make only pictures the plan uses, and add each one to this film. Then call save_plan once. Do not create or change projects, run shell commands, download files or change anything else on this computer. Stop after save_plan: the person checks the plan in Video Catter before anything is rendered.';
+    /* 0.20 (prompting review): the steps in order, the stop point, and pictures only for styles that use them (a scene
+       style draws everything itself, and the style's own instructions say so: one rule, no contradiction) */
+    const scenic = !!(await pack(job.style).catch(() => null))?.style?.scene, title = String(job.name || '').replace(/[^\p{L}\p{N} ._()-]/gu, '').slice(0, 80);
+    const prompt = ['You are making the storyboard of a Video Catter style film for one person: ' + jobId + (title ? ' ("' + title + '")' : '') + '.', '', '<steps>',
+      '1. Call get_style_job with job_id ' + jobId + ' to read the person\'s answers (topic or script, length, language).',
+      '2. Call get_style with style_id ' + job.style + ' and follow it exactly: it says how a plan for this style is written.',
+      scenic ? '3. This style draws every picture in code, so add no pictures.' : '3. Pictures: make each one the plan uses with the Video Catter tool generate_media (the person\'s own picture service), or save picture files you made into ' + box + ' and pass that path to add_generated_image. Add each one to this film.',
+      '4. Call save_plan once with the whole plan.', '</steps>', '',
+      'Stop after save_plan: the person checks the storyboard in Video Catter before anything is rendered. Work only through the Video Catter tools: other projects, the shell, downloads and other files on this computer stay untouched, because the person has not asked for anything there.'].join('\n');
     try { await writer.write(jobId, job.name, who, prompt, async () => !!(await jobs.read(jobId).catch(() => null))?.plan); } catch (e) { writeErr.set(jobId, e?.stopped ? 'Stopped.' : String(e?.message || e).slice(0, 300)); }
     writingW.delete(jobId); stepW.delete(jobId);
     const after = await jobs.read(jobId).catch(() => null); if (after && !after.plan && !writeErr.has(jobId)) writeErr.set(jobId, who + ' stopped without saving a plan. Try again.');

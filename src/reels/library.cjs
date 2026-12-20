@@ -68,20 +68,64 @@ Rules:
 - Language: write every \`line\`, \`word\` and \`headline\` in the job's language (answers.language: en = ${LANGS.en};
   hinglish = ${LANGS.hinglish}; hi = ${LANGS.hi}). Write \`visual\` in English.
 - Never copy brand names, channel names, handles, slogans or prices from the style description's examples.
-- No pictures are added to these films: do not call add_generated_image.
+- No pictures are added to these films: the scene draws everything in code, so add_generated_image is not needed.
 
 ## The style description
 
-${await guidance(id)}
+<style_guide name="${c.name}">
+${(await guidance(id)).trim()}
+</style_guide>
+
+The style guide describes the look; the plan rules above decide the shape of the plan.
 `;
   }
   // What the scene writer reads: the authoring rules, the style description and the locked storyboard with its timing.
-  async function scenePrompt(id, film) {
+  /* 0.20 (prompting review): one prompt for every model that writes scenes (Claude, Gemini, GPT, DeepSeek). Long reference
+     material comes first and the task last; each part sits in its own tag so rules and data are not confused; the
+     checks the film will be measured against are stated with their reasons; the motion craft keeps only its working
+     sections (no "when to use" or links to files the model cannot open). `brief` is the Director's scene brief. */
+  const craftOnly = md => md.replace(/\n## (When to use|Reference files)[\s\S]*?(?=\n## |\n# |$)/g, '').trim();
+  async function scenePrompt(id, film, { brief = '' } = {}) {
     const c = entry(id); if (!c) throw Error('Unknown style.');
-    /* the scene rules, then the motion craft every film follows (adapted from iart-ai/motion-skills, MIT) */
-    const rules = (await fsp.readFile(path.join(dir, 'AUTHORING.md'), 'utf8')) + '\n\n' + (await fsp.readFile(path.join(dir, 'CRAFT.md'), 'utf8').catch(() => ''));
+    const contract = await fsp.readFile(path.join(dir, 'AUTHORING.md'), 'utf8'), craft = craftOnly(await fsp.readFile(path.join(dir, 'CRAFT.md'), 'utf8').catch(() => ''));
     const beats = film.beats.map(b => ({ id: b.id, start: b.start, end: b.end, line: b.line, word: b.word, headline: b.headline || '', visual: b.visual || '' }));
-    return `${rules}\n\n# Style: ${c.name}\n\n${await guidance(id)}\n\n# This film\n\nTitle: ${film.title}\nLanguage: ${LANGS[film.language] || LANGS.en} (D.language = "${film.language}")\nTechnique: ${(c.technique || []).join(', ')}${(c.technique || []).includes('three') ? ' (3D: use Three.js as described under "3D")' : ''}.\nFrame: ${film.width} x ${film.height}, ${film.duration.toFixed(2)} seconds, ${film.fps} fps. Captions drawn for you: ${film.captions ? 'yes' : 'no'}.\nThe beats, exactly as they will be in VideoScene.data.beats (each also has "words" with the time of every spoken word):\n${JSON.stringify(beats, null, 1)}\n\nWrite the scene now. Return only the scene.`;
+    const vertical = film.height > film.width, three = (c.technique || []).includes('three');
+    return `You are the motion designer and front-end developer who draws one short film for Video Catter, an app that renders it frame by frame. The person sees the film you write, so its look and motion are the whole product.
+
+<scene_contract>
+${contract.trim()}
+</scene_contract>
+
+${brief ? brief.trim() + '\n\n' : ''}<motion_craft>
+${craft}
+</motion_craft>
+
+<style_guide name="${c.name}">
+${(await guidance(id)).trim()}
+</style_guide>
+
+<film>
+Title: ${film.title}
+Language: ${LANGS[film.language] || LANGS.en} (D.language = "${film.language}")
+Technique: ${(c.technique || []).join(', ')}${three ? ' (3D: use Three.js as described under "3D" in the contract)' : ''}
+Frame: ${film.width} x ${film.height}, ${(+film.duration).toFixed(2)} seconds, ${film.fps || 30} fps
+Captions drawn for you: ${film.captions ? 'yes, in the band from 76% to 90% of the height' : 'no'}
+${film.music ? 'Music: a song is under the film (D.music has its beats and downbeats).\n' : ''}Beats (also in VideoScene.data.beats, each with "words" timed to the speech):
+${JSON.stringify(beats, null, 1)}
+</film>
+
+<task>
+Write the scene for this film in the style above.
+1. Read the style guide and pick its signature move, palette and fonts. Keep its look exactly.
+2. Give every beat its own visual moment between its start and end, built from the beat's word, headline and visual. The strongest picture of the style appears in the first second.
+3. Before you answer, check your scene against what the app will measure on the rendered film, because a scene that fails is sent back to be drawn again:
+   - text boxes stay inside the frame with at least 14 px to spare and inside the safe area (${vertical ? 'side margins 3.5%, top 6%, bottom 8% of the frame' : 'side margins 5%, top and bottom 7%'})${film.captions && vertical ? ', and none of your text sits in the caption band (76% to 90% of the height)' : ''};
+   - two text blocks never cover more than a third of each other;
+   - text is at least 28 px tall on the ${vertical ? '1080 px width' : '1080 px height'} (headings much larger), with strong contrast against what is behind it;
+   - something visibly changes at least every 2.5 seconds, and no frame is blank or a flat colour;
+   - every frame comes from t alone (no clocks, timers, Math.random or CSS animations).
+4. Answer with the scene only: <style>, <div id="root"> and <script>, no code fence and no explanation.
+</task>`;
   }
   return {
     is: id => ID.test(String(id)) && !!entry(id),

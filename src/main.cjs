@@ -378,7 +378,7 @@ event('storageClean',async(used,opts={})=>{
  /* 0.17: Podcast style edit asks the person's own AI for storyboard frames. Only one tool (save_frames) is offered; the
     window repairs and checks the answer with podcastStyleV17.check before anything is shown. */
  let podAbortV17=null,assistantsV19=null,basicChecksV19=null; /* assistantsV19: the assistant engine, set once the Styles section below has made it */
- event('podcastAi',async(req={})=>{/* 0.20: the Director's brief for cutting talking-head footage comes first */let guideP='';try{guideP=directorV20.brief({step:'cut',kind:'podcast',max:12000})+'\n\n---\n\n';}catch{}const system=guideP+String(req?.system||'').slice(0,40000),user=String(req?.user||'').slice(0,120000);if(system.length-guideP.length<20||user.length<10)throw Error('Nothing to plan yet.');
+ event('podcastAi',async(req={})=>{/* 0.20: the Director's brief for cutting talking-head footage comes first */let guideP='';try{guideP=directorV20.brief({step:'cut',kind:'podcast',max:12000})+'\n\n';}catch{}const system=guideP+String(req?.system||'').slice(0,40000),user=String(req?.user||'').slice(0,120000);if(system.length-guideP.length<20||user.length<10)throw Error('Nothing to plan yet.');
   /* 0.19.1: with no key saved, the background assistant (Settings > AI and tools) writes the frames */
   let a;try{a=aiHost.client('plan');}catch(e){if(!assistantsV19||!(await assistantsV19.ready({chat:true})).length)throw e;podAbortV17?.abort();const ctl=new AbortController();podAbortV17=ctl;ctl.signal.addEventListener('abort',()=>assistantsV19.stop('podcast'));
    try{const r=await assistantsV19.ask({key:'podcast',prompt:system+'\n\n'+user+'\n\nAnswer with one JSON object: {"frames": [the storyboard frames], "replies": [one sentence per review note, if there are notes]}.'});const j=require('./ai/assistant-chat.cjs').firstJson(r.text);
@@ -403,7 +403,7 @@ event('storageClean',async(used,opts={})=>{
   const score=x=>{const t=(x.name+' '+x.look+' '+x.group+' '+(x.topics||[]).join(' ')).toLowerCase();return words.reduce((n,w)=>n+(t.includes(w)?(x.name.toLowerCase().includes(w)?3:1):0),0);};
   return list.map(x=>[score(x),x]).filter(([n])=>n>0||!words.length).sort((a,b)=>b[0]-a[0]).slice(0,8).map(([,x])=>({id:x.id,name:x.name,kind:x.kind+(x.group?' / '+x.group:''),look:x.look}));};
  /* the routes without tools (background assistant, Claude Code on this Mac) get the Director's brief and the whole short list of styles */
- const chatExtraV20=()=>{let g='';try{g=directorV20.brief({step:'plan',max:9000,memoryMax:1500});}catch{}return g+'\n\nStyles you can choose for path style, and for a Talking head film (id | name | kind | what it looks like):\n'+stylesListV20().map(x=>x.id+' | '+x.name+' | '+x.kind+(x.group?' / '+x.group:'')+' | '+x.look).join('\n');};
+ const chatExtraV20=()=>{let g='';try{g=directorV20.brief({step:'plan',max:9000,memoryMax:1500});}catch{}return g+'\n\n<style_library>\nStyles you can choose for path style, and for a Talking head film (id | name | kind | what it looks like):\n'+stylesListV20().map(x=>x.id+' | '+x.name+' | '+x.kind+(x.group?' / '+x.group:'')+' | '+x.look).join('\n')+'\n</style_library>';};
  const chatV18=require('./ai/chat.cjs').createChat({styles:findStylesV20,aiAdapter:()=>aiHost.client('chat'),memory:()=>directorV20.brief({step:'edit',max:12000,memoryMax:1500})});
  event('chatAi',async(req={})=>chatV18.reply(req));
  event('chatAiCancel',async()=>chatV18.cancel());

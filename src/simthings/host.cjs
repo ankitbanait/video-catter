@@ -25,7 +25,7 @@ function createTalkHost({ basicChecks = null, known = () => false, dir, BrowserW
   async function guard(id, stage, fn) { if (busy) throw Error(busy.id === id ? 'This film is already being worked on.' : 'Another film is being made. Wait for it or stop it.'); const c = new AbortController(); busy = { id, stage, c }; try { return await fn(c.signal, () => c.signal.aborted); } catch (e) { throw c.signal.aborted ? Error('Stopped.') : e; } finally { busy = null; } }
   const rules = async () => { const out = []; for (const f of (await fsp.readdir(RULES)).sort()) if (f.endsWith('.md')) out.push(await fsp.readFile(path.join(RULES, f), 'utf8')); return out; };
   /* 0.20: the Director's brief (src/knowledge) comes first, with this person's taste and the talking-head preset */
-  const guide = step => { try { return director ? director.brief({ step, kind: 'talking-head', max: 12000 }) + '\n\n---\n\n' : ''; } catch { return ''; } };
+  const guide = step => { try { return director ? director.brief({ step, kind: 'talking-head', max: 12000 }) + '\n\n' : ''; } catch { return ''; } };
   const instructions = async () => guide('plan') + (await rules()).join('\n\n') + '\n' + GX.guide();
   const music = async () => { try { const m = JSON.parse(await fsp.readFile(path.join(__dirname, '../music/catalog.json'), 'utf8')), l = Array.isArray(m) ? m : Object.values(m).at(-1); return l.map((x, i) => ({ id: 'music' + i, name: x.name, mood: x.mood, duration: x.duration, file: x.file })); } catch { return []; } };
 

@@ -74,7 +74,7 @@ function createLocalClaude({ findCli, workDir, log = () => {}, extra = () => '' 
     const full = n => 'mcp__video-catter__' + n, use = new Set(tools);
     const args = ['-p', '--output-format', 'stream-json', '--verbose', '--mcp-config', JSON.stringify({ mcpServers: { 'video-catter': entry } }), '--strict-mcp-config', '--restricted', '--tools', '', '--permission-mode', 'dontAsk',
       '--allowedTools', [...use].map(full).join(','), '--disallowedTools', all.filter(n => !use.has(n)).map(full).join(','), '--no-session-persistence', '--disable-slash-commands', '--system-prompt', rules.replace(/reply_to_comment/g, 'reply_to_feedback').replace(/call finish with a one-line summary/, 'end with a one-line summary').replace('The project as it is now is in the first message: do not read it again before your first change. Read', 'Start with get_feedback, then get_project. Read')];
-    const input = `Project id: ${projectId}. Read the open comments with get_feedback and apply them.` + (memory ? `\n\nHow to work in Video Catter, and this person's editing memory (follow both while making these changes):\n${memory}` : '');
+    const input = `Project id: ${projectId}. Read the open comments with get_feedback and apply them.` + (memory ? `\n\nHow to work in Video Catter and this person's memory, to follow while making these changes:\n${memory}` : '');
     let edits = 0, summary = '', error = null, loaded = true;
     const out = await new Promise((resolve, reject) => {
       const c = spawn(cli, args, { cwd: workDir, env: cleanEnv(), stdio: ['pipe', 'pipe', 'pipe'] }); editing = c;

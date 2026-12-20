@@ -42,12 +42,18 @@ function createDirector({ dir = __dirname, memory = null } = {}) {
     return '## Preset for this kind of video: ' + id + (label ? ' (' + label + ')' : '') + '\n' + JSON.stringify({ family, aspect, duration_s, autocut, asl_s, interrupt_s, captions, music, sfx, transitions, hook, structure, loudness, safe_zone, max_overlays, checks: qc });
   }
   // the brief for one step. max keeps it inside a model's budget: memory first, then the craft files, then the preset.
+  /* 0.20 (prompting review): the brief is built from tagged parts, so a model can tell the house rules, this person's
+     memory, the craft and the preset apart (XML-style tags, as Anthropic, OpenAI and Google all recommend). A step that
+     only writes one thing (scene) gets the hard rules and its craft, not the whole way of working or a preset. */
+  const LEAN = new Set(['scene']);
+  const section = (md, title) => { const m = new RegExp('\\n## [0-9.]* *' + title + '[^\\n]*\\n([\\s\\S]*?)(?=\\n## |$)').exec(md); return m ? m[1].trim() : ''; };
   function brief({ step = 'edit', kind = '', preset = '', project_id = '', max = 18000, memoryMax = 2400 } = {}) {
-    const files = STEPS[step] || STEPS.edit, parts = [body('DIRECTOR.md')];
+    const files = STEPS[step] || STEPS.edit, lean = LEAN.has(step), parts = [];
+    parts.push(lean ? '<house_rules>\n' + section(body('DIRECTOR.md'), 'Hard rules') + '\n</house_rules>' : '<way_of_working>\n' + body('DIRECTOR.md') + '\n</way_of_working>');
     let taste = ''; try { taste = memory?.digest ? memory.digest(memoryMax, project_id) : ''; } catch { }
-    if (taste) parts.push('## What this person likes, their rules and lessons (these win over every default above and below)\n' + taste);
-    for (const f of files) parts.push('## ' + f + '\n' + body(f));
-    const p = presetFor(preset || kind); if (p) parts.push(presetText(p));
+    if (taste) parts.push('<person_memory>\nWhat this person likes, their rules and lessons from earlier videos. They win over every default in the craft and preset.\n' + taste + '\n</person_memory>');
+    if (files.length) parts.push('<craft>\n' + files.map(f => body(f)).join('\n\n') + '\n</craft>');
+    const p = lean ? null : presetFor(preset || kind); if (p) parts.push('<preset>\n' + presetText(p) + '\n</preset>');
     let text = parts.join('\n\n'); if (text.length > max) text = text.slice(0, max) + '\n...';
     return text;
   }

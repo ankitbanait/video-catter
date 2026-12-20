@@ -34,7 +34,7 @@ function createChat({ aiAdapter, memory = () => '', styles = null }) {
     if (!history.length || history[history.length - 1].role !== 'you') throw Error('Write something first.');
     const plan = JSON.stringify(req?.plan && typeof req.plan === 'object' ? req.plan : {}).slice(0, 30000);
     const locked = (Array.isArray(req?.locked) ? req.locked : []).map(String).filter(x => /^[a-z_]{1,20}$/.test(x)).slice(0, 12);
-    const prompt = history[history.length - 1].text, tail = (from ? 'Earlier messages of this chat are left out; the plan holds what was decided.\n' : '') + 'The plan so far (JSON):\n' + plan + (() => { let m = ''; try { m = memory() || ''; } catch { } return m ? '\n\nHow to work in Video Catter, and this person\'s editing memory (follow both):\n' + m : ''; })();
+    const prompt = history[history.length - 1].text, tail = (() => { let m = ''; try { m = memory() || ''; } catch { } return m ? m.trim() + '\n\n' : ''; })() + '<plan_so_far>\n' + plan + '\n</plan_so_far>' + (from ? '\nEarlier messages of this chat are left out; the plan holds what was decided.' : '') + '\n\nAnswer the person\'s last message, following the stages and the house rules above.';
     const a = aiAdapter(); current?.abort(); const ctl = new AbortController(); current = ctl;
     try {
       const convo = a.client.start({ system: system(locked), tools: TOOLS, prompt, tail, history: history.slice(0, -1), signal: ctl.signal }); let results = null; const patch = {}, texts = []; let choices = [];

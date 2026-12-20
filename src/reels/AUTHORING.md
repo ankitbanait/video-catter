@@ -1,6 +1,6 @@
 # Writing a scene for Video Catter
 
-You write ONE scene: markup, styles and script that draw a whole short film in the style described under "Style".
+You write one scene: markup, styles and script that draw a whole short film in the style described under "Style".
 The film's words and timing are given to you as data. Your scene reads them, so the same scene still fits when a
 line or its timing changes.
 
@@ -26,7 +26,7 @@ No `<html>`, `<head>` or `<body>`. No markdown fences around it. No explanation.
 the peak of each move on a beat (start it a little before), change something on every downbeat, and cut or switch
 looks only on downbeats. Find the beat at `t` with a search over `music.beats`; never use a clock.
 `beats` is the storyboard, in order: `{ id, start, end, line, word, headline, visual, words: [{ text, start, end }] }`.
-- `line` is what the narrator says during the beat. Do NOT print the whole line on screen.
+- `line` is what the narrator says during the beat. Show its key word, not the whole line: the narrator already says it, and captions show it when they are on.
 - `word` is the one or two key words to show big. `headline` is a short on-screen title when given.
 - `visual` says what the picture should show in this beat.
 - `start` and `end` are seconds. Every beat must have its own visual moment between its start and end.
@@ -53,8 +53,10 @@ three shapes work. `#root` is already that size and clips what leaves it.
    Pick the nearest to the style's fonts. For Hindi (Devanagari) text use one of "Baloo 2", "Hind", "Mukta", "Teko",
    "Rozha One", "Yatra One", "Kalam" or "Tiro Devanagari Hindi". Text drawn on a canvas: wait for the font in
    `setup()` with `return VideoScene.fontsReady(['800 100px "Anton"'])`.
-7. Type is never smaller than 30 px on the 1080 side. Keep text inside 6% side margins. When `D.captions` is true,
-   keep the band from 76% to 90% of the height free of your own text: captions are drawn there for you.
+7. Type is at least 28 px on the 1080 side (headings much larger), because a phone shows the frame small. Keep text
+   inside the safe area: 3.5% side margins, 6% top and 8% bottom on a vertical frame, 5% sides and 7% top and bottom on a
+   wide one; platform buttons cover the edges. When `D.captions` is true, keep the band from 76% to 90% of the height
+   free of your own text: captions are drawn there for you. Two text blocks never overlap by more than a third.
 8. Something moves in every second of the film: a new element, a count-up, a camera push, a background drift.
    The first second is the hook: the strongest picture of the style appears at once.
 9. Stay fast: at most about 400 animated DOM nodes or 3,000 canvas shapes per frame. One WebGL canvas at most.
@@ -107,7 +109,7 @@ VideoScene.define({ render(t) { /* set every object from t */ renderer.render(sc
 - Do not name GLSL variables `patch`, `sample`, `input`, `output`, `filter`, `active`, `common` or `partition`.
 
 ## How to use the style description
-The style description was written for an 8-second sample. Keep its look exactly: palette (hex codes), type,
+The style description may have been written for a short sample. Keep its look exactly: palette (hex codes), type,
 materials, layout zones, motion rules and the kind of hook and ending. Spread its timeline over this film's beats:
 the hook goes on the first beat, the build across the middle beats, the pay-off and closing card on the last one.
 Its "content slots" are filled from the beats' `word`, `headline` and `visual`.

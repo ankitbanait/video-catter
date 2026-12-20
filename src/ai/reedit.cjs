@@ -60,7 +60,7 @@ function createReEdit({ aiAdapter, execute, catalog, memory = () => '', log = ()
     let project = ''; try { const p = await execute('get_project', { project_id: projectId }, { folders: [] }); project = typeof p.text === 'string' ? p.text : JSON.stringify(p.data ?? {}); } catch { }
     let remembered = ''; try { remembered = memory() || ''; } catch { }
     try {
-      const convo = a.client.start({ system: SYSTEM, tools, prompt: `Project id: ${projectId}. Length: ${Math.round((+duration || 0) * 100) / 100} s.\nOpen comments:\n${JSON.stringify(list, null, 1)}` + (remembered ? `\n\nHow to work in Video Catter, and this person's editing memory (follow both while making these changes):\n${remembered}` : '') + (project ? `\n\nThe project now (get_project):\n${project.slice(0, 40000)}` : ''), images: picture ? [picture] : [], signal: controller.signal });
+      const convo = a.client.start({ system: SYSTEM, tools, /* 0.20 (prompting review): the project and the house brief first, the comments and the task last */ prompt: (project ? `<project id="${projectId}">\n${project.slice(0, 40000)}\n</project>\n\n` : '') + (remembered ? remembered.trim() + '\n\n' : '') + `<open_comments>\n${JSON.stringify(list, null, 1)}\n</open_comments>\n\nProject id: ${projectId}. Length: ${Math.round((+duration || 0) * 100) / 100} s. Apply each open comment to the project, then answer each one in a sentence saying what you changed.`, images: picture ? [picture] : [], signal: controller.signal });
       let results = null;
       for (let turn = 0; turn < MAX_TURNS; turn++) {
         if (usage.input + usage.output >= MAX_TOKENS) { stopped = 'budget'; break; }
