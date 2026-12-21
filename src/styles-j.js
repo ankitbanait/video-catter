@@ -190,7 +190,7 @@
       const lab = nm => form.querySelector('[name=' + nm + ']:checked')?.closest('label')?.textContent || '';
       const row = (icon, k, x) => '<li><span>' + ic(icon) + ' ' + k + '</span><b>' + esc(x) + '</b></li>';
       q('#j17-sum').innerHTML = row('type', 'Topic', q('#j-topic').value.trim() || (q('#j-script').value.trim() ? 'From the script' : 'None yet')) + row('timer', 'Length', fmtLen(lengthOf())) + row('ratio', 'Shape', lab('j-shape')) + ((st.looks || []).length > 1 ? row('palette', 'Look', lab('j-look')) : st.scene ? row('languages', 'Language', lab('j-language')) : '')
-        + row('mic', 'Narration', n === 'file' ? (askFiles.voice ? baseName(askFiles.voice) : 'My recording') : n === 'mac' ? (eng === 'elevenlabs' ? (elOn ? (q('#j-elvoice').selectedOptions[0]?.textContent || 'ElevenLabs') : 'ElevenLabs, not connected') : (q('#j-voice').value || 'System voice')) : lab('j-narration')) + row('music', 'Music', askFiles.music ? baseName(askFiles.music) : 'None')
+        + row('mic', 'Narration', n === 'file' ? (askFiles.voice ? baseName(askFiles.voice) : 'My recording') : n === 'mac' ? (eng === 'elevenlabs' ? (elOn ? (q('#j-elvoice').selectedOptions[0]?.textContent || 'ElevenLabs') : 'ElevenLabs, not connected') : (q('#j-voice').value || 'System voice')) : lab('j-narration')) + row('music', 'Music', askFiles.music ? baseName(askFiles.music) : 'Quiet library track')
         + row('image', 'Pictures', askFiles.pics.length ? String(askFiles.pics.length) : 'Drawn for you') + row('pen-line', 'Storyboard by', writer === 'api' ? 'My AI' : writer === 'assistant' ? 'My assistant' : 'Not connected');
       icons();
     };
@@ -259,7 +259,7 @@
         + '<figure class="a19-frame"><span class="a19-no">' + (i + 1) + '</span>' + (f ? '<img src="' + media(job, f) + '" alt="Frame ' + (i + 1) + '">' : '<div class="a19-wait">' + ic('loader-circle') + '</div>') + '</figure>'
         + '<div class="a19-body"><label class="j-mini"><span>What is said</span><textarea class="v-input" data-f="line" rows="2" maxlength="220">' + esc(s.line) + '</textarea></label>'
         + (layouts.length ? '<div class="a19-lay" role="radiogroup" aria-label="Frame type"><input type="hidden" data-f="layout" value="' + esc(lay) + '">' + layouts.map(l => '<button type="button" class="a19-chip' + (l === lay ? ' on' : '') + '" data-j="layout" data-v="' + l + '" role="radio" aria-checked="' + (l === lay) + '">' + ic((LAYOUT_NAMES[l] || ['square'])[0]) + '<span>' + esc((LAYOUT_NAMES[l] || [0, nice(l)])[1]) + '</span></button>').join('') + '</div>' : '')
-        + '<div class="j-shotrow a19-row"><label class="j-mini"><span>Cut-out word</span><input class="v-input" data-f="word" maxlength="14" value="' + esc(s.word) + '"></label>'
+        + '<div class="j-shotrow a19-row"><label class="j-mini"><span>' + (st.scene ? 'Key word' : 'Cut-out word') + '</span><input class="v-input" data-f="word" maxlength="14" value="' + esc(s.word) + '"></label>'
         + (lay === 'stat' ? '<label class="j-mini"><span>Number</span><input class="v-input" data-f="stat" maxlength="10" value="' + esc(s.stat || '') + '"></label>' : '')
         + '<label class="j-mini grow"><span>' + (lay === 'stat' ? 'Label under the number' : 'Supporting line') + '</span><input class="v-input" data-f="headline" maxlength="40" value="' + esc(s.headline || '') + '"></label></div>'
         + (lay === 'list' || lay === 'versus' ? '<label class="j-mini"><span>' + (lay === 'list' ? 'List items, one per line (up to 4)' : 'The two sides, one per line') + '</span><textarea class="v-input" data-f="items" rows="' + (lay === 'list' ? 3 : 2) + '" maxlength="160">' + esc((s.items || []).join('\n')) + '</textarea></label>' : '')
@@ -267,8 +267,8 @@
         + s.images.map(im => '<figure class="j-pic" title="' + esc(job.images[im.image_id]?.name || '') + '"><img src="' + pictureUrl(im.image_id) + '" alt=""><button class="j-x" data-j="unpic" data-img="' + im.image_id + '" aria-label="Remove picture">×</button></figure>').join('')
         + (icons.length && !s.images.length ? '<select class="v-select" data-f="icon" aria-label="Built-in picture"><option value="">No picture</option>' + icons.map(n => '<option value="' + n + '"' + (s.icon === n ? ' selected' : '') + '>' + nice(n) + '</option>').join('') + '</select>' : '')
         + (s.images.length < 4 ? '<button type="button" class="v-button quiet a19-mine" data-j="pic">' + ic('image-plus') + ' ' + (s.images.length ? 'Add another' : 'Use my picture') + '</button>' : '') + '</div></div>'
-        + '<div class="j-mini"><span>Paper</span><input type="hidden" data-f="paper" value="' + esc(s.paper || '') + '">' + sw('paper', papers, s.paper) + '</div>'
-        + '<div class="j-mini"><span>Shape colour</span><input type="hidden" data-f="accent" value="' + esc(s.accent || '') + '">' + sw('accent', accents, s.accent) + '</div></div>'
+        + (papers.length ? '<div class="j-mini"><span>Paper</span><input type="hidden" data-f="paper" value="' + esc(s.paper || '') + '">' + sw('paper', papers, s.paper) + '</div>' : '<input type="hidden" data-f="paper" value="' + esc(s.paper || '') + '">')
+        + (accents.length ? '<div class="j-mini"><span>Shape colour</span><input type="hidden" data-f="accent" value="' + esc(s.accent || '') + '">' + sw('accent', accents, s.accent) + '</div>' : '<input type="hidden" data-f="accent" value="' + esc(s.accent || '') + '">') + '</div>'
         + '<div class="j17-comment"><textarea class="v-input" data-c="' + s.id + '" rows="1" maxlength="600" placeholder="Comment for the AI on this frame" aria-label="Comment on frame ' + (i + 1) + '">' + esc(job.comments?.[s.id] || '') + '</textarea><label class="j17-remember"><input type="checkbox" data-for="' + s.id + '"> Remember for next time</label></div></div>'
         + '<div class="a19-tools"><button class="v-button quiet" data-j="moveshot" data-d="-1" aria-label="Move frame ' + (i + 1) + ' up"' + (i ? '' : ' disabled') + '>' + ic('arrow-up') + '</button><button class="v-button quiet" data-j="moveshot" data-d="1" aria-label="Move frame ' + (i + 1) + ' down"' + (i < shots.length - 1 ? '' : ' disabled') + '>' + ic('arrow-down') + '</button><button class="v-button quiet" data-j="dupshot" aria-label="Duplicate frame ' + (i + 1) + '">' + ic('copy') + '</button>'
         + (shots.length > 2 ? '<button class="v-button quiet j-del" data-j="delshot" aria-label="Remove frame ' + (i + 1) + '">' + ic('trash-2') + '</button>' : '') + '</div></div>';
@@ -282,7 +282,14 @@
       board = { ...board, jobId: id, frames: r.frames || {}, seconds: r.seconds || 0, asked: r.asked || 0 };
       qa('.a19-card').forEach(el => { const f = board.frames[el.dataset.shot], fig = el.querySelector('.a19-frame'); if (!f || !fig) return; const src = media(job, f), img = fig.querySelector('img'); if (img) { if (img.getAttribute('src') !== src) img.src = src; } else { fig.querySelector('.a19-wait')?.remove(); const im = document.createElement('img'); im.src = src; im.alt = ''; fig.append(im); } });
       const m = q('#a19-meta'); if (m) { m.innerHTML = boardMeta(); icons(); }
-    } catch (e) { if (n === board.n) status(plain(e)); }
+    } catch (e) { if (n === board.n) boardFailed(plain(e)); }
+  }
+  /* 0.20: the frames could not be drawn: the waiting frames stop turning and the reason shows above the storyboard */
+  function boardFailed(msg) {
+    status(msg); qa('.a19-wait').forEach(w => { w.classList.add('failed'); w.innerHTML = ic('image-off'); });
+    const plan = q('.a19-plan'); if (!plan) return; let p = q('#a19-err');
+    if (!p) { p = document.createElement('p'); p.id = 'a19-err'; p.className = 'j-error'; p.setAttribute('role', 'alert'); plan.before(p); }
+    p.textContent = 'The frames could not be drawn. ' + msg; icons();
   }
   // saves what is in the cards; redraw = true builds the cards again (the fields of a frame depend on its type)
   /* 0.19: after a film is built, the storyboard says what a rebuild would do: nothing changed opens the project as it is;
@@ -546,8 +553,8 @@
       if (d.stage === 'shot done') { prog[d.shot] = { ...(prog[d.shot] || {}), done: true, thumb: d.thumb ? media(job, 'shots/' + d.thumb.split(/[\\/]/).pop()) : null }; if (q('.j-progress')) { q('.j-progress').outerHTML = progressStrip(); icons(); } return; }
       if (d.stage === 'voice' || d.stage === 'mix' || d.stage === 'checking') { if (job) { job.state = 'rendering'; job.progress = d; } if (q('.j-progress')) { q('.j-progress').outerHTML = progressStrip(); icons(); } else jobPage(); return; }
       if (d.stage === 'scene') { if (job) job.progress = d; if (q('.j-progress')) { q('.j-progress').outerHTML = progressStrip(); icons(); } else status('Drawing the scene from your storyboard. This takes a few minutes.'); return; }
-      if (d.stage === 'scene ready') { status(''); return; }
-      if (d.stage === 'scene failed') { status(d.error); return; }
+      if (d.stage === 'scene ready') { status(''); q('#a19-err')?.remove(); return; }
+      if (d.stage === 'scene failed') { boardFailed(d.error); return; }
       if (d.stage === 'failed') status('Render stopped: ' + d.error);
       if (d.stage === 'writer' || d.stage === 'plan ready') { call('job', d.jobId).then(x => { if (view.jobId === x.id) { job = x; jobPage(); } }).catch(() => { }); return; }
       later();

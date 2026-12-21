@@ -28,6 +28,8 @@ const ffmpeg = process.env.FFMPEG || [path.join(os.homedir(), '.local', 'bin', '
   { const rr = C.judge(base, { rights: [{ name: 'a', source: 'app' }, { name: 'b', source: 'own' }, { name: 'c', source: 'unknown' }] }).checks.find(c => c.id === 'rights'); ok(rr.status === 'fail' && /"c"/.test(rr.detail), 'a sound with an unknown licence fails'); }
   ok(C.judge(base, { rights: [{ name: 'a', source: 'app' }, { name: 'b', source: 'own' }] }).checks.find(c => c.id === 'rights').status === 'pass', 'the app\'s sounds and the person\'s own files pass');
   ok(C.missingWords(['a', 'b', 'c', 'd'], ['a', 'b', 'd']) === 0.25 && C.missingWords(['Hello,', 'World'], ['hello', 'world']) === 0, 'words are compared without case and punctuation');
+  { const P = C.probe || null; if (P) { const t = '  Duration: 00:00:05.67, start: 0\n  Stream #0:0[0x1](und): Video: h264 (High), yuv420p, 3840x2160, 30 fps\n      Display Matrix: rotation of -90.00 degrees\n  Stream #0:1: Audio: aac'; const r = P(t); ok(r.width === 2160 && r.height === 3840, 'a phone video stored sideways is measured upright'); } }
+  ok(C.missingWords(["Your", "cat's", "purr", "isn't", "a", "thank-you.", "Voice-box", "self-soothe"], ['your', "cat's", 'purr', "isn't", 'a', 'thank', 'you', 'voice', 'box', 'self', 'soothe']) === 0, 'hyphenated and joined words count as heard when the transcriber splits them');
   // measure on a real file: motion, a black second, a white half second, a still stretch, quiet sound
   if (!ffmpeg) { console.log('film checks: ' + n + ' checks passed (no ffmpeg: file part skipped)'); return; }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vc-checks-')), f = path.join(dir, 't.mp4');

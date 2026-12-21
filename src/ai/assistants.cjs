@@ -19,7 +19,7 @@ function createAssistants({ file, agents, connectorOn = () => true, log = () => 
     if (!(await a.available().catch(() => false))) { st = 'missing'; hint = a.missing || a.name + ' is not installed.'; }
     else if (a.signedIn && !(await a.signedIn().catch(() => false))) { st = 'signin'; hint = 'Sign in once with your ' + (a.account || 'account') + '.'; }
     else { const why = a.blocked ? await a.blocked().catch(() => null) : null; if (why) { st = 'blocked'; hint = why; } }
-    return { id, name: a.name, state: st, hint, chat: !!a.ask, model, modelLabel: a.modelLabel || pretty(model), picksModel: !!a.models };
+    return { id, name: a.name, state: st, hint, chat: !!a.ask, storyboards: a.storyboards !== false, model, modelLabel: a.modelLabel || pretty(model), picksModel: !!a.models };
   }
   async function state() {
     const s = await load(), list = []; for (const id of Object.keys(agents)) list.push(await one(id, s));

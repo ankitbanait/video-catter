@@ -74,6 +74,7 @@
       + '<section class="c18-chat" aria-label="Chat">' + (ai ? chatPane() : noAi()) + '</section>'
       + '<aside class="c18-plan" aria-label="Video plan">' + planPane() + '</aside></div>';
     icons(); const log = q('.c18-log'); if (log) log.scrollTop = log.scrollHeight;
+    const form = q('#c18-form'); if (form) form.onsubmit = e => e.preventDefault();
     const box = q('#c18-input'); if (box) { box.focus({ preventScroll: true }); box.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } }; box.oninput = () => { box.style.height = 'auto'; box.style.height = Math.min(220, box.scrollHeight) + 'px'; }; }
   }
   const firstWords = c => (c.messages?.find(m => m.role === 'you')?.text || '').slice(0, 48);
@@ -104,7 +105,7 @@
     const welcome = chat.messages.length ? '' : '<div class="c18-hello"><h2>What do you want to make?</h2><p class="v-muted">Start from a rough thought. Your AI (' + esc(ai.company) + ') helps with the idea, the script and the storyboard, and the plan on the right fills in as you talk.</p><div class="c18-choices">' + STARTERS.map(s => '<button class="c18-chip" data-c="choice">' + esc(s) + '</button>').join('') + '</div></div>';
     return '<div class="c18-log" aria-live="polite">' + welcome + msgs + (busy ? '<div class="c18-msg ai"><span class="c18-who">' + ic('sparkle') + '</span><div class="c18-bubble c18-typing"><span></span><span></span><span></span></div></div>' : '') + '</div>'
       + (err ? '<p class="j-error c18-err" role="alert">' + esc(err) + '</p>' : '')
-      + '<form class="c18-compose" id="c18-form" onsubmit="return false"><textarea id="c18-input" class="v-input" rows="1" maxlength="6000" placeholder="Describe your idea, paste a script, or answer the question" aria-label="Message"' + (busy ? ' disabled' : '') + '></textarea>'
+      + '<form class="c18-compose" id="c18-form"><textarea id="c18-input" class="v-input" rows="1" maxlength="6000" placeholder="Describe your idea, paste a script, or answer the question" aria-label="Message"' + (busy ? ' disabled' : '') + '></textarea>'
       + (busy ? '<button type="button" class="v-button" data-c="stop" aria-label="Stop">' + ic('circle-stop') + '</button>' : '<button type="button" class="v-button primary" data-c="send" aria-label="Send">' + ic('send-horizontal') + '</button>') + '</form>'
       + '<small class="c18-foot v-muted">' + esc(ai.company) + ' · ' + esc(ai.model) + (ai.local ? ' · on this Mac' : ' · your key')
       + (local.available && !ai.helper ? ' · <button type="button" class="c19-link" data-c="engine" data-engine="' + (ai.local ? 'key' : 'claude-code') + '">' + (ai.local ? 'Use my key' : 'Use Claude Code') + '</button>' : '')

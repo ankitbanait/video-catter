@@ -91,7 +91,7 @@
 #visor-app .j-addpic svg { width: 18px; height: 18px; }
 #visor-app .j-x { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line); background: var(--v-panel); color: var(--v-ink); cursor: pointer; line-height: 1; padding: 0; }
 #visor-app .j-del { align-self: start; }
-#visor-app .j-sticky { position: sticky; bottom: 0; padding: 10px 0 2px; background: var(--v-panel); }
+#visor-app .j-sticky { position: sticky; bottom: 0; z-index: 2; padding: 10px 0 2px; background: var(--v-panel); }
 
 /* progress and shot strips */
 #visor-app .j-progress { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--v-panel); padding: 16px 18px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
@@ -485,6 +485,7 @@
 #visor-app .a19-no { position: absolute; left: 8px; top: 8px; z-index: 1; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: rgba(11, 11, 12, .78); color: #fff; font-size: 12px; font-weight: 600; display: grid; place-items: center; }
 #visor-app .a19-wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--v-sub); }
 #visor-app .a19-wait svg { width: 22px; height: 22px; animation: a19spin 1s linear infinite; }
+#visor-app .a19-wait.failed svg { animation: none; opacity: .6; }
 @keyframes a19spin { to { transform: rotate(360deg); } }
 #visor-app .a19-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 #visor-app .a19-lay { display: flex; flex-wrap: wrap; gap: 6px; }

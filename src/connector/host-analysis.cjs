@@ -43,7 +43,6 @@ module.exports = deps => {
     await fsp.mkdir(cacheDir(), { recursive: true }); await fsp.writeFile(f, JSON.stringify(value));
     return value;
   }
-  async function peekCache(file, what) { try { const key = await keyOf(file, what); return JSON.parse(await fsp.readFile(path.join(cacheDir(), what + '-' + key + '.json'), 'utf8')); } catch { return null; } }
 
   // ---------------------------------------------------------------- files
   // What ffmpeg says about a file: length, and whether it has picture and sound.

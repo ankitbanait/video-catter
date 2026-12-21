@@ -230,8 +230,6 @@ function voiceover(){window.nativeVoice();}
 function frame(){window.nativeFrame();}
 // START SHELL V10 — Settings page, project actions and the exports list.
 function v10Button(text,action,cls='',data=''){return '<button class="v-button '+cls+'" data-v10="'+action+'"'+(data?' data-v10-id="'+esc(data)+'"':'')+'>'+text+'</button>';}
-function v10Options(id,options,value){return '<select class="v-select" id="'+id+'">'+options.map(([k,n])=>'<option value="'+k+'"'+(k===value?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';}
-function v10Section(title,body){return '<section class="v-card v10-setting"><h2>'+title+'</h2>'+body+'</section>';}
 function v10Version(){return root.querySelector('.v-brand')?.dataset.version||'';}
 function v19Card(group,title,body,attrs){return '<section class="v19-card" data-group="'+group+'"'+(attrs||'')+'><h2 class="v19-card-title">'+title+'</h2>'+body+'</section>';}
 function v19Row(label,ctl){return '<div class="v19-srow"><div class="v19-srow-label">'+label+'</div><div class="v19-srow-ctl">'+ctl+'</div></div>';}

@@ -23,7 +23,10 @@ function ffText(ffmpeg, args, { cancelled = () => false, ok = [0] } = {}) {
 }
 function probe(text) {
   const d = /Duration: (\d+):(\d+):([\d.]+)/.exec(text), size = /Stream #\d+:\d+[^\n]*Video:[^\n]*?(\d{2,5})x(\d{2,5})/.exec(text);
-  return { duration: d ? +d[1] * 3600 + +d[2] * 60 + +d[3] : 0, width: size ? +size[1] : 0, height: size ? +size[2] : 0, audio: /Stream #\d+:\d+[^\n]*Audio:/.test(text) };
+  // phone videos are stored sideways with a rotation flag; ffmpeg turns the frames upright, so the size is turned too
+  const rot = /rotation of (-?[\d.]+) degrees/.exec(text) || /\brotate\s*:\s*(-?\d+)/.exec(text), turn = rot && Math.abs(Math.round(+rot[1])) % 180 === 90;
+  const w = size ? +size[1] : 0, h = size ? +size[2] : 0;
+  return { duration: d ? +d[1] * 3600 + +d[2] * 60 + +d[3] : 0, width: turn ? h : w, height: turn ? w : h, audio: /Stream #\d+:\d+[^\n]*Audio:/.test(text) };
 }
 // pairs of start and end from the detect filters' log lines
 function spans(text, filter, startKey, endKey) {
@@ -69,7 +72,9 @@ function missingWords(planned, heard) {
   const norm = w => String(w).toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '');
   // numbers are written one way and heard another ("100" or "one hundred"), so they are left out of the comparison
   const NUM = /^(\d[\d.,]*|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakh|lakhs|crore|crores|million|billion|percent|rs|rupees?)$/;
-  const a = planned.map(norm).filter(w => w && !NUM.test(w)), b = heard.map(norm).filter(w => w && !NUM.test(w)); if (!a.length) return null;
+  // "thank-you", "voice-box" and "cat's" are split the same way on both sides, as a transcriber may hear them as two words
+  const split = list => list.flatMap(w => String(w).split(/[-\u2010-\u2015'\u2019\/]+/)).map(norm).filter(w => w && !NUM.test(w));
+  const a = split(planned), b = split(heard); if (!a.length) return null;
   const dp = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
   for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
   return 1 - dp[a.length][b.length] / a.length;
@@ -173,4 +178,4 @@ async function levelLoudness({ ffmpeg, file, out, cancelled }) {
 }
 
 async function checkFilm({ ffmpeg, file, cancelled, seeingBin = null, ...opts }) { const m = await measure({ ffmpeg, file, cancelled }); const faces = opts.faces || await facesAndText({ seeingBin, file, duration: m.duration }), report = judge(m, { ...opts, faces }); Object.defineProperty(report, 'facesMeasured', { value: faces, enumerable: false }); return report; }
-module.exports = { checkFilm, measure, judge, levelLoudness, missingWords, facesAndText, LIMITS };
+module.exports = { checkFilm, measure, probe, judge, levelLoudness, missingWords, facesAndText, LIMITS };

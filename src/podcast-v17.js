@@ -161,7 +161,6 @@
   const KINDS = [['', 'Presenter only', 'user-round'], ['e-subtitle', 'Headline', 'heading'], ['e-icon', 'Headline + icon', 'badge-check'], ['e-pair', 'Two labels', 'rows-2'], ['e-number', 'Number', 'hash'], ['e-stat', 'Number + icons', 'users'], ['e-name', 'Name', 'id-card'], ['e-three', 'Three things', 'list'], ['e-check', 'Checklist', 'list-checks'], ['e-phone', 'Phone', 'smartphone'], ['e-chart', 'Chart', 'chart-line'], ['e-note', 'Hand note', 'pen-line']];
   const PAPERS = [['#51B8A6', 'Mint'], ['#F58D8D', 'Coral'], ['#F5EBD6', 'Cream'], ['#FFFFFF', 'White']], PAPER_KINDS = ['e-number', 'e-icon', 'e-stat', 'e-chart', 'e-pair'];
   const CAMS = [['', 'Still'], ['push-in', 'Push in'], ['pull-back', 'Pull back'], ['punch', 'Cut closer']], SNDS = [['', 'None'], ['paper', 'Paper'], ['pop', 'Pop'], ['whoosh', 'Whoosh'], ['tick', 'Tick'], ['pencil', 'Pencil']];
-  const kindName = p => (KINDS.find(k => k[0] === (p || '')) || KINDS[0])[1];
   const ratio = () => pod.shape === '16:9' ? '16/9' : '9/16';
   const srcAt = t => { let at = 0; for (const a of pod.footage) { const d = a.duration || 0; if (t < at + d || a === pod.footage.at(-1)) return { a, local: Math.max(0, Math.min(Math.max(0, d - .05), t - at)) }; at += d; } return null; };
   const words = f => { const l = pod.lines.find(l => f.t >= l.start - .05 && f.t <= l.end + .05); return l ? pod.words.filter(w => w.start >= l.start - .01 && w.start <= l.end + .01) : pod.words.filter(w => Math.abs(w.start - f.t) < 3); };

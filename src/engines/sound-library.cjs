@@ -134,12 +134,8 @@ function shape(x, rate = RATE) {
   if (decay >= 0.7) feel.push('long tail'); else if (decay <= 0.12) feel.push('short');
   return { startAt: t(i40), arriveAt: t(i6), peakAt: t(pk), anchor, anchorAt: anchor === 'arrival' ? t(i6) : t(pk), attackMs: Math.round(rise * 1000), decayMs: Math.round(decay * 1000), peakDb: Math.round(20 * Math.log10(peak) * 10) / 10, brightnessHz: hz, feel };
 }
-// Peak level a sound of each kind should have in the mix (dBFS), and the clip volume (percent) that gives it.
+// Peak level a sound of each kind should have in the mix (dBFS).
 const ROLE_PEAK = { Impact: -4, Hit: -4, Weapon: -6, Whoosh: -9, Transition: -9, Glitch: -10, Riser: -12, Bell: -13, Cash: -13, Click: -14, Pop: -14, Interface: -14, Camera: -14, Paper: -16, Foley: -16, Ambience: -24, Nature: -24, Drone: -22 };
-function roleVolume(category, peakDb, underVoice) {
-  if (!Number.isFinite(peakDb)) return null; const target = (ROLE_PEAK[category] ?? -12) - (underVoice ? 6 : 0);
-  return { volume: Math.round(Math.max(5, Math.min(150, 100 * Math.pow(10, (target - peakDb) / 20)))), peak_db: target };
-}
 const waveOut = w => w.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
 const waveIn = s => typeof s === 'string' && s.length === 128 ? Array.from({ length: 64 }, (_, i) => Math.round(parseInt(s.slice(2 * i, 2 * i + 2), 16) / 255 * 100) / 100) : new Array(64).fill(0);
 
@@ -396,4 +392,4 @@ function createLibrary({ file, ffmpeg, run, register } = {}) {
   return { folders, addFolder, removeFolder, rescan, search, similar, item, available, resolve, use, shapeOf, cancel, categories: () => [...CATEGORIES], flush: () => writing };
 }
 
-module.exports = { createLibrary, CATEGORIES, cleanName, describe, measure, shape, roleVolume, ROLE_PEAK, refuse, MAX_FILES };
+module.exports = { createLibrary, CATEGORIES, cleanName, describe, measure, shape, ROLE_PEAK, refuse, MAX_FILES };
