@@ -71,7 +71,9 @@ function createAntigravityWriter({ find = findHub, fetch: get = globalThis.fetch
     const read = async () => { const t = await fs.readFile(file, 'utf8').catch(() => null); if (!t) return null; if (raw) return /<\/script>\s*(```)?\s*$/.test(t) ? t : null; try { JSON.parse(t); return t; } catch { return null; } };
     const full = String(prompt) + '\n\nHow to answer: write your complete answer, ' + (raw ? 'exactly as asked' : 'the JSON object only') + ' (no code fence, no other text), to this file: ' + file + '\nWrite nothing else anywhere, run no other commands, call no tools other than the one that writes that file, and stop once the file is written.';
     await write(key, '', { prompt: full, long: true, asked: true /* a question carries its own limits and must write its answer file */, saved: async () => !!(await read()), minutes: m });
-    const text = await read(); await fs.rm(file, { force: true }).catch(() => { });
+    const text = await read();
+    if (!text) { const got = await fs.readFile(file, 'utf8').catch(() => null); log('antigravity answer ' + key + ': ' + (got == null ? 'no file' : got.length + ' chars, ends ' + JSON.stringify(got.slice(-80)))); }
+    await fs.rm(file, { force: true }).catch(() => { });
     if (!text) throw Error('Antigravity finished without an answer. Try again.');
     return { text };
   }

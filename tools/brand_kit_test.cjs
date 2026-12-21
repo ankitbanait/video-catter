@@ -29,6 +29,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const looks = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'brandlooks', 'catalog.json'), 'utf8')).looks;
   ok(looks.length === 152 && looks.every(l => fs.existsSync(path.join(__dirname, '..', 'src', 'brandlooks', 'design', l.id + '.md'))) && looks.some(l => l.id === 'stripe'), '152 brand looks, each with its design system');
   const sp2 = await L.scenePrompt('reel-009', { ...film, brand: { name: 'Stripe', colours: [{ hex: '#635BFF', role: 'primary' }], fonts: {}, logo: null, look: 'stripe', design: '# Stripe design system' } }); ok(/<design_system name="stripe">/.test(sp2) && /Follow the design system/.test(sp2), 'a brand look brings its design system into the scene');
+  ok(/never show the brand's name, wordmark or logo/.test(sp2) && !/"name":"Stripe"/.test(sp2), 'a brand look never puts the brand name in the film');
   const X = require('../src/engines/brand-extract.cjs');
   ok(['127.0.0.1', '10.1.2.3', '192.168.0.1', '172.20.1.1', '169.254.1.1', '::1', 'fd00::1'].every(X.PRIVATE) && !X.PRIVATE('8.8.8.8'), 'this computer and the local network are never read');
   assert.throws(() => X.checkUrl('http://example.com')); assert.throws(() => X.checkUrl('ftp://x')); assert.throws(() => X.checkUrl('https://u:p@example.com')); ok(X.checkUrl('example.com').href === 'https://example.com/', 'https only, a bare name becomes https');
