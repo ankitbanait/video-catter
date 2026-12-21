@@ -41,6 +41,23 @@ let failed = 0; const ok = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w);
     ok(!/Use only the Video Catter tools/.test(asked), 'a question keeps its own limits, so its answer file can be written');
     ok(await w3.ask({ key: '../x', prompt: 'p' }).then(() => false, () => true), 'a strange answer key is refused');
   }
+  { // a refused conversation (usage limit) never runs: it fails at once, and new requests are held for a while
+    let t = 1000, created = 0; const f4 = async (url, o) => { const m = url.split('/').pop(); if (m === 'CreateConversation') { created++; return { ok: true, json: async () => ({ conversation: { id: 'c4' } }) }; } return { ok: true, json: async () => ({ state: { runState: 'RUN_STATE_IDLE' } }) }; };
+    const w4 = AG.createAntigravityWriter({ find: () => AG.findHub(home), fetch: f4, every: 5, settle: 60000, quick: 30, pause: 500, now: () => t });
+    const t0 = Date.now(), e1 = await w4.write('scene-abc1').then(() => null, e => e);
+    ok(e1 && e1.limit && /usage limit/.test(e1.message) && Date.now() - t0 < 2000, 'a conversation that never runs fails at once with the usage limit named');
+    const e2 = await w4.write('scene-abc2').then(() => null, e => e);
+    ok(e2 && e2.limit && created === 1, 'the next request is held, nothing is sent');
+    t += 600;
+    const e3 = await w4.write('scene-abc3').then(() => null, e => e);
+    ok(e3 && created === 2, 'after the pause requests are sent again'); }
+  { // the answer file is named at the top and the end, with the tool to use
+    const answers = path.join(home, 'answers5'); let asked = '', p5 = 0;
+    const f5 = async (url, o) => { const m = url.split('/').pop(), b = JSON.parse(o.body); if (m === 'CreateConversation') { asked = b.prompt[0].text; const file = /to this exact path: (\S+)/.exec(asked)[1]; setTimeout(() => fs.writeFileSync(file, '<style></style><div id="root"></div><script>x</script>'), 20); return { ok: true, json: async () => ({ conversation: { id: 'c5' } }) }; } p5++; return { ok: true, json: async () => ({ state: { runState: p5 < 3 ? 'RUN_STATE_RUNNING' : 'RUN_STATE_IDLE' } }) }; };
+    const w5 = AG.createAntigravityWriter({ find: () => AG.findHub(home), fetch: f5, every: 5, settle: 60000, answersDir: answers });
+    const r5 = await w5.ask({ key: 'scene-abc5', prompt: 'Return only the scene, nothing before or after it.', raw: true });
+    ok(/^Deliver your answer as a file, not in the chat\. Save the scene with your write_file tool/.test(asked) && /Do not paste the answer in the chat/.test(asked) && /call write_file once/.test(asked), 'the prompt says at the top and the end that the answer goes in a file with write_file');
+    ok(/<\/script>$/.test(r5.text), 'a scene saved to its file is read back'); }
   fs.rmSync(home, { recursive: true, force: true });
   console.log(failed ? failed + ' failed' : 'all passed'); process.exit(failed ? 1 : 0);
 })();
