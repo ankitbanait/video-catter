@@ -52,10 +52,11 @@ let failed = 0; const ok = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w);
     const e3 = await w4.write('scene-abc3').then(() => null, e => e);
     ok(e3 && created === 2, 'after the pause requests are sent again'); }
   { // the answer file is named at the top and the end, with the tool to use
-    const answers = path.join(home, 'answers5'); let asked = '', p5 = 0;
-    const f5 = async (url, o) => { const m = url.split('/').pop(), b = JSON.parse(o.body); if (m === 'CreateConversation') { asked = b.prompt[0].text; const file = /to this exact path: (\S+)/.exec(asked)[1]; setTimeout(() => fs.writeFileSync(file, '<style></style><div id="root"></div><script>x</script>'), 20); return { ok: true, json: async () => ({ conversation: { id: 'c5' } }) }; } p5++; return { ok: true, json: async () => ({ state: { runState: p5 < 3 ? 'RUN_STATE_RUNNING' : 'RUN_STATE_IDLE' } }) }; };
+    const answers = path.join(home, 'answers5'); let asked = '', p5 = 0, tier5 = null;
+    const f5 = async (url, o) => { const m = url.split('/').pop(), b = JSON.parse(o.body); if (m === 'CreateConversation') { asked = b.prompt[0].text; tier5 = b.model; const file = /to this exact path: (\S+)/.exec(asked)[1]; setTimeout(() => fs.writeFileSync(file, '<style></style><div id="root"></div><script>x</script>'), 20); return { ok: true, json: async () => ({ conversation: { id: 'c5' } }) }; } p5++; return { ok: true, json: async () => ({ state: { runState: p5 < 3 ? 'RUN_STATE_RUNNING' : 'RUN_STATE_IDLE' } }) }; };
     const w5 = AG.createAntigravityWriter({ find: () => AG.findHub(home), fetch: f5, every: 5, settle: 60000, answersDir: answers });
-    const r5 = await w5.ask({ key: 'scene-abc5', prompt: 'Return only the scene, nothing before or after it.', raw: true });
+    const r5 = await w5.ask({ key: 'scene-abc5', prompt: 'Return only the scene, nothing before or after it.', raw: true, model: 'flash' });
+    ok(tier5 === 'flash', 'the tier set for the task reaches Antigravity');
     ok(/^Deliver your answer as a file, not in the chat\. Save the scene with your write_file tool/.test(asked) && /Do not paste the answer in the chat/.test(asked) && /call write_file once/.test(asked), 'the prompt says at the top and the end that the answer goes in a file with write_file');
     ok(/<\/script>$/.test(r5.text), 'a scene saved to its file is read back'); }
   fs.rmSync(home, { recursive: true, force: true });

@@ -96,6 +96,38 @@ function createLocalClaude({ findCli, workDir, log = () => {}, extra = () => '' 
     if (!loaded) throw Error('Claude Code could not reach Video Catter. Check that the assistant connection is on in Settings > AI and tools.');
     return { replies: {}, edits, summary, service: 'Claude Code' };
   }
-  return { reEdit, cancelEdit() { const had = !!editing; editing?.kill(); return had; }, status, reply, cancel() { const had = !!child; child?.kill(); return had; }, SCHEMA };
+  /* 0.21 (Dev build only): a plain answer for a background job, such as a style film's scene. Claude Code gets the
+     prompt on standard input, no tools and no connector, and its reply is the answer. Each job has its own run, so a
+     scene and the chat never stop each other. */
+  const asks = new Map();
+  async function ask({ key, prompt, raw = false, minutes = 15, model, effort }) {
+    if (typeof key !== 'string' || !/^[\w-]{4,60}$/.test(key)) throw Error('Invalid request');
+    if (asks.has(key)) throw Error('Claude Code is already answering this.');
+    const cli = await findCli(); if (!cli) throw Error('Claude Code was not found on this Mac.');
+    await fs.mkdir(workDir, { recursive: true });
+    const how = raw ? 'Reply with the answer itself, exactly as asked, and nothing else: no code fence, no note before or after it.' : 'Reply with the JSON object only: no code fence, no other text.';
+    const args = ['-p', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--no-session-persistence', '--disable-slash-commands', '--system-prompt', 'You answer one request for the Video Catter app. You have no tools. ' + how];
+    /* 0.21: model and effort are set per task in routing.cjs */ if (model && /^[\w.-]{2,60}$/.test(model)) args.push('--model', model);
+    if (effort && /^(low|medium|high|xhigh|max)$/.test(effort)) args.push('--effort', effort);
+    const t0 = Date.now();
+    const out = await new Promise((resolve, reject) => {
+      const c = spawn(cli, args, { cwd: workDir, env: cleanEnv(), stdio: ['pipe', 'pipe', 'pipe'] }); asks.set(key, c);
+      let so = '', se = ''; const timer = setTimeout(() => c.kill(), minutes * 60000);
+      c.stdout.on('data', d => { so += d; if (so.length > 8e6) c.kill(); }); c.stderr.on('data', d => { se = (se + d).slice(-4000); });
+      c.on('error', e => { clearTimeout(timer); asks.delete(key); reject(e); });
+      c.on('close', (code, sig) => { clearTimeout(timer); asks.delete(key); if (sig) return reject(Object.assign(Error('Stopped.'), { stopped: true })); resolve({ so, se, code }); });
+      c.stdin.on('error', () => {}); c.stdin.end(String(prompt));
+    });
+    let r; try { r = JSON.parse(out.so); } catch { log('local claude ask: ' + out.se.slice(-300)); throw Error('Claude Code did not answer. Try again.'); }
+    if (r.is_error) {
+      if (r.api_error === 'no_credential' || /not logged in|\/login/i.test(r.result || '')) throw Object.assign(Error('Claude Code is not signed in on this Mac.'), { code: 'signin' });
+      throw Error('Claude Code: ' + String(r.result || r.api_error || 'it could not answer').slice(0, 200));
+    }
+    const u = r.usage || {}; log('local claude ask ' + key + ': ' + Math.round((Date.now() - t0) / 1000) + ' s, ' + Object.keys(r.modelUsage || {}).join('+') + ', ' + (u.output_tokens || 0) + ' tokens out, ' + String(r.result || '').length + ' chars');
+    const text = String(r.result || '').trim().replace(/^```[a-z]*\n([\s\S]*?)\n```$/, '$1').trim();
+    if (!text) throw Error('Claude Code sent an empty answer. Try again.');
+    return { text, model: Object.keys(r.modelUsage || {})[0] || 'your plan' };
+  }
+  return { reEdit, cancelEdit() { const had = !!editing; editing?.kill(); return had; }, status, reply, ask, stopAsk(key) { const c = asks.get(key); c?.kill(); return !!c; }, stopAsks() { for (const c of asks.values()) c.kill(); }, cancel() { const had = !!child; child?.kill(); return had; }, SCHEMA };
 }
 module.exports = { createLocalClaude, SCHEMA };

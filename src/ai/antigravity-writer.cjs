@@ -7,7 +7,7 @@
 const fs = require('node:fs/promises'), path = require('node:path'), os = require('node:os');
 const { said } = require('./opencode-writer.cjs');
 
-const MODEL = 'pro';
+const MODEL = 'pro', TIERS = ['flash_lite', 'flash', 'pro']; // 0.21: the tier is set per task in routing.cjs
 async function findHub(home = os.homedir()) {
   const dir = path.join(home, '.gemini', 'antigravity', 'daemon');
   const names = (await fs.readdir(dir).catch(() => [])).filter(n => /^hub_\d+\.json$/.test(n));
@@ -51,7 +51,7 @@ function createAntigravityWriter({ find = findHub, fetch: get = globalThis.fetch
     const hub = await find(); if (!hub) throw Error('Open Antigravity first.');
     const run = { stopped: false }; runs.set(jobId, run);
     try {
-      const made = await call(hub, 'CreateConversation', { title: 'Video Catter storyboard', model: MODEL, tags: ['video-catter'], prompt: [{ text: (o.asked ? x => x : guarded)(typeof o.prompt === 'string' && o.prompt.trim() ? o.prompt.slice(0, o.long ? 200000 : 20000) : said(jobId, name)) }] });
+      const made = await call(hub, 'CreateConversation', { title: 'Video Catter storyboard', model: TIERS.includes(o.model) ? o.model : MODEL, tags: ['video-catter'], prompt: [{ text: (o.asked ? x => x : guarded)(typeof o.prompt === 'string' && o.prompt.trim() ? o.prompt.slice(0, o.long ? 200000 : 20000) : said(jobId, name)) }] });
       const id = made.conversation?.id; if (!id) throw Error('Antigravity did not start the conversation.');
       log('antigravity storyboard ' + jobId + ': conversation ' + id);
       const begun = Date.now(), end = begun + (o.minutes || minutes) * 60000; let idleSince = 0, ran = false;
@@ -71,7 +71,7 @@ function createAntigravityWriter({ find = findHub, fetch: get = globalThis.fetch
   /* A plain answer (chat, a podcast storyboard). The local API does not return the reply, so Antigravity writes it as a
      file in a private folder of this app; the file is read once, then removed. */
   /* 0.20: { raw: true } is for an answer that is not JSON (a written scene): it is complete once it ends with its closing tag */
-  async function ask({ key, prompt, minutes: m = 15, raw = false }) {
+  async function ask({ key, prompt, minutes: m = 15, raw = false, model }) {
     if (!answersDir) throw Error('Antigravity cannot answer here.');
     if (typeof key !== 'string' || !/^[\w-]{4,60}$/.test(key)) throw Error('Invalid request');
     const dir = path.join(answersDir, key); await fs.mkdir(dir, { recursive: true, mode: 0o700 });
@@ -82,7 +82,7 @@ function createAntigravityWriter({ find = findHub, fetch: get = globalThis.fetch
     const what = raw ? 'the scene' : 'the JSON object';
     const head = 'Deliver your answer as a file, not in the chat. Save ' + what + ' with your write_file tool to this exact path: ' + file + '\nWherever the instructions below say to return, answer or reply with something, that means the content of that file. Your chat reply stays one short line.\n\n';
     const full = head + String(prompt) + '\n\nHow to answer: call write_file once with your complete answer, ' + (raw ? 'exactly as asked' : 'the JSON object only') + ' (no code fence, no other text), to this file: ' + file + '\nDo not paste the answer in the chat: an answer in the chat is lost. Write nothing else anywhere, run no other commands, call no tools other than write_file, and stop once the file is written.';
-    await write(key, '', { prompt: full, long: true, asked: true /* a question carries its own limits and must write its answer file */, saved: async () => !!(await read()), minutes: m });
+    await write(key, '', { prompt: full, model, long: true, asked: true /* a question carries its own limits and must write its answer file */, saved: async () => !!(await read()), minutes: m });
     const text = await read();
     if (!text) { const got = await fs.readFile(file, 'utf8').catch(() => null); log('antigravity answer ' + key + ': ' + (got == null ? 'no file' : got.length + ' chars, ends ' + JSON.stringify(got.slice(-80)))); }
     await fs.rm(file, { force: true }).catch(() => { });

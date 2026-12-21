@@ -4,6 +4,7 @@
 // own sign-in. Video Catter never sees a password or key. The person's choices (which assistant, which model, whether
 // storyboards are approved automatically) live in one small file in the app's own folder.
 const fs = require('node:fs/promises');
+const { route } = require('./routing.cjs');
 const pretty = m => String(m || '').split('/').pop().replace(/-free$/, '').replace(/[-_]/g, ' ').replace(/\bv(\d)/g, '$1').replace(/\b\w/g, c => c.toUpperCase()).replace(/^Deepseek/, 'DeepSeek');
 
 /* agents: { id: { name, chat, modelLabel?, available(), blocked?() -> reason or null, write(key,name,{model,onStep}), ask?({key,prompt,model}), stop(key), stopAll?(), sweep?(), models?(), defaultModel? } } */
@@ -31,6 +32,8 @@ function createAssistants({ file, agents, connectorOn = () => true, log = () => 
     const ok = st.agents.filter(x => x.state === 'ready' && (!chat || x.chat));
     return [...ok.filter(x => x.id === st.agent), ...ok.filter(x => x.id !== st.agent)];
   }
+  const routeFor = (a, task) => { const r = route(a.id, task); return { task: r.task, model: a.picksModel ? a.model : (r.model || a.model || undefined), effort: r.effort }; };
+  const said = r => ' (' + [r.task || 'task', r.model, r.effort].filter(Boolean).join(', ') + ')';
   const pick = async (who, o) => { const list = await ready(o), a = list.find(x => x.id === who || x.name === who) || list[0]; if (!a) throw Object.assign(Error(o?.chat ? 'Set up an assistant in Settings > AI and tools first.' : 'Set up an assistant in Settings > AI and tools first.'), { code: 'none' }); return a; };
   return {
     state, ready,
@@ -40,8 +43,9 @@ function createAssistants({ file, agents, connectorOn = () => true, log = () => 
     autoApprove: async () => (await load()).autoApprove === true,
     models: async id => (Object.hasOwn(agents, id) && agents[id].models ? agents[id].models() : []),
     signInCommand: async id => { if (!Object.hasOwn(agents, id) || !agents[id].signInCommand) throw Error('Unknown assistant.'); const c = await agents[id].signInCommand(); if (!c) throw Error(agents[id].name + ' was not found on this computer.'); return c; },
-    async write(key, name, who, prompt, saved) { const a = await pick(who); log('assistant ' + a.id + (prompt ? ' revises ' : ' writes ') + key); return { ...(await agents[a.id].write(key, name, { model: a.model, prompt: prompt || undefined, saved })), agent: a.id, name: a.name }; },
-    async ask({ key, prompt, who, raw = false }) { const a = await pick(who, { chat: true }); const r = await agents[a.id].ask({ key, prompt, model: a.model, raw }); return { text: r.text, service: a.name, model: a.modelLabel }; },
+    // 0.21: each kind of work gets the model and effort set for it in routing.cjs; OpenCode keeps the person's model
+    async write(key, name, who, prompt, saved, task = 'storyboard') { const a = await pick(who), r = routeFor(a, task); log('assistant ' + a.id + (prompt ? ' revises ' : ' writes ') + key + said(r)); return { ...(await agents[a.id].write(key, name, { model: r.model, effort: r.effort, prompt: prompt || undefined, saved })), agent: a.id, name: a.name }; },
+    async ask({ key, prompt, who, raw = false, task = 'chat' }) { const a = await pick(who, { chat: true }), r = routeFor(a, task); log('assistant ' + a.id + ' answers ' + key + said(r)); const res = await agents[a.id].ask({ key, prompt, model: r.model, effort: r.effort, raw }); return { text: res.text, service: a.name, model: a.modelLabel }; },
     stop: key => Object.values(agents).map(a => a.stop(key)).some(Boolean),
     stopAll: () => { for (const a of Object.values(agents)) a.stopAll?.(); },
     sweep: async () => { for (const a of Object.values(agents)) await a.sweep?.().catch(e => log('assistant sweep: ' + e.message)); }

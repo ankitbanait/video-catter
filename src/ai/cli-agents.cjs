@@ -37,15 +37,16 @@ const stoppedBy = o => o.sig || o.code === 143 || o.code === 130;
 /* ---------- Codex (OpenAI): the ChatGPT app carries it; also the standalone install ---------- */
 const findCodex = (home = os.homedir()) => first(['/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex', path.join(home, 'Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex'), '/Applications/Codex.app/Contents/Resources/codex', ...bins(home, 'codex')]);
 const toml = v => JSON.stringify(String(v)); // a TOML basic string takes the same escapes as JSON
-function codexArgs({ dir, entry, prompt }) {
+function codexArgs({ dir, entry, prompt, effort }) {
   const a = ['exec', '--ignore-user-config', '--skip-git-repo-check', '--ephemeral', '--json', '-s', 'read-only', '-C', dir];
+  if (['low', 'medium', 'high', 'xhigh'].includes(effort)) a.push('-c', 'model_reasoning_effort=' + toml(effort)); /* 0.21: set per task in routing.cjs */
   if (entry) a.push('-c', 'mcp_servers.video-catter.command=' + toml(entry.command), '-c', 'mcp_servers.video-catter.args=[' + (entry.args || []).map(toml).join(',') + ']', '-c', 'mcp_servers.video-catter.env={' + Object.entries(entry.env || {}).filter(([k]) => /^[A-Z_][A-Z0-9_]*$/.test(k)).map(([k, v]) => k + '=' + toml(v)).join(',') + '}');
   return [...a, prompt];
 }
 function createCodex({ workDir, entry, find = findCodex, log = () => { } }) {
   const R = runner(log);
   const signedIn = async () => { const cli = await find(); if (!cli) return false; return new Promise(r => execFile(cli, ['login', 'status'], { timeout: 15000, env: cleanEnv() }, (e, so, se) => r(!e && /logged in/i.test(String(so) + String(se)) && !/not logged in/i.test(String(so) + String(se))))); };
-  async function run({ key, prompt, tools = true, minutes = 25, onStep = () => { } }) {
+  async function run({ key, prompt, tools = true, minutes = 25, effort, onStep = () => { } }) {
     if (!okKey(key)) throw Error('Invalid film'); if (R.busy(key)) throw Error('Codex is already working on this.');
     const cli = await find(); if (!cli) throw Object.assign(Error('Codex was not found on this computer.'), { code: 'missing' });
     const dir = path.join(workDir, key); await fs.mkdir(dir, { recursive: true });
@@ -54,7 +55,7 @@ function createCodex({ workDir, entry, find = findCodex, log = () => { } }) {
       if (m.type === 'item.completed' && it.type === 'agent_message' && typeof it.text === 'string') text = it.text;
       if (m.type === 'item.started' && it.type === 'mcp_tool_call') { calls++; onStep({ tools: [String(it.tool || '')], calls }); }
       if (m.type === 'error' || m.type === 'turn.failed') failure = String(m.message || m.error?.message || 'Codex stopped with an error.').slice(0, 240); };
-    const o = await R.start(key, cli, codexArgs({ dir, entry: tools ? await entry() : null, prompt: String(prompt).slice(0, 60000) }), { cwd: dir, env: cleanEnv(), minutes, onLine });
+    const o = await R.start(key, cli, codexArgs({ dir, entry: tools ? await entry() : null, prompt: String(prompt).slice(0, 60000), effort }), { cwd: dir, env: cleanEnv(), minutes, onLine });
     log('codex ' + key + ': exit ' + o.code + ', ' + calls + ' tool calls');
     if (stoppedBy(o)) throw Object.assign(Error('Stopped.'), { stopped: true });
     if (failure || o.code) { const why = failure || o.se.slice(-240); if (/not logged in|login|unauthorized|401/i.test(why)) throw Object.assign(Error('Codex is not signed in. Sign in once in Settings > AI and tools.'), { code: 'signin' }); if (/usage limit|rate limit|quota/i.test(why)) throw Error('Codex: your ChatGPT plan\'s limit is reached for now. Try later or use another assistant.'); log('codex: ' + why); throw Error(failure ? 'Codex: ' + failure : 'Codex stopped early. Try again.'); }
