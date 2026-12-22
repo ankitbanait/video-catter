@@ -16,7 +16,11 @@ function createReelsLibrary({ dir = __dirname } = {}) {
   const kindOf = c => c.section || (c.motion ? 'Motion graphics' : 'Animated reels');
   const SECTION_SIZES = { 'Motion graphics': { lengths: [10, 20, 30, 45], shapes: ['16:9', '9:16', '1:1'], shape: '16:9', length: 20 }, 'Explainers': { lengths: [30, 60, 90, 120, 180], shapes: ['16:9', '9:16', '1:1'], shape: '16:9', length: 60 }, 'Art and drawing': { lengths: [15, 30, 45, 60, 90], shapes: ['9:16', '16:9', '1:1'], shape: '9:16', length: 30 }, 'Music videos': { lengths: [15, 30, 45, 60, 90, 120], shapes: ['9:16', '16:9', '1:1'], shape: '9:16', length: 30 } };
   const sizes = c => c.section && SECTION_SIZES[c.section] ? SECTION_SIZES[c.section] : c.motion ? { lengths: [10, 20, 30, 45], shapes: ['16:9', '9:16', '1:1'], shape: '16:9', length: 20 } : { lengths: [15, 30, 45, 60], shapes: ['9:16', '16:9', '1:1'], shape: '9:16', length: 30 };
-  const entry = id => catalog().find(c => c.id === id) || null;
+  /* 0.21: styles taken out of the gallery after the review (retired.json) still open for films already made in them */
+  let old = null; const retired = () => old ??= readList('retired.json');
+  const entry = id => catalog().find(c => c.id === id) || retired().find(c => c.id === id) || null;
+  /* 0.21: the styles that passed the preview review (best.json): the gallery shows these first, the rest stay under All */
+  let picks = null; const review = () => picks ??= (() => { try { const r = JSON.parse(fs.readFileSync(path.join(dir, 'best.json'), 'utf8')); return { best: new Set(r.best || []), weak: r.weak || {} }; } catch { return { best: new Set(), weak: {} }; } })();
   function style(c) {
     return {
       format: 1, id: c.id, name: c.name, version: VERSION, category: kindOf(c), group: c.group, topics: c.topics, genre: c.genre,
@@ -131,7 +135,7 @@ ${film.brand ? '   ' + (film.brand.look ? 'Use the brand look: its colours repla
   }
   return {
     is: id => ID.test(String(id)) && !!entry(id),
-    list: () => catalog().map(c => ({ id: c.id, name: c.name, summary: c.blurb, short: c.blurb, category: kindOf(c), group: c.group, topics: c.topics, genre: c.genre, technique: c.technique, difficulty: c.difficulty, colours: c.colours || [], preview: fs.existsSync(path.join(dir, 'previews', c.id + '.mp4')) ? 'reels/previews/' + c.id + '.mp4' : null, thumb: fs.existsSync(path.join(dir, 'previews', c.id + '.jpg')) ? 'reels/previews/' + c.id + '.jpg' : null, lengths: sizes(c).lengths, shapes: sizes(c).shapes, looks: [], goodFor: c.topics, version: VERSION, scene: true, builtin: true, questions: style(c).questions , needsMusic: c.section === 'Music videos'})),
+    list: () => catalog().map(c => ({ best: review().best.has(c.id), weak: review().weak[c.id] || '', id: c.id, name: c.name, summary: c.blurb, short: c.blurb, category: kindOf(c), group: c.group, topics: c.topics, genre: c.genre, technique: c.technique, difficulty: c.difficulty, colours: c.colours || [], preview: fs.existsSync(path.join(dir, 'previews', c.id + '.mp4')) ? 'reels/previews/' + c.id + '.mp4' : null, thumb: fs.existsSync(path.join(dir, 'previews', c.id + '.jpg')) ? 'reels/previews/' + c.id + '.jpg' : null, lengths: sizes(c).lengths, shapes: sizes(c).shapes, looks: [], goodFor: c.topics, version: VERSION, scene: true, builtin: true, questions: style(c).questions , needsMusic: c.section === 'Music videos'})),
     get: id => { const c = entry(id); return c ? { version: VERSION, dir: path.join(dir, 'engine'), style: style(c), builtin: true } : null; },
     instructions, scenePrompt, LANGS
   };

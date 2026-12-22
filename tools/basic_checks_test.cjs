@@ -17,19 +17,20 @@ const tone = (level, noise, n = 8000 * 20) => { const a = new Float32Array(n); f
   ok(!('saturation' in B.soften({ temperature: -10 }, false)), 'no finish when grade is off');
 
   const calls = [], project = { clips: [{ id: 'a', kind: 'video', start: 0, end: 60, asset_id: 'x' }, { id: 'b', kind: 'video', start: 60, end: 70, asset_id: 'x' }, { id: 'p', kind: 'image', start: 70, end: 73 }] };
-  const execute = async (name, args) => { calls.push([name, args]); if (name === 'get_project') return { data: project }; if (name === 'grade_report') return { data: { clips: [{ clip_id: 'a', white_balance: { strength: 'clear', direction: 'magenta-yellow' }, brightness: { average: 47 } }, { clip_id: 'b', white_balance: { strength: 'none', direction: 'neutral' }, brightness: { average: 50 } }] } }; if (name === 'auto_balance') return { data: { clips: [{ clip_id: 'a', adjustments: { temperature: -30, tint: -10 } }] } }; return { data: {} }; };
+  const execute = async (name, args) => { calls.push([name, args]); if (name === 'get_project') return { data: project }; if (name === 'grade_report') return { data: { clips: [{ clip_id: 'a', white_balance: { strength: 'clear', direction: 'magenta-yellow' }, brightness: { average: 47 } }, { clip_id: 'b', white_balance: { strength: 'none', direction: 'neutral' }, brightness: { average: 50 } }] } }; if (name === 'auto_balance') return { data: { clips: args.clip_ids.map(id => ({ clip_id: id, adjustments: args.finish ? { contrast: 20, saturation: 40 } : { temperature: -30, tint: -10 }, flat: !!args.finish })) } }; return { data: {} }; };
   const edits = [], editor = async (name, args) => { edits.push([name, args]); return {}; };
   const C = B.createBasicChecks({ execute, editor, ffmpeg: 'no-such-program', assetFile: () => ({ path: '/no/file' }) });
   const r = await C.run('p1');
-  const bal = calls.find(c => c[0] === 'auto_balance'), adj = edits.find(e => e[0] === '_picture_adjust')?.[1].changes || [], mix = calls.find(c => c[0] === 'set_mix')?.[1];
+  const bal = calls.find(c => c[0] === 'auto_balance'), bals = calls.filter(c => c[0] === 'auto_balance'), adj = edits.find(e => e[0] === '_picture_adjust')?.[1].changes || [], mix = calls.find(c => c[0] === 'set_mix')?.[1];
   ok(calls.find(c => c[0] === 'grade_report')[1].clip_ids.join() === 'a,b', 'only video clips are measured');
-  ok(bal && bal[1].clip_ids.join() === 'a', 'only the clip with a cast is balanced');
-  ok(adj.find(x => x.clip_id === 'a').adjustments.temperature === -21 && adj.find(x => x.clip_id === 'b').adjustments.contrast === 6 && !adj.find(x => x.clip_id === 'b').adjustments.temperature, 'the cast is softened, and a clean clip only gets the finish');
+  ok(bal && bal[1].clip_ids.join() === 'a' && bal[1].finish === true && bal[1].balance_strength === 70, 'the clip with a cast is balanced at 70 percent and graded');
+  ok(bals.length === 2 && bals[1][1].clip_ids.join() === 'b' && bals[1][1].finish === true && bals[1][1].balance_strength === 0 && bals[1][1].exposure === false && !adj.length, 'a clean clip keeps its balance and is graded from its own frames');
+  ok(r.colour.lifted === 2 && r.done.some(d => /Flat footage graded/.test(d[1])), 'flat footage is reported as graded');
   ok(mix && mix.even_loudness === true && mix.loudness === -14 && mix.enhance_voice === 45 && !('reduce_noise' in mix), 'the voice is cleaned and levelled to -14 LUFS; no noise reduction without a measurement');
   ok(r.done.some(d => /Colour corrected/.test(d[1])) && r.done.some(d => /-14 LUFS/.test(d[1])), 'the summary says what was done');
 
   calls.length = 0; edits.length = 0; const t = await C.run('p1', { grade: false, enhance: false, level: false });
-  ok(!calls.some(c => c[0] === 'set_mix') && edits[0][1].changes.length === 1 && !edits[0][1].changes[0].adjustments.contrast, 'Sim Things: colour correction only, the film look and the voice level stay');
+  ok(!calls.some(c => c[0] === 'set_mix') && edits[0][1].changes.length === 1 && edits[0][1].changes[0].adjustments.temperature === -21 && !edits[0][1].changes[0].adjustments.contrast, 'with grade off: colour correction only, softened, and the voice level stays');
   const broken = B.createBasicChecks({ execute: async n => { if (n === 'get_project') return { data: project }; throw Error('renderer down'); }, editor, ffmpeg: 'x', assetFile: () => ({ path: '/x' }) });
   const b = await broken.run('p1'); ok(b.colourError && b.voiceError && !b.done.length, 'a failed step is reported and never stops the draft');
 

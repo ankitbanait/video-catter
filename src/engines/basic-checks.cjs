@@ -3,13 +3,14 @@
    footage with a colour cast, a dark picture, a noisy room or a quiet voice.
      colour  measured on the clip's own frames (grade_report). A clear cast or a dark or bright picture is balanced
              (auto_balance: near-grey pixels, skin kept in its usual range) and set at 70 percent, so the room keeps
-             some of its own light. With grade, a light finish follows (contrast and saturation +6).
+             some of its own light. With grade, every clip is then finished from its own frames (0.21: contrast
+             and colour lifted until the picture looks finished; flat or log footage gets most, see grade-v20 finish).
      voice   the noise floor is measured on the sound itself (20 ms steps, loud level against quiet level). A noisy
              room gets noise reduction in proportion; with enhance the voice also gets the clean-up chain.
              Voices are levelled and exports land on the loudness target (-14 LUFS, what Reels and Shorts play at).
    Everything is set as ordinary Adjustments and sound settings: the person can change or remove each one. */
 const { spawn } = require('node:child_process');
-const SOFT = .7, GRADE = { contrast: 6, saturation: 6 }, MAX_CLIPS = 6;
+const SOFT = .7, GRADE = { contrast: 6, saturation: 6 }, MAX_CLIPS = 40;
 
 /* 20 ms loudness steps -> { speech, floor, gap } in dB. gap is how far the quiet level sits under the voice. */
 function noiseOf(sound, rate) {
@@ -40,19 +41,33 @@ function listen(ffmpeg, file, seconds = 150) {
 function createBasicChecks({ execute, editor, ffmpeg, assetFile, log = () => { } }) {
   const data = r => r?.data ?? (typeof r?.text === 'string' ? JSON.parse(r.text) : r), ctx = { folders: [] };
   /* -> { done: [[icon, text]...], colour, voice } ; a step that cannot run is left out, it never stops the draft */
-  async function run(projectId, { colour = true, grade = true, voice = true, enhance = true, level = true, loudness = -14, voiceFile = null } = {}) {
+  async function run(projectId, { colour = true, grade = true, voice = true, enhance = true, level = true, loudness = -14, voiceFile = null, onlyNew = false } = {}) {
     const done = [], out = { done };
     const project = data(await execute('get_project', { project_id: projectId }, ctx)), clips = (project.clips || []).filter(c => c.kind === 'video').sort((a, b) => (b.end - b.start) - (a.end - a.start)).slice(0, MAX_CLIPS);
     if (colour && clips.length) try {
-      const ids = clips.map(c => c.id), report = data(await execute('grade_report', { project_id: projectId, clip_ids: ids }, ctx)).clips || [], need = report.filter(needsBalance).map(c => c.clip_id), changes = [];
-      const cast = report.find(c => need.includes(c.clip_id))?.white_balance;
-      if (need.length) for (const c of data(await execute('auto_balance', { project_id: projectId, clip_ids: need }, ctx)).clips || []) changes.push({ clip_id: c.clip_id, adjustments: soften(c.adjustments || c.set, grade) });
-      if (grade) for (const id of ids) if (!need.includes(id)) changes.push({ clip_id: id, adjustments: soften({}, true) });
-      if (changes.length) await editor('_picture_adjust', { project_id: projectId, label: need.length ? 'Colour corrected' : 'Colour finish', changes });
-      out.colour = { checked: ids.length, balanced: need.length, cast: cast ? cast.direction : null, graded: !!grade };
+      let ids = clips.map(c => c.id), report = data(await execute('grade_report', { project_id: projectId, clip_ids: ids }, ctx)).clips || [];
+      /* onlyNew (0.21, the final check): clips that already carry a grade or a look are left exactly as they are */
+      if (onlyNew) { report = report.filter(c => !c.look && !(c.adjustments && (c.adjustments.contrast || c.adjustments.saturation || c.adjustments.temperature || c.adjustments.exposure))); ids = report.map(c => c.clip_id); }
+      const need = report.filter(needsBalance).map(c => c.clip_id), changes = [];
+      const cast = report.find(c => need.includes(c.clip_id))?.white_balance; let lifted = 0, flat = 0;
+      if (grade) {
+        /* 0.21: every clip is graded from its own frames (auto_balance with finish): the cast at 70 percent where there is one,
+           then contrast and colour lifted until the picture looks finished. Flat (log) footage gets a lot, finished footage nothing. */
+        const rest = ids.filter(id => !need.includes(id)), got = [];
+        if (need.length) got.push(...(data(await execute('auto_balance', { project_id: projectId, clip_ids: need, finish: true, balance_strength: SOFT * 100 }, ctx)).clips || []));
+        if (rest.length) got.push(...(data(await execute('auto_balance', { project_id: projectId, clip_ids: rest, finish: true, balance_strength: 0, exposure: false }, ctx)).clips || []));
+        for (const c of got) { const a = c.adjustments || c.set || {}; if (a.contrast || a.saturation) lifted++; if (c.flat) flat++; }
+      } else {
+        if (need.length) for (const c of data(await execute('auto_balance', { project_id: projectId, clip_ids: need }, ctx)).clips || []) changes.push({ clip_id: c.clip_id, adjustments: soften(c.adjustments || c.set, false) });
+        if (changes.length) await editor('_picture_adjust', { project_id: projectId, label: 'Colour corrected', changes });
+      }
+      if (!ids.length) { out.colour = { checked: 0, balanced: 0, cast: null, graded: !!grade, lifted: 0, flat: 0 }; }
+      else {
+      out.colour = { checked: ids.length, balanced: need.length, cast: cast ? cast.direction : null, graded: !!grade, lifted, flat };
       if (need.length) done.push(['palette', 'Colour corrected' + (cast && cast.strength !== 'none' ? ' (' + cast.direction + ' cast taken down)' : '')]);
       else done.push(['palette', 'Colour checked: no cast']);
-      if (grade) done.push(['contrast', 'Light colour grade']);
+      if (grade) done.push(['contrast', flat ? 'Flat footage graded' : lifted ? 'Colour graded' : 'Colour already finished']);
+      }
     } catch (e) { log('basic checks, colour: ' + (e?.message || e)); out.colourError = String(e?.message || e); }
     if (voice) try {
       let file = voiceFile; if (!file && clips[0]?.asset_id) try { file = assetFile(clips[0].asset_id).path; } catch { }

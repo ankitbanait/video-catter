@@ -29,7 +29,7 @@
   const STEPS = [['Storyboard', ['planning', 'plan ready']], ['Build', ['plan approved', 'rendering']], ['In the editor', ['review', 'approved']]];
 
   let elVoices = null;
-  let view = { screen: 'gallery', tab: 'Animated reels', films: false, rf: { q: '', group: '', topic: '' }, jobId: null, editPlan: false, compare: null }, cat = null, job = null, jobs = [], dl = null, prog = {}, err = null, refreshTimer = null;
+  let view = { screen: 'gallery', tab: 'Animated reels', films: false, rf: { q: '', group: '', topic: '', all: '' }, jobId: null, editPlan: false, compare: null }, cat = null, job = null, jobs = [], dl = null, prog = {}, err = null, refreshTimer = null;
 
   // ---------------------------------------------------------------- gallery
   const allJobs = async () => [...await call('talk', 'list').catch(() => []), ...await call('jobs')].sort((a, b) => String(b.updated || b.created || '').localeCompare(String(a.updated || a.created || '')));
@@ -70,7 +70,8 @@
   const reelsHere = () => (cat?.reels || []).filter(r => r.category === view.tab);
   function reelsShown() {
     const f = view.rf, words = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return reelsHere().filter(r => (!f.group || r.group === f.group) && (!f.topic || (r.topics || []).includes(f.topic)) && (!words.length || words.every(w => (r.name + ' ' + r.summary + ' ' + r.genre + ' ' + (r.topics || []).join(' ') + ' ' + r.group).toLowerCase().includes(w))));
+    const picked = reelsHere().some(r => r.best), narrow = picked && !f.all && !words.length; /* 0.21: the reviewed picks first; a search looks through every style */
+    return reelsHere().filter(r => (!narrow || r.best) && (!f.group || r.group === f.group) && (!f.topic || (r.topics || []).includes(f.topic)) && (!words.length || words.every(w => (r.name + ' ' + r.summary + ' ' + r.genre + ' ' + (r.topics || []).join(' ') + ' ' + r.group).toLowerCase().includes(w))));
   }
   function reelCard(r) {
     const c = r.colours || [], bg = c[0] || '#20222B', a = c[2] || c[1] || '#F3EFE4', b2 = c[1] || '#3A3D4A', d = c[3] || a, id = esc(r.id), n = esc(r.name);
@@ -78,7 +79,7 @@
       : r.thumb ? '<img src="' + esc(r.thumb) + '" alt="" loading="lazy" draggable="false">'
       : '<span class="r20-poster' + (WIDE(r.category) ? ' wide' : '') + '" style="--a:' + bg + ';--b:' + b2 + ';--c:' + a + ';--d:' + d + '"><i></i><i></i><i></i><b>' + n + '</b></span>';
     return '<article class="r20-card' + (WIDE(r.category) ? ' wide' : '') + '" data-style="' + id + '"><button type="button" class="r20-thumb" data-j="make" data-id="' + id + '" aria-label="Make a film in ' + n + '">' + thumb + '<span class="r20-go">' + ic('wand-sparkles') + ' Make a film</span></button>'
-      + '<div class="r20-body"><h3 title="' + n + '">' + n + '</h3><p title="' + esc(r.summary) + '">' + esc(r.summary) + '</p><div class="r20-tags"><span class="j-chip">' + esc(r.group) + '</span>' + (r.topics || []).slice(0, 1).map(t => '<span class="j-chip">' + esc(t) + '</span>').join('') + '</div></div></article>';
+      + '<div class="r20-body"><h3 title="' + n + '">' + n + '</h3><p title="' + esc(r.summary) + '">' + esc(r.summary) + '</p><div class="r20-tags"><span class="j-chip">' + esc(r.group) + '</span>' + (r.weak ? '<span class="j-chip r21-weak" title="' + esc(r.weak) + '">Needs work</span>' : '') + (r.topics || []).slice(0, 1).map(t => '<span class="j-chip">' + esc(t) + '</span>').join('') + '</div></div></article>';
   }
   function reelsFill() {
     const grid = q('#r20-grid'); if (!grid) return; const list = reelsShown();
@@ -92,7 +93,7 @@
     if (!all.length) return loaded ? '<div class="v-empty j-empty vc-empty small"><img src="icon.svg" alt="" draggable="false"><h3>No styles here yet</h3></div>' : '';
     setTimeout(reelsFill, 0);
     return '<div class="r20-bar"><label class="r20-find">' + ic('search') + '<input id="r20-q" type="search" placeholder="Search styles" aria-label="Search styles" autocomplete="off" value="' + esc(f.q) + '"></label><span class="v-muted" id="r20-count"></span></div>'
-      + '<div class="r20-chips" role="group" aria-label="Kind of video">' + chip('group', '', 'All', all.length) + (GROUPS[view.tab] || []).map(g => chip('group', g, g, all.filter(r => r.group === g).length)).join('') + '</div>'
+      + (all.some(r => r.best) ? '<div class="r20-chips r21-picks" role="group" aria-label="Which styles">' + chip('all', '', 'Best picks', all.filter(r => r.best).length) + chip('all', '1', 'Every style', all.length) + '</div>' : '') + '<div class="r20-chips" role="group" aria-label="Kind of video">' + (() => { const pool = all.some(r => r.best) && !f.all ? all.filter(r => r.best) : all; return chip('group', '', 'All', pool.length) + (GROUPS[view.tab] || []).map(g => chip('group', g, g, pool.filter(r => r.group === g).length)).join(''); })() + '</div>'
       + '<div class="r20-chips sub" role="group" aria-label="Topic">' + chip('topic', '', 'Any topic') + topics.map(t => chip('topic', t, t)).join('') + '</div>'
       + '<div class="r20-grid' + (WIDE(view.tab) ? ' wide' : '') + '" id="r20-grid"></div>';
   }
@@ -487,7 +488,7 @@
   async function act(b) {
     const a = b.dataset.j, id = view.jobId;
     const run = async (fn, busyText) => { b.disabled = true; if (busyText) status(busyText); try { return await fn(); } catch (e) { showError(plain(e)); throw e; } finally { if (b.isConnected) b.disabled = false; } };
-    if (a === 'tab') { view.tab = b.dataset.tab; view.rf = { q: '', group: '', topic: '' }; return gallery(); }
+    if (a === 'tab') { view.tab = b.dataset.tab; view.rf = { q: '', group: '', topic: '', all: '' }; return gallery(); }
     if (a === 'films-toggle') { view.films = !view.films; return gallery(); }
     if (a === 'reel-filter') { view.rf[b.dataset.kind] = b.dataset.v; const y = q('#v-content')?.scrollTop; gallery(); return; }
     if (a.startsWith('film-')) { const fid = b.dataset.id, isTalk = String(fid || '').startsWith('talk-'), f = jobs.find(x => x.id === fid);

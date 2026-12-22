@@ -140,6 +140,28 @@ function balance(samples, clip, state, { exposure = true, skin = null } = {}) {
   const after = stats(samples, fnFor(clip, state, adj, undefined), mk);
   return { adjustments: adj, neutral_share: share, used: useNeutral ? 'near-grey pixels' : 'whole frame (no grey areas), at a third of the strength', before: castWords([raw.a, raw.b]), after: castWords([after.a, after.b]), brightness: { before: pct(raw.Y), after: pct(after.Y) } };
 }
+/* 0.21: the finish after the balance. Flat footage (a log or "natural" camera profile, a dull room) is lifted to the
+   contrast and colourfulness finished video usually has, measured on its own frames: contrast until the spread of
+   lightness reaches the target, saturation until the colour does, and never past the point where skin turns orange,
+   highlights clip or shadows crush. Footage that is already there gets nothing. Whole numbers, ordinary Adjustments. */
+const FINISH = { sdL: 25, C: 17, skin: [.3, .44] };
+function skinSat(skin, fn) { if (!skin || skin.length < 90) return null; let s = 0, n = 0; for (let i = 0; i < skin.length; i += 3) { const p = fn([skin[i], skin[i + 1], skin[i + 2]]); s += hsv(p[0], p[1], p[2])[1]; n++; } return s / n; }
+function finish(samples, clip, state, { skin = null } = {}) {
+  const all = new Uint8Array(samples.length / 3).fill(1), base = { ...(clip.adjustments || {}) }, had = { contrast: base.contrast || 0, saturation: base.saturation || 0, exposure: base.exposure || 0 };
+  const at = q => fnFor(clip, state, { ...base, contrast: q.contrast, saturation: q.saturation, exposure: q.exposure }, undefined);
+  const lo = fn => { let k = 0; const n = samples.length / 3; for (let i = 0; i < n; i++) { const p = fn([samples[i * 3], samples[i * 3 + 1], samples[i * 3 + 2]]); if (Math.max(p[0], p[1], p[2]) <= 0.016) k++; } return k / n; };
+  const raw = stats(samples, at(had), all), rawLo = lo(at(had)), rawSkin = skinSat(skin, at(had));
+  // a scene with little colour of its own (a grey room, a night street) is not pushed to a colourful one: at most 2.4 times what it has
+  const wantC = Math.min(FINISH.C, Math.max(raw.C, raw.C * 2.4)), wantSd = Math.min(FINISH.sdL, raw.sdL * 1.6);
+  const cost = q => { const fn = at(q), s = stats(samples, fn, all), sk = skinSat(skin, fn);
+    return Math.pow(Math.max(0, wantSd - s.sdL), 2) + 1.5 * Math.pow(Math.max(0, wantC - s.C), 2) + (sk == null ? 0 : 4000 * Math.pow(Math.max(0, sk - FINISH.skin[1]), 2) + (rawSkin < FINISH.skin[0] ? 600 * Math.pow(Math.max(0, FINISH.skin[0] - sk), 2) : 0))
+      + 4000 * Math.max(0, s.hi - raw.hi - 0.004) + 4000 * Math.max(0, lo(fn) - rawLo - 0.01) + 0.004 * (Math.pow(q.contrast - had.contrast, 2) + Math.pow(q.saturation - had.saturation, 2) / 2)
+      /* more contrast darkens a picture that sits under the middle: the brightness it had is kept, and a dim one comes up to 42 percent */ + Math.pow(Math.max(0, Math.max(Math.min(raw.Y, .5), .42) - s.Y) * 80, 2) + 0.02 * Math.pow(q.exposure - had.exposure, 2); };
+  const r = search({ ...had }, { contrast: [had.contrast, Math.max(had.contrast, 45)], saturation: [had.saturation, Math.max(had.saturation, 90)], exposure: [had.exposure, had.exposure + 25] }, cost), after = stats(samples, at(r.params), all), adj = { ...base, contrast: r.params.contrast, saturation: r.params.saturation, exposure: r.params.exposure };
+  for (const k of ['contrast', 'saturation', 'exposure']) if (!adj[k]) delete adj[k];
+  const afterSkin = skinSat(skin, at(r.params));
+  return { adjustments: adj, added: { contrast: r.params.contrast - had.contrast, saturation: r.params.saturation - had.saturation }, flat: raw.C < FINISH.C * .6 || raw.sdL < FINISH.sdL * .75, contrast: { before: r1(raw.sdL), after: r1(after.sdL) }, colour: { before: r1(raw.C), after: r1(after.C) }, ...(rawSkin != null ? { skin_saturation: { before: pct(rawSkin), after: pct(afterSkin) } } : {}) };
+}
 // Reference numbers: frames of the reference clip as they export (look and adjustments included).
 function referenceStats(samples) { const { mask, share } = neutralsOf(samples); return { ...stats(samples, p => p, share >= 0.01 ? mask : new Uint8Array(samples.length / 3).fill(1)), neutral: share >= 0.01 }; }
 function match(samples, clip, state, ref, look) {
@@ -157,4 +179,4 @@ function match(samples, clip, state, ref, look) {
   const diff = s => ({ brightness: r1(s.L - ref.L), contrast: r1(s.sdL - ref.sdL), colourfulness: r1(s.C - ref.C), green_magenta: r1(s.a - ref.a), blue_yellow: r1(s.b - ref.b) });
   return { adjustments: adj, compared_on: both ? 'grey pixels for balance, whole frame for brightness and colour' : 'whole frames', difference_before: diff(before), difference_after: diff(after) };
 }
-module.exports = { skinOf, measure, report, pick, balance, referenceStats, match, lab, hsv, castWords };
+module.exports = { skinOf, measure, report, pick, balance, finish, FINISH, referenceStats, match, lab, hsv, castWords };

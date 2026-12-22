@@ -47,7 +47,8 @@ function createReEdit({ aiAdapter, execute, catalog, memory = () => '', log = ()
     { name: 'finish', description: 'Ends the pass.', inputSchema: { type: 'object', properties: { summary: { type: 'string', maxLength: 300 } }, required: ['summary'] } }
   ];
 
-  async function run({ projectId, comments, duration }, onStep = () => { }) {
+  /* 0.21: mode { system, task, all, brief }: a first cut or a repair round has its own instructions and every tool */
+  async function run({ projectId, comments, duration, mode = null }, onStep = () => { }) {
     if (active) throw Error('Re-edit is already running.');
     if (typeof projectId !== 'string' || !/^[\w-]{1,80}$/.test(projectId)) throw Error('Invalid project');
     const list = (Array.isArray(comments) ? comments : []).slice(0, 60).map(c => ({ comment_id: String(c.id || '').slice(0, 40), at: Math.round((+c.t || 0) * 100) / 100, ...(c.end != null ? { until: Math.round(+c.end * 100) / 100 } : {}), text: String(c.text || '').slice(0, 1000), has_drawing: !!c.drawing })).filter(c => c.comment_id && c.text);
@@ -56,20 +57,21 @@ function createReEdit({ aiAdapter, execute, catalog, memory = () => '', log = ()
     const a = aiAdapter(); // throws a plain message when no key or model is set
     const controller = new AbortController(); active = { controller, projectId };
     const replies = {}, usage = { input: 0, output: 0 }; let summary = '', calls = 0, edits = 0, stopped = null;
-    const tools = [...toolsFor(list, toolList()), ...LOCAL], names = new Set(tools.map(t => t.name));
+    const tools = [...(mode?.all ? toolList() : toolsFor(list, toolList())), ...LOCAL], names = new Set(tools.map(t => t.name));
     let project = ''; try { const p = await execute('get_project', { project_id: projectId }, { folders: [] }); project = typeof p.text === 'string' ? p.text : JSON.stringify(p.data ?? {}); } catch { }
-    let remembered = ''; try { remembered = memory() || ''; } catch { }
+    let remembered = ''; try { remembered = (mode?.brief ?? memory()) || ''; } catch { }
+    const maxTurns = mode ? 70 : MAX_TURNS, maxCalls = mode ? 200 : MAX_CALLS;
     try {
-      const convo = a.client.start({ system: SYSTEM, tools, /* 0.20 (prompting review): the project and the house brief first, the comments and the task last */ prompt: (project ? `<project id="${projectId}">\n${project.slice(0, 40000)}\n</project>\n\n` : '') + (remembered ? remembered.trim() + '\n\n' : '') + `<open_comments>\n${JSON.stringify(list, null, 1)}\n</open_comments>\n\nProject id: ${projectId}. Length: ${Math.round((+duration || 0) * 100) / 100} s. Apply each open comment to the project, then answer each one in a sentence saying what you changed.`, images: picture ? [picture] : [], signal: controller.signal });
+      const convo = a.client.start({ system: mode?.system || SYSTEM, tools, /* 0.20 (prompting review): the project and the house brief first, the comments and the task last */ prompt: (project ? `<project id="${projectId}">\n${project.slice(0, 40000)}\n</project>\n\n` : '') + (remembered ? remembered.trim() + '\n\n' : '') + `<open_comments>\n${JSON.stringify(list, null, 1)}\n</open_comments>\n\nProject id: ${projectId}. Length: ${Math.round((+duration || 0) * 100) / 100} s. ${mode?.task ? mode.task + ' When you are done, answer each open comment with reply_to_comment in one sentence and call finish.' : 'Apply each open comment to the project, then answer each one in a sentence saying what you changed.'}`, images: picture ? [picture] : [], signal: controller.signal });
       let results = null;
-      for (let turn = 0; turn < MAX_TURNS; turn++) {
+      for (let turn = 0; turn < maxTurns; turn++) {
         if (usage.input + usage.output >= MAX_TOKENS) { stopped = 'budget'; break; }
         const r = await convo.next(results); usage.input += r.usage?.input || 0; usage.output += r.usage?.output || 0;
         if (r.stop === 'refused') throw Error(a.service.company + ' declined this request.');
         if (!r.calls.length) break;
         results = [];
         for (const call of r.calls) {
-          if (++calls > MAX_CALLS) throw Error('The AI made too many changes in one pass. Nothing more was changed; undo the pass if it went wrong.');
+          if (++calls > maxCalls) throw Error('The AI made too many changes in one pass. Nothing more was changed; undo the pass if it went wrong.');
           if (!names.has(call.name)) { results.push({ id: call.id, name: call.name, text: 'That tool is not available here.', isError: true }); continue; }
           if (call.name === 'reply_to_comment') { const id = String(call.args?.comment_id || ''); if (list.some(c => c.comment_id === id)) { replies[id] = { reply: String(call.args.reply || '').slice(0, 400), done: call.args.done !== false }; try { await execute('reply_to_feedback', { project_id: projectId, comment_id: id, reply: replies[id].reply || 'Done.', done: replies[id].done }, { folders: [] }); } catch (e) { log('re-edit reply: ' + (e?.message || e)); } onStep({ reply: id }); } results.push({ id: call.id, name: call.name, text: 'Saved.', isError: false }); continue; }
           if (call.name === 'finish') { summary = String(call.args?.summary || '').slice(0, 300); results.push({ id: call.id, name: call.name, text: 'Done.', isError: false }); continue; }
@@ -88,7 +90,7 @@ function createReEdit({ aiAdapter, execute, catalog, memory = () => '', log = ()
     } finally { active = null; }
   }
   /* the connector tools a set of comments needs, for an engine that brings its own loop (Claude Code) */
-  const needed = comments => [...toolsFor(comments.map(c => ({ text: String(c.text || ''), has_drawing: !!c.drawing })), toolList()).map(t => t.name), 'get_feedback', 'reply_to_feedback'];
+  const needed = (comments, all = false) => all ? [...toolList().map(t => t.name), 'get_feedback', 'reply_to_feedback'] : [...toolsFor(comments.map(c => ({ text: String(c.text || ''), has_drawing: !!c.drawing })), toolList()).map(t => t.name), 'get_feedback', 'reply_to_feedback'];
   return { run, needed, cancel() { if (active) { active.controller.abort(); return true; } return false; }, busy: () => !!active, BLOCKED };
 }
 module.exports = { createReEdit, SYSTEM, toolsFor, MAX_TOKENS };

@@ -100,13 +100,16 @@ module.exports = deps => {
       for (const id of args.clip_ids) {
         const pl = place(state, id), { frames } = await framesOf(bare(state, id), pl, speed, 240, true), skin = G().skinOf(frames);
         const r = G().balance(samplesOf(frames), pl.c, state, { exposure: args.exposure !== false, skin });
+        /* 0.21: finish true also lifts flat footage to a finished contrast and colour, on top of the balance (strength: how much of the balance is kept) */
+        if (args.finish) { const k = Math.max(0, Math.min(1, (args.balance_strength ?? 100) / 100)); for (const key of ['temperature', 'tint']) if (r.adjustments[key]) { r.adjustments[key] = Math.round(r.adjustments[key] * k); if (!r.adjustments[key]) delete r.adjustments[key]; }
+          const f = G().finish(samplesOf(frames), { ...pl.c, adjustments: r.adjustments }, state, { skin }); r.adjustments = f.adjustments; r.finish = f; }
         changes.push({ clip_id: id, adjustments: r.adjustments });
-        out.push({ clip_id: id, adjustments: r.adjustments, measured_on: r.used + (skin.length >= 90 ? '; skin kept in the usual range' : ''), cast_before: r.before, cast_after: r.after, brightness_percent: r.brightness });
+        out.push({ clip_id: id, adjustments: r.adjustments, ...(r.finish ? { flat: r.finish.flat, contrast: r.finish.contrast, colour: r.finish.colour, ...(r.finish.skin_saturation ? { skin_saturation: r.finish.skin_saturation } : {}) } : {}), measured_on: r.used + (skin.length >= 90 ? '; skin kept in the usual range' : ''), cast_before: r.before, cast_after: r.after, brightness_percent: r.brightness });
       }
-      const done = await editor('_picture_adjust', { project_id: args.project_id, label: 'Colour balanced', changes });
+      const done = await editor('_picture_adjust', { project_id: args.project_id, label: args.finish ? 'Colour graded' : 'Colour balanced', changes });
       /* 0.21: for many clips the answer is one short line each (it was 50 KB for 40 clips) */
       const word = c => c ? c.direction + (c.strength && c.strength !== 'none' ? ' ' + c.strength : '') : '?';
-      const short = out.length > 6 ? out.map(o => ({ clip_id: o.clip_id, set: Object.fromEntries(Object.entries(o.adjustments || {}).filter(([, v]) => typeof v === 'number' && Math.abs(v) >= 0.5).map(([k, v]) => [k, Math.round(v)])), cast: word(o.cast_before) + ' > ' + word(o.cast_after) })) : out;
+      const short = out.length > 6 ? out.map(o => ({ clip_id: o.clip_id, ...(o.flat ? { flat: true } : {}), set: Object.fromEntries(Object.entries(o.adjustments || {}).filter(([, v]) => typeof v === 'number' && Math.abs(v) >= 0.5).map(([k, v]) => [k, Math.round(v)])), cast: word(o.cast_before) + ' > ' + word(o.cast_after) })) : out;
       return { ...done, clips: short, note: 'Set as Adjustments (warmth, tint, exposure); the look or LUT stays on top. Check with get_frames or grade_report.' };
     }),
     match_grade: (args, ctx, editor) => one(async () => {

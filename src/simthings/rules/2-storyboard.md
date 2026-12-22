@@ -55,7 +55,8 @@ The first two seconds build with the voice, word by word. The closing line gets 
 - A short "too much" means the last fix overshot: dial it back everywhere.
 - Text never lands on a building or a landmark: shift the plate for negative space.
 - The icon arrives with its word.
-- Real people are never generated: "the President" or "the Finance Minister" is an invented face.
+- Real people are never generated: "the President" or "the Finance Minister" is an invented face. Every cast prompt ends with "an invented face that does not resemble any real or famous person", and never names an actor, a celebrity or a public figure as the look.
+- Variety is checked: one background in three or more scenes, one big cut-out in most scenes, a scene with a single small element, or type under size 48 is sent back. Plan a different set, pose or plate for each beat.
 - Extend the scene to hide a short wide or close shot and come back directly after the cut. This applies to every reel.
 
 ## Images

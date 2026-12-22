@@ -171,7 +171,7 @@
     const a = r.analysis;
     if (!a) return '<section class="c20-ref"><header>' + ic('copy') + '<h3>Reference</h3></header><p class="v-muted">' + (r.reading ? ic('loader') + ' Reading ' + esc(r.name) + ': shots, pacing, faces and text, sound and words…' : r.error ? esc(r.error) : esc(r.name)) + '</p></section>';
     const facts = [[a.pacing.shots + ' shots', 'average ' + a.pacing.average_shot + ' s'], [a.pacing.cuts_per_10s + ' cuts', 'per 10 s'], a.picture ? [Math.round(a.picture.text_share * 100) + '%', 'with text on screen'] : null, a.sound.speech ? [a.sound.speech.words_per_second + ' words', 'a second'] : a.sound.tempo_bpm ? [a.sound.tempo_bpm + ' BPM', 'music'] : null].filter(Boolean);
-    return '<section class="c20-ref"><header>' + ic('copy') + '<h3>Reference</h3><span class="v-muted v-small">' + esc(a.name) + ' · ' + a.duration + ' s</span></header>' + (r.sheet ? '<img src="' + esc(r.sheet) + '" alt="Two frames from every shot of the reference">' : '') + '<div class="c20-facts">' + facts.map(([b, t]) => '<span><b>' + esc(b) + '</b>' + esc(t) + '</span>').join('') + '</div></section>';
+    return '<section class="c20-ref"><header>' + ic('copy') + '<h3>Reference</h3><span class="v-muted v-small">' + esc(a.name) + ' · ' + a.duration + ' s</span></header>' + (r.sheet ? '<img src="' + esc(r.sheet) + '" alt="Two frames from every shot of the reference">' : '') + '<div class="c20-facts">' + facts.map(([b, t]) => '<span><b>' + esc(b) + '</b>' + esc(t) + '</span>').join('') + '</div><div class="c21-refacts"><button type="button" class="v-button quiet" data-c="ref-recipe"' + (r.recipe ? ' disabled' : '') + '>' + ic(r.recipe ? 'check' : 'bookmark-plus') + (r.recipe ? ' Saved as the recipe "' + esc(r.recipe) + '"' : ' Save this look as a recipe') + '</button></div></section>';
   }
   async function readReference(r) {
     r.reading = true; render();
@@ -200,7 +200,9 @@
   function videoCard() {
     const p = chat.plan;
     const files = chat.attachments?.footage || [], has = files.length ? '<p class="v-muted">' + files.length + ' clip' + (files.length > 1 ? 's' : '') + ' added: ' + files.slice(0, 3).map(f => esc(f.name)).join(', ') + '</p>' : '';
-    if (p.path === 'footage') return (has || '<p class="v-muted">Add your clips, then choose how to cut them.</p>') + '<div class="c18-acts">' + (() => { /* 0.21: the main button follows the plan: a talking-head style only when the AI picked one, otherwise the first cut in the editor */ const main = p.style_id === 'sim-things' ? 'sim' : p.style_id === 'podcast-edit' ? 'podcast' : 'edit', b = { edit: ['go-edit', 'film', 'Edit my footage'], podcast: ['go-podcast', 'mic', 'Podcast style edit'], sim: ['go-sim', 'scissors', 'Sim Things'] }; return [main, ...Object.keys(b).filter(k => k !== main)].map(k => '<button class="v-button' + (k === main ? ' primary' : '') + '" data-c="' + b[k][0] + '">' + ic(b[k][1]) + ' ' + b[k][2] + '</button>').join(''); })() + '</div>';
+    /* 0.21: the kind of video (it fixes the pacing, the text look and the captions of the first cut) and the basics that run before the AI */
+    const K = globalThis.kindsV21, kindRow = K ? '<div class="c21-kind"><label><span>Kind of video</span><select class="v-select" data-c21="kind" aria-label="Kind of video">' + K.KINDS.map(k => '<option value="' + k.id + '"' + (k.id === (p.kind || 'reel') ? ' selected' : '') + '>' + esc(k.name) + '</option>').join('') + '</select></label><label class="c21-sw"><span>Basics: pauses, colour, voice</span><input type="checkbox" role="switch" data-c21="basics"' + (chat.basics !== false ? ' checked' : '') + '></label></div>' : '';
+    if (p.path === 'footage') return (has || '<p class="v-muted">Add your clips, then choose how to cut them.</p>') + kindRow + '<div class="c18-acts">' + (() => { /* 0.21: the main button follows the plan: a talking-head style only when the AI picked one, otherwise the first cut in the editor */ const main = p.style_id === 'sim-things' ? 'sim' : p.style_id === 'podcast-edit' ? 'podcast' : 'edit', b = { edit: ['go-edit', 'film', 'Edit my footage'], podcast: ['go-podcast', 'mic', 'Podcast style edit'], sim: ['go-sim', 'scissors', 'Sim Things'] }; return [main, ...Object.keys(b).filter(k => k !== main)].map(k => '<button class="v-button' + (k === main ? ' primary' : '') + '" data-c="' + b[k][0] + '">' + ic(b[k][1]) + ' ' + b[k][2] + '</button>').join(''); })() + '</div>';
     if (p.path === 'style' || p.path === 'animated') { const id = p.style_id || (p.path === 'animated' ? 'paper-collage' : ''), st = id ? styleInfo(id) : null;
       if (!id) return '<p class="v-muted">Your AI picks a style once the look is decided, or choose one yourself.</p><div class="c18-acts"><button class="v-button" data-c="go-browse">' + ic('layout-grid') + ' Browse styles</button></div>';
       return '<div class="c20-style">' + (st?.thumb ? '<img src="' + esc(st.thumb) + '" alt="">' : '') + '<div><b>' + esc(st?.name || id) + '</b><span class="v-muted">' + esc(st?.short || st?.summary || '') + '</span></div></div><p class="v-muted">It opens with your script filled in; you check its storyboard before it renders.</p><div class="c18-acts"><button class="v-button primary" data-c="go-style">' + ic('wand-sparkles') + ' Make it</button><button class="v-button" data-c="go-browse">' + ic('layout-grid') + ' Another style</button></div>'; }
@@ -239,12 +241,12 @@
   async function openProject(id) { await window.nativeShell.workspace.open(id); q('.v-nav [data-route=editor]')?.click();
     /* 0.20 (phase 3): footage from the conversation: the plan becomes the first note in Ask AI, so the AI makes the first cut when the person presses Re-edit */
     if (chat?.firstCut && chat.projectId === id) { chat.firstCut = false; persist(); setTimeout(() => { try { const p = chat.plan, len = window.visorEditor?.get ? window.draftModelV13?.duration?.(window.visorEditor.get()) : null;
-      window.feedbackV17?.addNote(['Make the first cut of this film from the clips, following the plan.', p.idea ? 'Idea: ' + p.idea : '', p.length_seconds ? 'Length: about ' + p.length_seconds + ' s.' : '', p.shape ? 'Shape: ' + p.shape + '.' : '', p.script ? 'What it should say (keep the best take of each line, cut the rest): ' + p.script : '', p.style_id ? 'Style: ' + p.style_id + '.' : ''].filter(Boolean).join(' ').slice(0, 1000), 0, len || null);
+      window.feedbackV17?.addNote(['Make the first cut of this film from the clips, following the plan.', globalThis.kindsV21?.byId(p.kind) ? 'Kind of video: ' + globalThis.kindsV21.byId(p.kind).name + '.' : '', p.idea ? 'Idea: ' + p.idea : '', p.length_seconds ? 'Length: about ' + p.length_seconds + ' s.' : '', p.shape ? 'Shape: ' + p.shape + '.' : '', p.script ? 'What it should say (keep the best take of each line, cut the rest): ' + p.script : '', p.style_id ? 'Style: ' + p.style_id + '.' : ''].filter(Boolean).join(' ').slice(0, 1000), 0, len || null);
       window.feedbackV17?.open(); } catch { } }, 900); } }
   async function goEdit() {
     let got = chat.attachments?.footage?.length ? chat.attachments.footage : null; if (!got) try { got = await native.pick(['video', 'image', 'audio']); } catch (e) { err = plain(e); return render(); }
     const list = (got || []).filter(a => ['video', 'image', 'audio'].includes(a.kind)); if (!list.length) return;
-    try { const d = C().commands.create_draft({ name: projectName(), assets: list, canvas: chat.plan.shape || '9:16', style: 'Chat with AI' }); chat.plan.done = true; chat.projectId = d.project_id; chat.firstCut = true; persist(); await openProject(d.project_id); }
+    try { const d = C().commands.create_draft({ name: projectName(), assets: list, canvas: chat.plan.shape || '9:16', style: 'Chat with AI' }); chat.plan.done = true; chat.projectId = d.project_id; chat.firstCut = true; try { localStorage.setItem('vc-made-' + d.project_id, JSON.stringify({ kind: chat.plan.kind || 'reel', basics: chat.basics !== false })); } catch { } persist(); await openProject(d.project_id); }
     catch (e) { err = plain(e); render(); }
   }
   async function generate() {
@@ -293,6 +295,8 @@
     if (a === 'del') { const c = chats.find(x => x.id === b.dataset.id); if (!c || !confirm('Delete the chat “' + (c.plan?.title || firstWords(c) || 'New chat') + '”? This cannot be undone.')) return; chats = chats.filter(x => x.id !== c.id); saveAll(chats); if (chat.id === c.id) chat = chats[0] || fresh(); return render(); }
     if (a === 'settings') return window.openSettingsV17?.('ai');
     if (a === 'lock' || a === 'unlock') { chat.locked[b.dataset.stage] = a === 'lock'; persist(); return render(); }
+    if (a === 'ref-recipe') { const r = chat.attachments?.reference; if (!r?.analysis || r.recipe) return; /* 0.21: the reference's measured pacing and opening, kept for later films */
+      try { const rec = globalThis.kindsV21.recipeFromReference(r.analysis, chat.plan?.kind || '', ''); await native.wish('workflow', 'put', rec); r.recipe = rec.name; persist(); status('Saved. Ask for "the ' + rec.name + ' recipe" in any later video.'); } catch (e) { status('The recipe could not be saved: ' + plain(e)); } return render(); }
     if (a === 'save') { chat.saved = true; persist(); status('Plan saved. It stays under Home.'); return render(); }
     if (a === 'delshot') { chat.plan.shots.splice(+b.dataset.i, 1); chat.shotsMedia?.splice(+b.dataset.i, 1); persist(); return render(); }
     if (a === 'go-podcast') return toStyles(() => globalThis.podcastV17?.start({ script: chat.plan.script, shape: chat.plan.shape === '16:9' ? '16:9' : '9:16', language: chat.plan.language, name: projectName() }));
@@ -312,15 +316,15 @@
     else if (t.dataset.f && t.type !== 'radio') { chat.plan[t.dataset.f] = t.type === 'number' ? Math.min(600, Math.max(5, +t.value || 60)) : t.value; }
     clearTimeout(document.__c18t); document.__c18t = setTimeout(persist, 400);
   });
-  document.addEventListener('change', e => {
+  document.addEventListener('change', e => { const k = e.target?.dataset?.c21; if (k && chat) { if (k === 'kind') chat.plan.kind = e.target.value; else if (k === 'basics') chat.basics = e.target.checked; persist(); return; }
     const t = e.target; if (!t.closest?.('.c18-plan') || !chat || t.type !== 'radio') return;
     if (t.name === 'c18-path') chat.plan.path = t.value; else if (t.name === 'c18-shotkind') { chat.shotKind = t.value; chat.shotsMedia = []; } else if (t.dataset.f) chat.plan[t.dataset.f] = t.value;
     persist(); render();
   });
 
   /* 0.20 (phase 3): Home's prompt box starts a conversation here, with the clips or the reference the person added */
-  async function startWith({ text = '', footage = [], reference = null } = {}) {
-    await page(); chat = fresh(); chat.attachments = { footage: (footage || []).slice(0, 60), reference: reference ? { id: reference.id, name: reference.name, duration: reference.duration, url: reference.url || '' } : null }; if (chat.attachments.footage.length) chat.plan.path = 'footage'; err = ''; render();
+  async function startWith({ text = '', footage = [], reference = null, kind = '', basics = true } = {}) {
+    await page(); chat = fresh(); if (globalThis.kindsV21?.byId(kind)) chat.plan.kind = kind; chat.basics = basics !== false; chat.attachments = { footage: (footage || []).slice(0, 60), reference: reference ? { id: reference.id, name: reference.name, duration: reference.duration, url: reference.url || '' } : null }; if (chat.attachments.footage.length) chat.plan.path = 'footage'; err = ''; render();
     if (chat.attachments.reference) await readReference(chat.attachments.reference); /* the AI plans from the measured facts */
     if (!ai) return; const t = String(text || '').trim() || (footage?.length ? 'Help me make a video from these clips.' : reference ? 'I want a video like this reference.' : ''); if (t) await send(t);
   }

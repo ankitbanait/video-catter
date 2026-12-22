@@ -140,6 +140,15 @@
     // 0.19.1: real people are never generated. A cast picture labelled with a person's own name (two capitalised words that
     // are not roles) is sent back: the film may name them in type, but the picture is an unnamed, invented figure.
     for (const m of images) if (named(m)) say('', 'The picture "' + m.name + '" is named after a person. Real people are never generated: rename it to a role (for example "First motel owner") and describe an unnamed, invented figure in its prompt. Their name may still appear as text.', 'look');
+    /* 0.21: what a viewer notices first in a finished film, said on the storyboard so it is fixed before anything renders:
+       one background or one big cut-out carried through many scenes, a scene with almost nothing in it, type too small for a phone */
+    { const drawn = blocks.filter(b => b.route !== 'host'), by = new Map(), cast = new Map(), big = e => e.kind === 'image' && (+e.w || 0) >= 450;
+      for (const b of drawn) { if (b.picture) by.set(b.picture, [...(by.get(b.picture) || []), b]); for (const im of new Set(b.els.filter(big).map(e => e.image))) cast.set(im, (cast.get(im) || 0) + 1); }
+      for (const [id, bs] of by) if (bs.length > 2 && bs.length >= drawn.length * .15) say(bs[2].id, 'The background "' + id + '" is used in ' + bs.length + ' scenes, so the film looks repeated. Give the later scenes their own set, a different angle of it, or a plain plate.', 'look');
+      for (const [id, n] of cast) if (n > 4 && n > drawn.length * .35) say('', 'The picture "' + id + '" fills the frame in ' + n + ' scenes. Vary it: another pose, a smaller size, or a prop or a number in its place.', 'look');
+      for (const b of drawn) { const vis = b.els.filter(e => e.kind === 'image' || e.kind === 'text');
+        if (b.t1 - b.t0 > 2 && vis.length < (b.picture ? 1 : 2)) say(b.id, 'This scene (' + b.t0.toFixed(1) + ' to ' + b.t1.toFixed(1) + ' s) has almost nothing in it and will look empty. Add the picture and the words that carry its line.', 'look');
+        for (const e of b.els) if (e.kind === 'text' && +e.size > 0 && +e.size < 44 && String(e.text || '').trim().length > 3) say(b.id, 'The text "' + String(e.text).slice(0, 30) + '" is too small for a phone (size ' + e.size + '). Use at least 48, or fewer words.', 'look'); } }
     return { plan: { title: str(P.title, 80), images, blocks }, notes };
   }
 
@@ -219,6 +228,6 @@
   const ROLE = /^(Mr|Mrs|Ms|Dr|The|A|An|Old|Young|New|Big|Little|Grown|Indian|American|Gujarati|Patel|Motel|Hotel|Shop|Owner|Uncle|Aunt|Aunty|Mother|Father|Mom|Dad|Son|Daughter|Child|Kid|Boy|Girl|Man|Woman|Family|Guest|Host|Worker|Clerk|Manager|Founder|Investor|Customer|Friend|Neighbour|Neighbor|Farmer|Driver|Teacher|Student|Doctor|President|Minister|Officer|Person|People|Crowd|Team|Boss|Banker|Chef|Cook|Tourist|Traveller|Traveler)$/;
   function named(m) { if (!m || m.kind !== 'cast' || !m.prompt) return false; const w = String(m.name || '').trim().split(/\s+/); return w.length >= 2 && w.length <= 3 && w.every(x => /^[A-Z][a-z]{2,}$/.test(x)) && !w.some(x => ROLE.test(x)); }
   /* notes an assistant must not leave behind: the app sends it back once for these */
-  const serious = notes => (notes || []).some(n => /named after a person|is never on screen|is off screen for/.test(n?.text || ''));
+  const serious = notes => (notes || []).some(n => /named after a person|is never on screen|is off screen for|so the film looks repeated|will look empty/.test(n?.text || ''));
   return { named, serious, FPS, W, H, PAST, ROUTES, BGS, TYPE, ANIMS, CAMS, check, compile, rules, pictures, stillAt, zones, frame, driftCam, camera, runs };
 });

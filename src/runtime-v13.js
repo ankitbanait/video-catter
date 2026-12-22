@@ -4,6 +4,7 @@
 // project without opening the editor, through nativeShell.workspace and the pure model in engines/draft-v13.js.
 // The hidden window that draws export frames loads the same scripts but has no app services: nothing here applies to it.
 if(new URLSearchParams(location.search).has('render'))return;
+let pauseScanV21=null; // 0.21: the pause scan that is current; an older one stops when this changes
 const N=()=>window.draftModelV155,$=s=>document.querySelector(s),E=()=>window.visorEditor,S=()=>window.nativeShell,W=()=>S().workspace,D=window.draftModelV13;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const plain=e=>String(e?.message||e).replace(/^Error invoking remote method '[^']+': (?:Error: )?/,'').replace(/^Error: /,'');
@@ -148,7 +149,13 @@ const commands={
  async remove_pauses(a){
   const p=project(a.project_id),s=stateOf(p),assets=(s.assets||[]).filter(x=>x.hasAudio&&s.clips.some(c=>c.asset===x.id));
   if(!assets.length)D.fail('Nothing on the timeline has sound, so there are no pauses to find.');
-  const silences=[];for(const x of assets)for(const r of await native.silences(x.id))silences.push({...r,asset:x.id});
+  /* 0.21: one scan at a time, and a newer request takes over: a scan of a project with hundreds of clips that nobody waits for any more
+     no longer blocks every later one. Each file is measured once (main keeps the result). */
+  const mine=pauseScanV21={};const silences=[];
+  for(const x of assets){if(pauseScanV21!==mine)D.fail('A newer pause scan replaced this one.');
+   let got=null;for(let i=0;i<40&&!got;i++){try{got=await native.silences(x.id);}catch(e){if(!/finding pauses/.test(String(e?.message||e))||pauseScanV21!==mine)throw e;await new Promise(r=>setTimeout(r,500));}}
+   if(!got)D.fail('Video Catter is still busy finding pauses in another project. Try again in a moment.');
+   for(const r of got)silences.push({...r,asset:x.id});}
   const ranges=D.pauses(s,silences,{min:a.min_pause,keep:a.keep});
   if(!ranges.length)return{project_id:p.id,pauses_removed:0,note:'No pauses that long were found.',duration:Math.round(D.duration(s)*100)/100};
   return{...edit(a.project_id,'Pauses removed',x=>D.removeRanges(x,ranges)),pauses_removed:ranges.length};

@@ -63,14 +63,16 @@
   const list = () => (E().get().feedback || []).slice().sort((a, b) => a.t - b.t);
   const save = fb => E().patch({ feedback: fb });
   function open() {
-    if (box) return; E().pause();
+    if (box) return; E().pause(); shapeNote = ''; boxProject = (W()?.list?.() || []).find(x => x.active)?.id || null;
+    /* 0.21: if another project becomes the open one while this panel is up, show that project's comments (never a stale list) */
+    clearInterval(boxWatch); boxWatch = setInterval(() => { if (!box) return clearInterval(boxWatch); const now = (W()?.list?.() || []).find(x => x.active)?.id || null; if (now && boxProject && now !== boxProject && !running) { busy = false; close(); open(); } }, 1200);
     box = document.createElement('div'); box.id = 'v17-fb'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Feedback');
     box.innerHTML = '<header class="v17-fb-head"><h2>' + ic('message-square-text') + ' Ask AI</h2><span class="v-muted" id="v17-fb-name"></span><span class="v-grow"></span><button type="button" class="v-button quiet" data-fb="memory">' + ic('brain') + ' Editing memory</button><button type="button" class="v-button quiet" data-fb="close" aria-label="Close feedback">' + ic('x') + ' Close</button></header>'
       + '<div class="v17-fb-body"><section class="v17-fb-stage"><div class="v17-fb-player" id="v17-fb-player"></div><div class="v17-fb-strip" id="v17-fb-strip" aria-label="Comments on the timeline"><div class="v17-fb-track"></div><i class="v17-fb-head-line"></i></div></section>'
       + '<aside class="v17-fb-side"><div class="v17-fb-new"><div class="v-row"><span class="v17-fb-time" id="v17-fb-time">0:00.0</span><button type="button" class="v-button quiet" data-fb="range" aria-pressed="false" title="Mark where the comment ends">' + ic('arrow-right-to-line') + ' To here</button><button type="button" class="v-button quiet" data-fb="draw" aria-pressed="false">' + ic('pen-line') + ' Draw</button></div>'
       + '<div class="v17-fb-tools" hidden><button type="button" class="v-button quiet" data-tool="box">Box</button><button type="button" class="v-button quiet" data-tool="arrow">Arrow</button><button type="button" class="v-button quiet" data-tool="pen">Pen</button><button type="button" class="v-button quiet" data-fb="clear">Clear</button></div>'
       + '<textarea class="v-input" id="v17-fb-text" rows="3" maxlength="1000" placeholder="Pause where it should change, then say what to do"></textarea><div class="v-row"><button type="button" class="v-button" data-fb="add">' + ic('plus') + ' Add comment</button><button type="button" class="v-button quiet" data-fb="cancel-edit" hidden>Cancel</button></div></div>'
-      + '<ol class="v17-fb-list" id="v17-fb-list"></ol><div class="v17-fb-foot"><div id="v17-fb-send"></div><p class="v-small v-muted" id="v17-fb-status" role="status"></p><div id="v21-fb-way"></div><div class="v21-fb-go"><button type="button" class="v-button primary" data-fb="reedit">' + ic('wand-sparkles') + ' Re-edit</button><button type="button" class="v-button quiet" data-fb="stop" hidden>Stop</button></div></div></aside></div>';
+      + '<ol class="v17-fb-list" id="v17-fb-list"></ol><div class="v17-fb-foot"><div id="v21-fb-check"></div><div id="v17-fb-send"></div><p class="v-small v-muted" id="v17-fb-status" role="status"></p><div id="v21-fb-way"></div><div class="v21-fb-go"><button type="button" class="v-button primary" data-fb="reedit">' + ic('wand-sparkles') + ' Re-edit</button><button type="button" class="v-button quiet" data-fb="stop" hidden>Stop</button></div></div></aside></div>';
     // the editor's own player stays where it is; the editor switches to a review layout around it
     const ed = q('#vv-editor'); ed.append(box); ed.classList.add('v17-review');
     const canvas = q('#ed-canvas');
@@ -112,6 +114,14 @@
     q('#v17-fb-list').innerHTML = fb.length ? fb.map(card).join('') : '<li class="v17-fb-empty">No comments yet. Play the video, pause where something should change and write it here.</li>';
     if (typed && q('[data-again] textarea')) q('[data-again] textarea').value = typed;
     for (const id of picked) if (!fb.some(c => c.id === id && c.status === 'open')) picked.delete(id);
+    /* 0.21: what the final check did after the last AI pass, and what it left for a person to look at */
+    { const k = q('#v21-fb-check'), c = lastCheck && lastCheck.project === (W()?.list?.() || []).find(x => x.active)?.id ? lastCheck : null;
+      if (k) k.innerHTML = !c ? '' : '<details class="v21-check' + (c.left.length ? ' has-left' : '') + '"' + (c.left.length || c.hooks?.options?.length ? ' open' : '') + '><summary>' + ic(c.left.length ? 'list-checks' : 'badge-check') + '<b>Final check</b><span>' + esc(c.summary) + '</span></summary>'
+        + ([...c.prepared, ...c.fixed].length ? '<ul class="v21-check-done">' + [...c.prepared, ...c.fixed].map(t => '<li>' + ic('check') + esc(t) + '</li>').join('') + '</ul>' : '')
+        + (c.left.length ? '<ul class="v21-check-left">' + c.left.map(p => '<li>' + (p.at != null ? '<button type="button" class="v-link" data-fb="seek" data-t="' + (+p.at || 0) + '">' + clock(+p.at || 0) + '</button> ' : '') + esc(p.problem) + '</li>').join('') + '</ul>' : '')
+        + (c.hooks?.options?.length ? '<div class="v21-hooks"><span class="v-small v-muted">Opening line</span>' + [c.hooks.now, ...c.hooks.options].filter((t, i, l) => t && l.indexOf(t) === i).map(t => '<button type="button" class="j-chip v21-hook' + (t === c.hooks.now ? ' on' : '') + '" data-fb="hook" data-text="' + esc(t) + '" aria-pressed="' + (t === c.hooks.now) + '">' + esc(t) + '</button>').join('') + '</div>' : '') + '</details>';
+      /* 0.21: the same film in other shapes, as copies */
+      if (k && (W()?.list?.() || []).some(x => x.active)) k.innerHTML += '<div class="v21-shapes"><span class="v-small v-muted">Also make</span>' + ['9:16', '1:1', '4:5', '16:9'].map(sh => '<button type="button" class="j-chip" data-fb="shape" data-shape="' + sh + '"' + (shaping ? ' disabled' : '') + '>' + sh + '</button>').join('') + (shapeNote ? '<span class="v-small v-muted" role="status">' + esc(shapeNote) + '</span>' : '') + '</div>'; }
     const open = fb.filter(c => c.status === 'open').length, n = picked.size || open, b = box.querySelector('[data-fb=reedit]'), w = ways(), cur = way();
     b.disabled = !open || busy; b.innerHTML = ic('wand-sparkles') + (busy ? ' Re-editing' : ' Re-edit' + (open ? ' ' + n + (picked.size ? ' selected' : ' comment' + (n > 1 ? 's' : '')) : ''));
     box.querySelector('[data-fb=stop]').hidden = !(busy && running && running.way !== 'wait');
@@ -158,6 +168,9 @@
     if (a === 'send-x') { sendBox(''); return; }
     if (a === 'fix') return fix(b.dataset.app);
     if (a === 'choose') { choosing = true; return chooser(); }
+    if (a === 'hook' && lastCheck?.hooks) { const t = b.dataset.text; try { await native.hookSwapV21(lastCheck.project, lastCheck.hooks.id, t); lastCheck.hooks.now = t; } catch (e) { status(String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')); } return paint(); }
+    if (a === 'shape') { const id = (W()?.list?.() || []).find(x => x.active)?.id; if (!id || shaping) return; shaping = true; shapeNote = 'Making the ' + b.dataset.shape + ' copy…'; paint();
+      try { const r = await native.versionsV21(id, [b.dataset.shape]); shapeNote = r.made?.length ? '"' + r.made[0].name + '" is in your projects.' + (r.made[0].whole_picture ? ' The whole picture is kept, with bars at the sides.' : '') : 'This film already has that shape.'; } catch (e) { shapeNote = String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); } shaping = false; return paint(); }
     if (a === 'stop') { if (running) running.stopped = true; status('Stopping…'); await native.reEditCancel(); return; }
     if (a === 'key') return window.openSettingsV17?.('ai');
     if (a === 'signin') { await native.localAi('signIn'); sendBox('<div class="v17-fb-steps">The sign-in command is copied and Terminal is open.<ol><li>Paste it, press Enter and finish in the browser.</li><li>Come back and press Re-edit.</li></ol></div>'); status(''); return; }
@@ -196,6 +209,8 @@
 
   async function reedit(only) {
     const p = (W()?.list?.() || []).find(x => x.active); if (!p) return status('Open the project first.');
+    /* 0.21: the panel was opened on another project (the project changed underneath it): show this project's comments instead of acting on stale ones */
+    if (boxProject && boxProject !== p.id && !running) { busy = false; close(); open(); return status('This is now ' + (p.name || 'another project') + '. Press Re-edit again.'); }
     if (busy) return;
     const want = only || (picked.size ? [...picked] : null), open = list().filter(c => c.status === 'open' && (!want || want.includes(c.id))); if (!open.length) return;
     if (!way()) await checkAi(); // a sign-in or key finished a moment ago
@@ -205,7 +220,7 @@
       // no direct way: the assistant app route opens the app with the request copied, and the answers arrive here
       const last = localStorage.getItem('vv-fb-app'), apps = ai.apps || []; running = { ids, way: 'app' };
       if (!choosing && last && apps.some(x => x.id === last) && linkOf(last) === 'connected') return send(last);
-      choosing = false; chooser(); return;
+      choosing = false; chooser(); status('Choose how to send these comments.'); return;
     }
     E().pause(); sendBox(''); again = null; picked.clear();
     running = { ids, way: w.id, now: ids[0], answered: 0 }; W().saveSnapshot(p.id, 'Before Re-edit ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), E().get());
@@ -217,16 +232,21 @@
     }
     const mine = running;
     try {
-      const r = await native.reEdit({ engine: w.id, projectId: p.id, comments: open.map(({ id, t, end, text, drawing }) => ({ id, t, end, text, drawing: !!drawing })), duration: total() });
+      /* 0.21: a first cut the chat asked for brings its kind of video and whether the basics run (chat-v18 goEdit); the kind stays with the project for later passes */
+      let first = null, made = null; try { made = JSON.parse(localStorage.getItem('vc-made-' + p.id) || 'null'); } catch { }
+      if (made && !made.cut && open.some(c => /^Make the first cut/.test(c.text || ''))) first = { kind: made.kind, basics: made.basics !== false };
+      const r = await native.reEdit({ engine: w.id, projectId: p.id, comments: open.map(({ id, t, end, text, drawing }) => ({ id, t, end, text, drawing: !!drawing })), duration: total(), kind: made?.kind || '', ...(first ? { first } : {}) });
+      if (first) try { localStorage.setItem('vc-made-' + p.id, JSON.stringify({ ...made, cut: true })); } catch { }
+      lastCheck = r.checked ? { project: p.id, ...r.checked, prepared: r.prepared || [] } : null;
       const left = fbOf(p.id).filter(c => ids.includes(c.id) && c.status === 'open').length;
-      status(mine.answered ? mine.answered + ' of ' + ids.length + ' answered.' + (left ? ' The rest stay open.' : ' Keep or undo each change.') : (r.summary || 'Nothing was changed.'));
+      status((mine.answered ? mine.answered + ' of ' + ids.length + ' answered.' + (left ? ' The rest stay open.' : ' Keep or undo each change.') : (r.summary || 'Nothing was changed.')) + (r.checked ? ' Final check: ' + r.checked.summary + '.' : ''));
     } catch (e) { if (/not signed in/.test(plain(e))) { ai.local = { ...ai.local, signedIn: false }; chooser(); } status(mine.stopped ? 'Stopped. Finished changes are kept.' : plain(e)); }
     finally { if (running === mine) { busy = false; running = null; endPass(); } if (box) paint(); }
   }
 
   // ---------------------------------------------------------------- 0.21: what each comment changed
   const R = window.reviewModelV21, clone = v => JSON.parse(JSON.stringify(v));
-  let running = null, again = null, pass = null; const picked = new Set(), pairs = new Map();
+  let running = null, again = null, pass = null, lastCheck = null, shaping = false, shapeNote = '', boxProject = null, boxWatch = null; const picked = new Set(), pairs = new Map();
   const C0 = () => window.cmdV17, stateOf = id => C0().stateOf(C0().project(id)), fbOf = id => stateOf(id).feedback || [];
   const pairKey = c => c.id + ':' + (c.change?.n || c.change?.with || ''), keep = ({ change, ...c }) => ({ ...c, status: 'done', kept: true });
   /* While an assistant works through comments, pass holds the project as it was after the last answer. The difference
@@ -313,7 +333,9 @@
   // the memory keeps every comment until it has become a lesson or is set aside
   function remember(c, removed) { try { const p = (W()?.list?.() || []).find(x => x.active); if (c && p) native.editingMemory?.('feedback', { project_id: p.id, project: p.name, comment_id: c.id, text: c.text, at: c.t, removed: !!removed }); } catch { } }
   const STEP = [[/^(get_frame|get_source|check_|grade|mix_)/, 'Looking at the result'], [/^(get|list|find|search)_/, 'Reading the project'], [/caption/, 'Changing captions'], [/audio|music|sound|voice|mix/, 'Changing sound'], [/title|text|element|icon/, 'Changing text'], [/clip|range|timeline|split|pause|cut|reorder/, 'Changing clips'], [/transition|effect|mask|keyframe|overlay/, 'Changing effects']];
-  native?.onReEditStep?.(s => { if (box && s.tool && s.tool !== 'reply_to_feedback') status((STEP.find(([re]) => re.test(s.tool)) || [0, 'Working'])[1], true); });
+  /* 0.21: the stages around the AI: basics first, the final check and a repair round after */
+  const STAGE = { basics: 'Basics: pauses, colour, voice', edit: 'Editing', check: 'Final check', repair: 'Fixing what the check found', sound: 'Sound effects', watch: 'Looking at the cut' };
+  native?.onReEditStep?.(s => { if (box && s.stage && STAGE[s.stage]) return status(STAGE[s.stage], true); if (box && s.tool && s.tool !== 'reply_to_feedback') status((STEP.find(([re]) => re.test(s.tool)) || [0, 'Working'])[1], true); });
 
   // ---------------------------------------------------------------- the assistant app's tools
   const C = window.cmdV17;

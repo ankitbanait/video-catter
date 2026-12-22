@@ -66,7 +66,7 @@ function createLocalClaude({ findCli, workDir, log = () => {}, extra = () => '' 
   /* 0.21: Re-edit. Claude Code gets no tools of its own, only this app's connector, and of that only the tools the
      comments need; everything else is refused (dontAsk). The connector's key is not passed: the bridge reads it. */
   let editing = null;
-  async function reEdit({ projectId, tools, all, entry, system: rules, memory = '' }, onStep = () => {}) {
+  async function reEdit({ projectId, tools, all, entry, system: rules, memory = '', task = '', minutes = 20 }, onStep = () => {}) {
     if (editing) throw Error('Re-edit is already running.');
     if (typeof projectId !== 'string' || !/^[\w-]{1,80}$/.test(projectId)) throw Error('Invalid project');
     const cli = await findCli(); if (!cli) throw Error('Claude Code was not found on this Mac.');
@@ -74,16 +74,16 @@ function createLocalClaude({ findCli, workDir, log = () => {}, extra = () => '' 
     const full = n => 'mcp__video-catter__' + n, use = new Set(tools);
     const args = ['-p', '--output-format', 'stream-json', '--verbose', '--mcp-config', JSON.stringify({ mcpServers: { 'video-catter': entry } }), '--strict-mcp-config', '--restricted', '--tools', '', '--permission-mode', 'dontAsk',
       '--allowedTools', [...use].map(full).join(','), '--disallowedTools', all.filter(n => !use.has(n)).map(full).join(','), '--no-session-persistence', '--disable-slash-commands', '--system-prompt', rules.replace(/reply_to_comment/g, 'reply_to_feedback').replace(/call finish with a one-line summary/, 'end with a one-line summary').replace('The project as it is now is in the first message: do not read it again before your first change. Read', 'Start with get_feedback, then get_project. Read')];
-    const input = `Project id: ${projectId}. Read the open comments with get_feedback and apply them.` + (memory ? `\n\nHow to work in Video Catter and this person's memory, to follow while making these changes:\n${memory}` : '');
+    const input = (task ? `Project id: ${projectId}. ${task}` : `Project id: ${projectId}. Read the open comments with get_feedback and apply them.`) + (memory ? `\n\nHow to work in Video Catter and this person's memory, to follow while making these changes:\n${memory}` : '');
     let edits = 0, summary = '', error = null, loaded = true;
     const out = await new Promise((resolve, reject) => {
       const c = spawn(cli, args, { cwd: workDir, env: cleanEnv(), stdio: ['pipe', 'pipe', 'pipe'] }); editing = c;
-      let buf = '', se = ''; const timer = setTimeout(() => c.kill(), 20 * 60000);
+      let buf = '', se = ''; const timer = setTimeout(() => c.kill(), minutes * 60000);
       const line = text => {
         let m; try { m = JSON.parse(text); } catch { return; }
         if (m.type === 'system' && m.subtype === 'init') loaded = (m.mcp_servers || []).some(s => s.name === 'video-catter' && s.status !== 'failed');
         if (m.type === 'assistant') for (const b of m.message?.content || []) if (b.type === 'tool_use') { const name = String(b.name || '').replace(/^mcp__video-catter__/, ''); if (name !== 'reply_to_feedback' && !/^(get|list|find|check|search)_/.test(name)) edits++; onStep({ tool: name }); }
-        if (m.type === 'result') { summary = String(m.result || '').trim().slice(0, 300); if (m.is_error) error = m; }
+        if (m.type === 'result') { summary = String(m.result || '').trim().slice(0, 2000); /* 0.21: the caller shortens it after reading the hook options at its end */ if (m.is_error) error = m; }
       };
       c.stdout.on('data', d => { buf += d; if (buf.length > 4e7) return c.kill(); const parts = buf.split('\n'); buf = parts.pop(); parts.forEach(line); }); c.stderr.on('data', d => { se = (se + d).slice(-4000); });
       c.on('error', e => { clearTimeout(timer); editing = null; reject(e); });
