@@ -6,7 +6,9 @@
   'use strict';
   /* a shot picture that is not there yet leaves no broken image (the page policy allows no inline handlers) */
   document.addEventListener('error', e => { if (e.target?.matches?.('img[data-gone]')) e.target.remove(); }, true);
-  const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
+  /* 0.21: these pages are drawn again by progress events and timers. When the person has moved to another page (Settings, Home), the drawing goes to a spare element instead of replacing that page. */
+  const offPageV21 = document.createElement('div');
+  const q = s => s === '#v-content' && window.nativeShell?.currentRoute && window.nativeShell.currentRoute() !== 'styles' ? offPageV21 : document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ic = n => '<i data-lucide="' + n + '" aria-hidden="true"></i>';
   const icons = () => window.nativeShell?.icons?.();
@@ -145,7 +147,13 @@
     if (pre && typeof pre === 'object') { if (pre.topic) d.topic = String(pre.topic).slice(0, 200); if (pre.script) d.script = String(pre.script).slice(0, 6000); if (st.shapes?.includes(pre.shape)) d.shape = pre.shape; if (+pre.length >= 10) d.length = Math.min(180, Math.round(+pre.length)); if (pre.ai) d.ai = pre.ai; }
     // 0.19.1: Styles need a writer: your AI, or your assistant through the connector when no AI is connected
     let helper = false; try { helper = (await call('writers')).length > 0 || !!(await window.native.connectorState())?.enabled; } catch { }
-    const writer = d.ai === 'assistant' && pre?.ai && helper ? 'assistant' : aiName ? 'api' : helper ? 'assistant' : null;
+    let writer = d.ai === 'assistant' && pre?.ai && helper ? 'assistant' : aiName ? 'api' : helper ? 'assistant' : null;
+    /* 0.21: the film's AI model and picture model are chosen here, as on Home. The model menu is the same one. */
+    const B = globalThis.chatV18; /* the lists load after the form is drawn, so the form opens at once */
+    const brainWriter = () => { const b = B?.brain?.(); return !b ? writer : b.kind === 'key' ? 'api' : helper ? 'assistant' : writer; }, brainLabel = () => { const b = B?.brain?.(); return b ? b.group + ' · ' + String(b.label).split('/').pop() : 'Connect an AI'; };
+    if (!(d.ai === 'assistant' && pre?.ai)) writer = brainWriter();
+    let gen = null;
+    const picVia = m => { const v = (m.via || []).find(x => gen.services?.some(sv => sv.id === x && sv.connected)) || (m.via || [])[0]; return m.name + (v ? ' · ' + (gen.services?.find(sv => sv.id === v)?.name || v) : ''); };
     const customLen = !st.lengths.includes(+d.length);
     const voices = cat?.voices || []; elVoices = null;
     const seg = (name, items, val, off) => '<div class="j-seg p19-seg" role="radiogroup">' + items.map(([v, l, pre2]) => '<label><input type="radio" name="' + name + '" value="' + esc(v) + '"' + (String(v) === String(val) ? ' checked' : '') + (off && off === v ? ' disabled' : '') + '><span>' + (pre2 || '') + esc(l) + '</span></label>').join('') + '</div>';
@@ -173,8 +181,9 @@
       + '<button type="button" class="v-button" id="j-elconnect" data-j="el-connect" hidden>' + ic('plug') + ' Connect ElevenLabs</button></div>'
       + '<div class="j-sub p19-filerow" data-for="file" hidden><button type="button" class="v-button" data-j="pick-voice">' + ic('file-audio') + ' Choose recording</button><span id="j-voicefile"></span></div></div>'
       + '<div class="p19-pics"><div class="p19-pics-head"><span>Music <em>optional</em></span><span class="p19-filerow"><span id="j-musicfile"></span><button type="button" class="v-button quiet" data-j="pick-music">' + ic('music') + ' Add music</button></span></div></div>'
-      + (st.scene ? '' : '<div class="p19-pics"><div class="p19-pics-head"><span>Your pictures <em>optional</em></span><button type="button" class="v-button quiet" data-j="pick-pics">' + ic('image-plus') + ' Add pictures</button><button type="button" class="v-button quiet" data-j="gen-pic">' + ic('sparkles') + ' Generate</button></div><div class="p19-chips" id="j-pics"></div></div>') + '</section>'
+      + (st.scene ? '' : '<div class="p19-pics"><div class="p19-pics-head"><span>Your pictures <em>optional</em></span><button type="button" class="v-button quiet" data-j="pick-pics">' + ic('image-plus') + ' Add pictures</button><button type="button" class="v-button quiet" data-j="gen-pic">' + ic('sparkles') + ' Generate</button></div><div class="p19-chips" id="j-pics"></div><label class="j-field j21-pic" id="j-picbox" hidden><span>Picture model</span><select class="v-select" id="j-picmodel"></select></label></div>') + '</section>'
       + '</div><aside class="j17-side p19-side">' + (preview ? '<video class="j17-prev" src="' + preview + '" muted loop autoplay playsinline aria-hidden="true"></video>' : '') + '<h3>' + esc(st.name) + '</h3><ul class="p19-sum" id="j17-sum"></ul>'
+      + '<div class="j-field j21-model"><span>AI model</span><button type="button" class="h21-model" id="j-model" aria-haspopup="menu">' + ic('cpu') + '<span id="j-model-name">' + esc(brainLabel()) + '</span>' + ic('chevron-down') + '</button></div>'
       + '<p class="j-error" id="j-askerr" role="alert" hidden></p>'
       + '<button class="v-button primary j17-go" type="submit"' + (writer ? '' : ' disabled') + '>' + ic('layout-panel-top') + ' Make the storyboard</button><button type="button" class="v-button quiet" data-j="gallery">Cancel</button></aside></form>';
     const form = q('#j-ask');
@@ -191,9 +200,14 @@
       const row = (icon, k, x) => '<li><span>' + ic(icon) + ' ' + k + '</span><b>' + esc(x) + '</b></li>';
       q('#j17-sum').innerHTML = row('type', 'Topic', q('#j-topic').value.trim() || (q('#j-script').value.trim() ? 'From the script' : 'None yet')) + row('timer', 'Length', fmtLen(lengthOf())) + row('ratio', 'Shape', lab('j-shape')) + ((st.looks || []).length > 1 ? row('palette', 'Look', lab('j-look')) : st.scene ? row('languages', 'Language', lab('j-language')) : '')
         + row('mic', 'Narration', n === 'file' ? (askFiles.voice ? baseName(askFiles.voice) : 'My recording') : n === 'mac' ? (eng === 'elevenlabs' ? (elOn ? (q('#j-elvoice').selectedOptions[0]?.textContent || 'ElevenLabs') : 'ElevenLabs, not connected') : (q('#j-voice').value || 'System voice')) : lab('j-narration')) + row('music', 'Music', askFiles.music ? baseName(askFiles.music) : 'Quiet library track')
-        + row('image', 'Pictures', askFiles.pics.length ? String(askFiles.pics.length) : 'Drawn for you') + row('pen-line', 'Storyboard by', writer === 'api' ? 'My AI' : writer === 'assistant' ? 'My assistant' : 'Not connected');
+        + row('image', 'Pictures', askFiles.pics.length ? String(askFiles.pics.length) : 'Drawn for you') + row('pen-line', 'Storyboard by', writer ? brainLabel() : 'Not connected');
       icons();
     };
+    const brainDrawn = () => { if (!form.isConnected) return; if (!(d.ai === 'assistant' && pre?.ai)) writer = brainWriter(); const n = q('#j-model-name'); if (n) n.textContent = brainLabel(); const go = form.querySelector('.j17-go'); if (go) go.disabled = !writer; if (writer) q('.s25-need')?.remove(); sync(); };
+    B?.brains?.().then(brainDrawn).catch(() => { });
+    if (q('#j-picbox')) window.native.gen('state').then(g => { gen = g; const list = (g?.models || []).filter(m => m.kind === 'image'), box = q('#j-picbox'), sel = q('#j-picmodel'); if (!box || !sel || !list.length) return; sel.innerHTML = list.map(m => '<option value="' + esc(m.id) + '"' + (m.id === g.defaults?.image ? ' selected' : '') + '>' + esc(picVia(m)) + '</option>').join(''); box.hidden = false; }).catch(() => { });
+    const mb = q('#j-model'); if (mb && B?.brainMenu) mb.onclick = () => B.brainMenu(mb, () => { if (!form.isConnected) return; writer = brainWriter(); const n = q('#j-model-name'); if (n) n.textContent = brainLabel(); const go = form.querySelector('.j17-go'); if (go) go.disabled = !writer; if (writer) q('.s25-need')?.remove(); sync(); });
+    const pm = q('#j-picmodel'); if (pm) pm.onchange = ev => { ev.stopPropagation(); window.native.gen('setDefaults', { image: pm.value }).catch(x => { const eb = q('#j-askerr'); if (eb) { eb.textContent = plain(x); eb.hidden = false; } }); };
     form.onchange = sync; form.oninput = e => { if (e.target.id !== 'j-script') sync(); else if (!q('#j-topic').value.trim()) sync(); }; sync();
     form.onsubmit = async e => {
       e.preventDefault(); const errBox = q('#j-askerr'); errBox.hidden = true;

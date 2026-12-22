@@ -5,7 +5,9 @@
 (() => {
   'use strict';
   const STYLE = 'podcast-edit', STYLE_NAME = 'Podcast style edit';
-  const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
+  /* 0.21: these pages are drawn again by progress events and timers. When the person has moved to another page (Settings, Home), the drawing goes to a spare element instead of replacing that page. */
+  const offPageV21 = document.createElement('div');
+  const q = s => s === '#v-content' && window.nativeShell?.currentRoute && window.nativeShell.currentRoute() !== 'styles' ? offPageV21 : document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ic = n => '<i data-lucide="' + n + '" aria-hidden="true"></i>';
   const icons = () => globalThis.lucide?.createIcons?.({ attrs: { width: 17, height: 17 } });
@@ -95,6 +97,8 @@
       if (e) { q('#p19-side').innerHTML = sideHtml(); icons(); }
     };
     f.oninput = () => { pod.script = q('#p17-script').value; pod.name = q('#p17-name').value; };
+    /* 0.21: the film's AI model is chosen on this form; a new choice reads the AI again */
+    globalThis.chatV18?.modelRows?.(f.querySelector('.j17-main'), { onBrain: () => ask() });
     f.onsubmit = e => { e.preventDefault(); if (!pod.ai) return; f.onchange(); f.oninput(); analyse(); };
   }
 

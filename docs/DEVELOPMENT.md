@@ -21,6 +21,14 @@ Restores `vendor/` from the release DMG. Your `src/` is never overwritten:
 python3 -I tools/restore_from_dmg.py "/path/to/Video Catter-<version>-arm64.dmg"
 ```
 
+Reference links (Home > Link) use the yt-dlp program, which ships inside the app. A DMG older than 0.21 does not have it, so fetch it once. The script downloads one file from the yt-dlp release on GitHub (about 38 MB) and keeps it only if it matches the hash pinned in the script:
+
+```bash
+python3 -I tools/fetch_ytdlp.py
+```
+
+yt-dlp is in the public domain (The Unlicense).
+
 ## Build
 
 Dev build: named "Video Catter Dev", with its own data folder (`~/Library/Application Support/Video Visor Dev`), so it never touches real projects:

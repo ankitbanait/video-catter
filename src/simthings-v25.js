@@ -4,7 +4,9 @@
   'use strict';
   if (!window.native) return; /* an export window has no Styles page */
   const STYLE = 'sim-things', NAME = 'Sim Things';
-  const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
+  /* 0.21: these pages are drawn again by progress events and timers. When the person has moved to another page (Settings, Home), the drawing goes to a spare element instead of replacing that page. */
+  const offPageV21 = document.createElement('div');
+  const q = s => s === '#v-content' && window.nativeShell?.currentRoute && window.nativeShell.currentRoute() !== 'styles' ? offPageV21 : document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ic = n => '<i data-lucide="' + n + '" aria-hidden="true"></i>', icons = () => window.nativeShell?.icons?.();
   const plain = e => String(e?.message || e || '').replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
@@ -50,6 +52,8 @@
     const f = q('#s25-ask'); f.style.setProperty('--p19-top', Math.round(f.getBoundingClientRect().top + (document.scrollingElement?.scrollTop || 0)) + 'px'); const main = f.querySelector('.j17-main'); main.scrollTop = ask.scroll || 0; main.onscroll = () => { ask.scroll = main.scrollTop; };
     const keep = () => { const on = id => !!f.querySelector('#' + id)?.checked; ask.cut = many || on('s-clean') ? 'clean' : 'keep'; ask.colour = on('s-colour'); ask.voice = on('s-voice'); ask.pictures = on('s-pictures'); ask.effects = on('s-effects'); ask.script = f.querySelector('#s-script').value; ask.name = f.querySelector('#s-name').value.trim(); };
     f.oninput = keep; f.onchange = async e => { keep(); if (e.target.id === 's-musicon') { ask.music = e.target.checked ? (ask.musicFile ? 'file' : first()) : 'none'; return brief(); } if (e.target.id === 's-music') { const v = e.target.value; if (v === 'file') { const m = await native.styles('pickMusic').catch(() => null); if (m) { ask.musicFile = m; ask.music = 'file'; } else if (!ask.musicFile) { return brief(); } else ask.music = 'file'; return brief(); } ask.music = v; } q('#s25-side').innerHTML = side(); icons(); };
+    /* 0.21: the film's AI model and picture model are chosen on this form */
+    globalThis.chatV18?.modelRows?.(main, { pictures: true, onBrain: b => { if (b) ask.ai = b.kind === 'key' ? 'api' : 'assistant'; q('#s25-side').innerHTML = side(); icons(); const go = f.querySelector('[type=submit]'); if (go && ask.ai && ask.footage.length) go.disabled = false; }, onPicture: () => { gen = null; } });
     f.onsubmit = e => { e.preventDefault(); keep(); begin(); };
   }
   async function begin() {

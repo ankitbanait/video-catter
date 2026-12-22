@@ -8,6 +8,8 @@ const { route } = require('./routing.cjs');
 const pretty = m => String(m || '').split('/').pop().replace(/-free$/, '').replace(/[-_]/g, ' ').replace(/\bv(\d)/g, '$1').replace(/\b\w/g, c => c.toUpperCase()).replace(/^Deepseek/, 'DeepSeek');
 
 /* agents: { id: { name, chat, modelLabel?, available(), blocked?() -> reason or null, write(key,name,{model,onStep}), ask?({key,prompt,model}), stop(key), stopAll?(), sweep?(), models?(), defaultModel? } } */
+// 0.21: the model the person picks on Home for an assistant that offers tiers; '' keeps the per-task choice in routing.cjs
+const TIERS = { claude: [['haiku', 'Haiku'], ['sonnet', 'Sonnet'], ['opus', 'Opus']], antigravity: [['flash_lite', 'Flash Lite'], ['flash', 'Flash'], ['pro', 'Pro']] };
 function createAssistants({ file, agents, connectorOn = () => true, log = () => {} }) {
   let saved = null;
   const load = async () => saved ??= await fs.readFile(file, 'utf8').then(JSON.parse).then(v => (v && typeof v === 'object' ? v : {}), () => ({}));
@@ -19,7 +21,7 @@ function createAssistants({ file, agents, connectorOn = () => true, log = () => 
     if (!(await a.available().catch(() => false))) { st = 'missing'; hint = a.missing || a.name + ' is not installed.'; }
     else if (a.signedIn && !(await a.signedIn().catch(() => false))) { st = 'signin'; hint = 'Sign in once with your ' + (a.account || 'account') + '.'; }
     else { const why = a.blocked ? await a.blocked().catch(() => null) : null; if (why) { st = 'blocked'; hint = why; } }
-    return { id, name: a.name, state: st, hint, chat: !!a.ask, storyboards: a.storyboards !== false, model, modelLabel: a.modelLabel || pretty(model), picksModel: !!a.models };
+    return { id, name: a.name, state: st, hint, chat: !!a.ask, storyboards: a.storyboards !== false, model, modelLabel: a.modelLabel || pretty(model), picksModel: !!a.models, tier: (TIERS[id] || []).some(t => t[0] === s.tiers?.[id]) ? s.tiers[id] : '', tiers: TIERS[id] || [] };
   }
   async function state() {
     const s = await load(), list = []; for (const id of Object.keys(agents)) list.push(await one(id, s));
@@ -32,13 +34,14 @@ function createAssistants({ file, agents, connectorOn = () => true, log = () => 
     const ok = st.agents.filter(x => x.state === 'ready' && (!chat || x.chat));
     return [...ok.filter(x => x.id === st.agent), ...ok.filter(x => x.id !== st.agent)];
   }
-  const routeFor = (a, task) => { const r = route(a.id, task); return { task: r.task, model: a.picksModel ? a.model : (r.model || a.model || undefined), effort: r.effort }; };
+  const routeFor = (a, task) => { const r = route(a.id, task); return { task: r.task, model: a.picksModel ? a.model : (a.tier || r.model || a.model || undefined), effort: r.effort }; };
   const said = r => ' (' + [r.task || 'task', r.model, r.effort].filter(Boolean).join(', ') + ')';
   const pick = async (who, o) => { const list = await ready(o), a = list.find(x => x.id === who || x.name === who) || list[0]; if (!a) throw Object.assign(Error(o?.chat ? 'Set up an assistant in Settings > AI and tools first.' : 'Set up an assistant in Settings > AI and tools first.'), { code: 'none' }); return a; };
   return {
     state, ready,
     choose: async id => { if (!Object.hasOwn(agents, id)) throw Error('Unknown assistant.'); return save({ agent: id }); },
     setModel: async (id, model) => { if (!Object.hasOwn(agents, id) || !agents[id].models) throw Error('Unknown assistant.'); const list = await agents[id].models(); if (!list.includes(model)) throw Error('That model is not available.'); const s = await load(); return save({ models: { ...(s.models || {}), [id]: model } }); },
+    setTier: async (id, tier) => { if (!Object.hasOwn(agents, id) || !TIERS[id]) throw Error('Unknown assistant.'); if (tier !== '' && !TIERS[id].some(t => t[0] === tier)) throw Error('That model is not available.'); const s = await load(); return save({ tiers: { ...(s.tiers || {}), [id]: tier } }); },
     setAutoApprove: async on => save({ autoApprove: on === true }),
     autoApprove: async () => (await load()).autoApprove === true,
     models: async id => (Object.hasOwn(agents, id) && agents[id].models ? agents[id].models() : []),

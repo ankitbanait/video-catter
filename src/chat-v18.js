@@ -51,10 +51,56 @@
   // 0.19: the chat can also be answered by the person's own Claude Code (Dev build only; src/ai/local-claude.cjs)
   const ENGINE_KEY = 'vc-chat-engine-v19';
   let local = { available: false, status: null }, apps = [], helper = false; /* 0.19.1: helper = no key saved, the background assistant answers */
-  const engine = () => local.available && localStorage.getItem(ENGINE_KEY) === 'claude-code' ? 'claude-code' : helper ? 'assistant' : 'key';
-  const brain = req => globalThis.__chatQaV18 ? globalThis.__chatQaV18.reply(req) : engine() === 'claude-code' ? native.localAi('reply', req) : engine() === 'assistant' ? native.assistants('reply', req) : native.chatAi(req);
+  /* 0.21: the model the person picked (Home's prompt box, and under the message box here). It lists every connected AI:
+     each saved key with its models, and each ready background assistant with the models it offers. */
+  const BRAIN_KEY = 'vc-brain-v21'; let brainList = null, brainAt = 0, forced = null;
+  const brainSaved = () => { try { const b = JSON.parse(localStorage.getItem(BRAIN_KEY) || 'null'); return b && typeof b.key === 'string' ? b : null; } catch { return null; } };
+  async function brains(fresh) {
+    if (brainList && !fresh && Date.now() - brainAt < 120000) return brainList; const out = [];
+    try { const st = await native.aiState(); for (const sv of (st.services || []).filter(x => x.saved)) { let models = []; try { models = await native.aiModels(sv.id); } catch { } if (!models?.length && sv.model) models = [{ id: sv.model, name: sv.model }]; for (const m of (models || []).slice(0, 40)) out.push({ key: 'key:' + sv.id + ':' + m.id, group: sv.company || sv.name, label: m.name || m.id, kind: 'key', id: sv.id, model: m.id, now: st.provider === sv.id && sv.model === m.id }); } } catch { }
+    try { const st = await native.assistants('state'); for (const a of st.agents.filter(x => x.state === 'ready' && x.chat)) { const on = st.agent === a.id; if (a.picksModel) { let list = []; try { list = await native.assistants('models', a.id); } catch { } if (!list.length && a.model) list = [a.model]; for (const m of list) out.push({ key: 'as:' + a.id + ':' + m, group: a.name, label: m, kind: 'assistant', id: a.id, model: m, pick: true, now: on && a.model === m }); } else { out.push({ key: 'as:' + a.id + ':', group: a.name, label: 'Automatic', kind: 'assistant', id: a.id, model: '', now: on && !a.tier }); for (const [t, n] of a.tiers || []) out.push({ key: 'as:' + a.id + ':' + t, group: a.name, label: n, kind: 'assistant', id: a.id, model: t, now: on && a.tier === t }); } } } catch { }
+    brainList = out; brainAt = Date.now(); return out;
+  }
+  const brainNow = () => { const l = brainList || [], sv = brainSaved(); return (sv && l.find(b => b.key === sv.key)) || l.find(b => b.kind === 'key' && b.now) || l.find(b => b.now) || l[0] || null; };
+  async function setBrain(key) {
+    const b = (await brains()).find(x => x.key === key); if (!b) return null;
+    /* the choice shows at once; telling the AI apps takes a second or two (each is asked whether it is ready) */
+    localStorage.setItem(BRAIN_KEY, JSON.stringify({ key: b.key })); localStorage.setItem(ENGINE_KEY, 'key'); for (const x of brainList || []) x.now = x.key === b.key;
+    b.saving = (async () => { if (b.kind === 'key') { await native.aiChoose(b.id); await native.aiSetModel(b.id, b.model); } else { await native.assistants('choose', b.id); if (b.pick) await native.assistants('setModel', b.id, b.model); else await native.assistants('setTier', b.id, b.model); } })();
+    return b;
+  }
+  function brainMenu(anchor, done) {
+    q('#b21-menu')?.remove(); const el = document.createElement('div'); el.id = 'b21-menu'; el.className = 'b21-menu'; el.setAttribute('role', 'menu'); el.innerHTML = '<p class="v-muted b21-wait">' + ic('loader') + '</p>';
+    (q('#visor-app') || document.body).append(el); icons();
+    const place = () => { const r = anchor.getBoundingClientRect(), w = Math.max(260, el.offsetWidth), h = el.offsetHeight, up = r.bottom + h + 12 > innerHeight && r.top - h - 8 > 0; el.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w)) + 'px'; el.style.top = (up ? r.top - h - 8 : r.bottom + 8) + 'px'; };
+    const close = () => { el.remove(); document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', key, true); anchor.setAttribute('aria-expanded', 'false'); };
+    const away = e => { if (!el.contains(e.target) && !anchor.contains(e.target)) close(); }, key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); anchor.focus(); } };
+    document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', key, true); anchor.setAttribute('aria-expanded', 'true'); place();
+    brains().then(list => { if (!el.isConnected) return; const cur = brainNow(), groups = [...new Set(list.map(b => b.group))];
+      el.innerHTML = (list.length ? groups.map(g => '<div class="b21-group"><h3>' + esc(g) + '</h3>' + list.filter(b => b.group === g).map(b => '<button type="button" role="menuitemradio" aria-checked="' + (cur?.key === b.key) + '" class="b21-item' + (cur?.key === b.key ? ' on' : '') + '" data-key="' + esc(b.key) + '"><span>' + esc(b.label) + '</span>' + (cur?.key === b.key ? ic('check') : '') + '</button>').join('') + '</div>').join('') : '<p class="v-muted b21-none">No AI is connected yet.</p>')
+        + '<button type="button" class="b21-item b21-more" data-key="">' + ic('settings-2') + '<span>' + (list.length ? 'Connect another AI' : 'Connect an AI') + '</span></button>';
+      icons(); place(); el.querySelector('.b21-item.on, .b21-item')?.focus();
+      el.onclick = async e => { const b = e.target.closest('[data-key]'); if (!b) return; const k = b.dataset.key; close(); if (!k) return window.openSettingsV17?.('ai'); let picked = null; try { picked = await setBrain(k); done?.(); await picked?.saving; } catch (x) { status(plain(x)); } done?.(); };
+    });
+  }
+  /* the same two choices on a style's start form (Podcast style edit, Sim Things): the AI model, and the picture model where the style makes pictures */
+  function modelRows(host, { pictures = false, onBrain, onPicture } = {}) {
+    if (!host) return; host.querySelector('.j21-rows')?.remove();
+    const el = document.createElement('section'); el.className = 'j17-group j21-rows';
+    el.innerHTML = '<h3>AI</h3><div class="j-field j21-model"><span>AI model</span><button type="button" class="h21-model" aria-haspopup="menu">' + ic('cpu') + '<span class="j21-name"></span>' + ic('chevron-down') + '</button></div>' + (pictures ? '<label class="j-field j21-pic" hidden><span>Picture model</span><select class="v-select" aria-label="Picture model"></select></label>' : '');
+    host.append(el); icons();
+    const name = () => { const b = brainNow(), n = el.querySelector('.j21-name'); if (n) n.textContent = b ? b.group + ' · ' + String(b.label).split('/').pop() : 'Connect an AI'; };
+    name(); brains().then(name).catch(() => { }); const btn = el.querySelector('button'); btn.onclick = () => brainMenu(btn, () => { name(); onBrain?.(brainNow()); });
+    if (pictures) native.gen('state').then(g => { const list = (g?.models || []).filter(m => m.kind === 'image'), box = el.querySelector('.j21-pic'), sel = box?.querySelector('select'); if (!sel || !list.length) return;
+      const via = m => { const v = (m.via || []).find(x => g.services?.some(sv => sv.id === x && sv.connected)) || (m.via || [])[0]; return m.name + (v ? ' · ' + (g.services?.find(sv => sv.id === v)?.name || v) : ''); };
+      sel.innerHTML = list.map(m => '<option value="' + esc(m.id) + '"' + (m.id === g.defaults?.image ? ' selected' : '') + '>' + esc(via(m)) + '</option>').join(''); box.hidden = false;
+      sel.onchange = e => { e.stopPropagation(); native.gen('setDefaults', { image: sel.value }).then(() => onPicture?.()).catch(x => status(plain(x))); }; sel.oninput = e => e.stopPropagation(); }).catch(() => { });
+  }
+  const engine = () => forced ? 'assistant' : local.available && localStorage.getItem(ENGINE_KEY) === 'claude-code' ? 'claude-code' : helper ? 'assistant' : 'key';
+  const brain = req => globalThis.__chatQaV18 ? globalThis.__chatQaV18.reply(req) : engine() === 'claude-code' ? native.localAi('reply', req) : engine() === 'assistant' ? native.assistants('reply', forced ? { ...req, who: forced } : req) : native.chatAi(req);
   async function aiReady() { if (globalThis.__chatQaV18) return { company: 'Test AI', model: 'stand-in' };
     try { local.available = !!(await native.localAi?.('available')); } catch { local.available = false; }
+    forced = null; try { await brains(); const b = brainSaved() && brainNow(); if (b?.kind === 'assistant') { forced = b.id; helper = true; try { apps = await native.handoffApps?.() || []; } catch { apps = []; } return { company: b.group, model: b.label, local: true, helper: true }; } } catch { }
     try { apps = await native.handoffApps?.() || []; } catch { apps = []; }
     if (engine() === 'claude-code') { try { local.status = await native.localAi('status'); } catch { local.status = null; } return local.status?.signedIn ? { company: 'Claude Code', model: 'your Claude plan', local: true } : null; } helper = false; try { const s = await native.aiState(); const sv = (s.services || []).find(x => x.id === s.provider); if (sv && sv.saved && sv.model) return { company: sv.company || sv.name, model: sv.model }; } catch { }
     try { const st = await native.assistants?.('state'), a = st?.agents.find(x => x.state === 'ready' && x.chat && x.id === st.agent) || st?.agents.find(x => x.state === 'ready' && x.chat); if (a) { helper = true; return { company: a.name, model: a.modelLabel, local: true, helper: true }; } } catch { } return null; }
@@ -70,7 +116,7 @@
     const root = q('#v-content'); if (!root || window.__routeV15 !== 'chat') return;
     const list = chats.length ? chats.map(c => '<li><button class="c18-item' + (c.id === chat.id ? ' on' : '') + '" data-c="open" data-id="' + esc(c.id) + '"><strong>' + esc(c.plan?.title || firstWords(c) || 'New chat') + '</strong><span>' + esc(new Date(c.updated).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })) + (c.saved ? ' · saved plan' : '') + '</span></button><button class="v-button quiet c18-del" data-c="del" data-id="' + esc(c.id) + '" aria-label="Delete chat">' + ic('trash-2') + '</button></li>').join('') : '<li class="v-muted c18-none">Your chats appear here.</li>';
     root.innerHTML = '<div class="c18">'
-      + '<aside class="c18-list"><button class="v-button primary" data-c="new">' + ic('plus') + ' New chat</button><ul>' + list + '</ul></aside>'
+      + '<aside class="c18-list"><button class="v-button quiet c21-home" data-c="home">' + ic('arrow-left') + ' Home</button><button class="v-button primary" data-c="new">' + ic('plus') + ' New chat</button><ul>' + list + '</ul></aside>'
       + '<section class="c18-chat" aria-label="Chat">' + (ai ? chatPane() : noAi()) + '</section>'
       + '<aside class="c18-plan" aria-label="Video plan">' + planPane() + '</aside></div>';
     icons(); const log = q('.c18-log'); if (log) log.scrollTop = log.scrollHeight;
@@ -107,7 +153,7 @@
       + (err ? '<p class="j-error c18-err" role="alert">' + esc(err) + '</p>' : '')
       + '<form class="c18-compose" id="c18-form"><textarea id="c18-input" class="v-input" rows="1" maxlength="6000" placeholder="Describe your idea, paste a script, or answer the question" aria-label="Message"' + (busy ? ' disabled' : '') + '></textarea>'
       + (busy ? '<button type="button" class="v-button" data-c="stop" aria-label="Stop">' + ic('circle-stop') + '</button>' : '<button type="button" class="v-button primary" data-c="send" aria-label="Send">' + ic('send-horizontal') + '</button>') + '</form>'
-      + '<small class="c18-foot v-muted">' + esc(ai.company) + ' · ' + esc(ai.model) + (ai.local ? ' · on this Mac' : ' · your key')
+      + '<small class="c18-foot v-muted"><button type="button" class="h21-model c21-model" data-c="model" aria-haspopup="menu">' + ic('cpu') + '<span>' + esc(ai.company) + ' · ' + esc(ai.model) + '</span>' + ic('chevron-down') + '</button>' + (ai.local ? ' on this Mac' : ' your key')
       + (local.available && !ai.helper ? ' · <button type="button" class="c19-link" data-c="engine" data-engine="' + (ai.local ? 'key' : 'claude-code') + '">' + (ai.local ? 'Use my key' : 'Use Claude Code') + '</button>' : '')
       + (apps.length ? ' · ' + apps.map(a => '<button type="button" class="c19-link" data-c="handoff" data-app="' + esc(a.id) + '">Open in ' + esc(a.name) + '</button>').join(' · ') : '') + '</small>';
   }
@@ -154,7 +200,7 @@
   function videoCard() {
     const p = chat.plan;
     const files = chat.attachments?.footage || [], has = files.length ? '<p class="v-muted">' + files.length + ' clip' + (files.length > 1 ? 's' : '') + ' added: ' + files.slice(0, 3).map(f => esc(f.name)).join(', ') + '</p>' : '';
-    if (p.path === 'footage') return (has || '<p class="v-muted">Add your clips, then choose how to cut them.</p>') + '<div class="c18-acts"><button class="v-button' + (p.style_id === 'sim-things' ? '' : ' primary') + '" data-c="go-podcast">' + ic('mic') + ' Podcast style edit</button><button class="v-button' + (p.style_id === 'sim-things' ? ' primary' : '') + '" data-c="go-sim">' + ic('scissors') + ' Sim Things</button><button class="v-button" data-c="go-edit">' + ic('film') + ' Edit my footage</button></div>';
+    if (p.path === 'footage') return (has || '<p class="v-muted">Add your clips, then choose how to cut them.</p>') + '<div class="c18-acts">' + (() => { /* 0.21: the main button follows the plan: a talking-head style only when the AI picked one, otherwise the first cut in the editor */ const main = p.style_id === 'sim-things' ? 'sim' : p.style_id === 'podcast-edit' ? 'podcast' : 'edit', b = { edit: ['go-edit', 'film', 'Edit my footage'], podcast: ['go-podcast', 'mic', 'Podcast style edit'], sim: ['go-sim', 'scissors', 'Sim Things'] }; return [main, ...Object.keys(b).filter(k => k !== main)].map(k => '<button class="v-button' + (k === main ? ' primary' : '') + '" data-c="' + b[k][0] + '">' + ic(b[k][1]) + ' ' + b[k][2] + '</button>').join(''); })() + '</div>';
     if (p.path === 'style' || p.path === 'animated') { const id = p.style_id || (p.path === 'animated' ? 'paper-collage' : ''), st = id ? styleInfo(id) : null;
       if (!id) return '<p class="v-muted">Your AI picks a style once the look is decided, or choose one yourself.</p><div class="c18-acts"><button class="v-button" data-c="go-browse">' + ic('layout-grid') + ' Browse styles</button></div>';
       return '<div class="c20-style">' + (st?.thumb ? '<img src="' + esc(st.thumb) + '" alt="">' : '') + '<div><b>' + esc(st?.name || id) + '</b><span class="v-muted">' + esc(st?.short || st?.summary || '') + '</span></div></div><p class="v-muted">It opens with your script filled in; you check its storyboard before it renders.</p><div class="c18-acts"><button class="v-button primary" data-c="go-style">' + ic('wand-sparkles') + ' Make it</button><button class="v-button" data-c="go-browse">' + ic('layout-grid') + ' Another style</button></div>'; }
@@ -234,6 +280,8 @@
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-c]'); if (!b || !b.closest('#v-content') || window.__routeV15 !== 'chat') return; const a = b.dataset.c;
     if (a === 'send') return send();
+    if (a === 'home') return window.nativeShell.route('home');
+    if (a === 'model') return brainMenu(b, () => page());
     if (a === 'choice') return send(b.textContent);
     if (a === 'stop') { if (engine() === 'claude-code') native.localAi('cancel'); else if (engine() === 'assistant') native.assistants('cancel'); else native.chatAiCancel(); return; }
     if (a === 'engine') { localStorage.setItem(ENGINE_KEY, b.dataset.engine === 'claude-code' ? 'claude-code' : 'key'); err = ''; return page(); }
@@ -245,7 +293,7 @@
     if (a === 'del') { const c = chats.find(x => x.id === b.dataset.id); if (!c || !confirm('Delete the chat “' + (c.plan?.title || firstWords(c) || 'New chat') + '”? This cannot be undone.')) return; chats = chats.filter(x => x.id !== c.id); saveAll(chats); if (chat.id === c.id) chat = chats[0] || fresh(); return render(); }
     if (a === 'settings') return window.openSettingsV17?.('ai');
     if (a === 'lock' || a === 'unlock') { chat.locked[b.dataset.stage] = a === 'lock'; persist(); return render(); }
-    if (a === 'save') { chat.saved = true; persist(); status('Plan saved. It stays under Chat with AI.'); return render(); }
+    if (a === 'save') { chat.saved = true; persist(); status('Plan saved. It stays under Home.'); return render(); }
     if (a === 'delshot') { chat.plan.shots.splice(+b.dataset.i, 1); chat.shotsMedia?.splice(+b.dataset.i, 1); persist(); return render(); }
     if (a === 'go-podcast') return toStyles(() => globalThis.podcastV17?.start({ script: chat.plan.script, shape: chat.plan.shape === '16:9' ? '16:9' : '9:16', language: chat.plan.language, name: projectName() }));
     if (a === 'go-edit') return goEdit();
@@ -278,5 +326,5 @@
   }
   const forProject = id => { try { return (chats.length ? chats : loadAll()).find(c => c.projectId === id) || null; } catch { return null; } };
   async function openChat(id) { await page(); const c = chats.find(x => x.id === id); if (c) { chat = c; err = ''; render(); } }
-  globalThis.chatV18 = { page, startWith, forProject, openChat, state: () => ({ chat, busy, err, making, ai }), _clean: clean };
+  globalThis.chatV18 = { page, startWith, forProject, openChat, brains, brain: brainNow, brainMenu, setBrain, modelRows, recent: () => loadAll().filter(c => c.messages?.length || c.plan?.idea).map(c => ({ id: c.id, title: c.plan?.title || firstWords(c) || 'New chat', updated: c.updated })), state: () => ({ chat, busy, err, making, ai }), _clean: clean };
 })();

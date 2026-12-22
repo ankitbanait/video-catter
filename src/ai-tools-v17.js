@@ -28,6 +28,7 @@
     let g = null, t = null;
     try { g = typeof native.gen === 'function' ? await native.gen('state') : null; } catch { g = null; }
     try { t = await native.toolsState(); } catch (e) { if (!g) { box.innerHTML = HEAD + '<p class="v19-pad v-muted">' + esc(plain(e)) + '</p>'; return; } }
+    if (!box.isConnected) return; /* 0.21: the person left Settings while this was loading */
     if (!g || !Array.isArray(g.services)) return legacyBox(box, t, message, errorFor);
     last = { g, t };
     const name = id => g.services.find(s => s.id === id)?.name || id;

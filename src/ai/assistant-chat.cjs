@@ -27,5 +27,5 @@ function answer(raw, locked = []) {
   return { text, patch: JSON.parse(JSON.stringify(patch)), choices };
 }
 /* 0.20: extra: the Director's brief and the list of styles (this route has no find_styles tool) */
-async function reply(assistants, req, extra = '') { const p = prompt(req, extra), r = await assistants.ask({ key: 'chat', task: 'chat', prompt: p.text }); return { ...answer(r.text, p.locked), service: r.service, model: r.model }; }
+async function reply(assistants, req, extra = '') { const p = prompt(req, extra), r = await assistants.ask({ key: 'chat', task: 'chat', prompt: p.text, who: typeof req.who === 'string' ? req.who.slice(0, 40) : undefined }); return { ...answer(r.text, p.locked), service: r.service, model: r.model }; }
 module.exports = { reply, prompt, answer, firstJson };

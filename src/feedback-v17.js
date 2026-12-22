@@ -153,7 +153,7 @@
     const fb = list();
     if (a === 'close') return close();
     if (a === 'memory') return window.memoryV19?.open();
-    if (a === 'chat') { const id = b.dataset.chat; close(); document.querySelector('.v-nav [data-route=chat]')?.click(); setTimeout(() => window.chatV18?.openChat?.(id), 50); return; }
+    if (a === 'chat') { const id = b.dataset.chat; close(); window.nativeShell.route('chat'); setTimeout(() => window.chatV18?.openChat?.(id), 50); return; }
     if (a === 'send') return send(b.dataset.app);
     if (a === 'send-x') { sendBox(''); return; }
     if (a === 'fix') return fix(b.dataset.app);
