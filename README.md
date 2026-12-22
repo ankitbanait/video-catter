@@ -22,7 +22,7 @@ AI is optional. The editor, recorder and file tools work without it.
 
 | System | Download |
 |---|---|
-| **Mac:** Apple silicon (M1 or later), macOS 14 or later | [Video Catter 0.20.0 (.dmg)](https://github.com/ankitbanait/video-catter/releases/download/v0.20.0/Video.Catter-0.20.0-arm64.dmg) |
+| **Mac:** Apple silicon (M1 or later), macOS 14 or later | [Video Catter 0.21.0 (.dmg)](https://github.com/ankitbanait/video-catter/releases/download/v0.21.0/Video.Catter-0.21.0-arm64.dmg) |
 | **Windows:** 10 or 11, 64-bit | [Installer (.exe)](https://github.com/ankitbanait/video-catter/releases/download/v0.19.0/Video-Catter-0.19.0-win-x64-setup.exe) or [portable (.zip)](https://github.com/ankitbanait/video-catter/releases/download/v0.19.0/Video-Catter-0.19.0-win-x64.zip) |
 
 What's new in each version is on the [Releases](https://github.com/ankitbanait/video-catter/releases) page.
